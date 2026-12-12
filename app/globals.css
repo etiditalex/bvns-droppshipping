@@ -1,0 +1,331 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-ui: Inter, "Segoe UI", Roboto, Helvetica, Arial, ui-sans-serif, system-ui, sans-serif;
+  --brand: #ff4747;
+  --ink: #151321;
+  --ink-muted: #6b6b7a;
+  --border: #e4e7ef;
+  --bg: #f6f7fb;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-white text-gray-900 antialiased;
+    font-family: var(--font-ui);
+  }
+}
+
+@layer components {
+  .container-custom {
+    @apply mx-auto max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .btn-primary {
+    @apply rounded-lg bg-[#FF4747] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#E53E3E];
+  }
+
+  .field {
+    @apply w-full rounded-lg border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#FF4747]/40;
+  }
+}
+
+.shop-footer h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #151321;
+}
+
+.shop-footer > div > p {
+  margin: 0.5rem 0 0;
+  max-width: 42rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: #6b6b7a;
+}
+
+.shop-footer-departments {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1rem;
+  margin-top: 1.25rem;
+  padding: 1rem clamp(0.75rem, 2vw, 1.5rem);
+  border: 1px solid #e4e7ef;
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.shop-footer-departments a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: #151321;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.shop-footer-departments a:hover,
+.shop-footer-departments a:focus-visible {
+  color: var(--brand);
+}
+
+@media (min-width: 768px) {
+  .shop-footer-departments {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.shop-footer-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.75rem 1.5rem;
+  margin-top: 2rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid #e4e7ef;
+}
+
+@media (min-width: 768px) {
+  .shop-footer-columns {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2rem;
+  }
+}
+
+.shop-footer-columns h3 {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6b6b7a;
+}
+
+.shop-footer-columns ul {
+  margin: 0.85rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop-footer-columns li + li {
+  margin-top: 0.65rem;
+}
+
+.shop-footer-columns a,
+.shop-footer-columns span {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #151321;
+  text-decoration: none;
+}
+
+.shop-footer-columns a:hover {
+  color: var(--brand);
+}
+
+.shop-footer-base {
+  margin-top: 2rem;
+  background: #f6f7fb;
+}
+
+.shop-footer-base nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+.shop-footer-base a,
+.shop-footer-base span {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #6b6b7a;
+  text-decoration: none;
+}
+
+.shop-footer-base a:hover {
+  color: var(--brand);
+}
+
+/* Marketplace grid: regular names, bold prices. */
+.shop-market .shop-wordmark {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.shop-market .shop-cat {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: #222;
+}
+
+.shop-market button.is-active .shop-cat {
+  color: var(--brand);
+}
+
+.shop-market .shop-section-title {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+.shop-market .shop-lane-title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+.shop-market .shop-card-title,
+.shop-market .shop-card-title a {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: #222;
+}
+
+.shop-market .shop-price {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 20px;
+  color: var(--brand);
+}
+
+.shop-market .shop-was,
+.shop-market .shop-sold,
+.shop-market .shop-sold span {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: #999;
+}
+
+.shop-market .shop-was {
+  text-decoration: line-through;
+}
+
+.shop-guide {
+  width: 100%;
+  padding: 1.5rem 0.75rem 2.5rem;
+  background: #f6f7fb;
+}
+
+.shop-guide-card {
+  width: min(100%, 96rem);
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 1.75rem;
+  border: 1px solid #e4e7ef;
+  border-radius: 12px;
+  background: #fff;
+}
+
+@media (min-width: 768px) {
+  .shop-guide {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
+  .shop-guide-card {
+    padding: 2rem 2.25rem 2.25rem;
+  }
+}
+
+.shop-guide h2 {
+  margin: 0 0 1rem;
+  font-size: 1.35rem;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #151321;
+}
+
+.shop-guide h3 {
+  margin: 1.35rem 0 0.4rem;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  font-weight: 700;
+  color: #151321;
+}
+
+.shop-guide p,
+.shop-guide li {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: #3a3a44;
+}
+
+.shop-guide p + p,
+.shop-guide li + li {
+  margin-top: 0.85rem;
+}
+
+.shop-guide ol {
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop-guide li p + p {
+  margin-top: 0.2rem;
+}
+
+.shop-guide a {
+  color: var(--brand);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.shop-guide strong {
+  font-weight: 700;
+  color: #151321;
+}
+
+.prose-page h1 {
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: #151321;
+}
+
+.prose-page h2 {
+  margin-top: 1.75rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #151321;
+}
+
+.prose-page p,
+.prose-page li {
+  margin-top: 0.6rem;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: #3a3a44;
+}
+
+.prose-page ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+
+.prose-page a {
+  color: var(--brand);
+  text-decoration: underline;
+}

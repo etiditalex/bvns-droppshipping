@@ -1,0 +1,96 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { mapProductRow } from "@/lib/dropship/catalog";
+import { MAX_LINE_QUANTITY } from "@/lib/dropship/limits";
+
+export type CheckoutLine = { id: number; size: string | null; color: string | null; quantity: number };
+
+/** Snapshot stored on the order so fulfilment still works if the product is later edited or removed. */
+export type OrderItem = {
+  product_id: number;
+  name: string;
+  unit_price_kes: number;
+  quantity: number;
+  size: string | null;
+  color: string | null;
+  image: string;
+  category: string;
+  source: string;
+  source_product_id: string | null;
+  source_url: string | null;
+};
+
+export const MAX_CART_LINES = 30;
+
+export const ORDER_REFERENCE_PATTERN = /^bvns-[a-f0-9]{32}$/;
+
+const ORDER_PRODUCT_COLUMNS =
+  "id,name,price_kes,original_price_kes,image_url,category,in_stock,is_active,available_sizes,available_colors,source,source_product_id,source_url";
+
+function cleanOption(raw: unknown): string | null {
+  const text = typeof raw === "string" ? raw.trim().slice(0, 60) : "";
+  return text || null;
+}
+
+export function parseCheckoutLines(raw: unknown): CheckoutLine[] | null {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_CART_LINES) return null;
+  const lines: CheckoutLine[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") return null;
+    const record = entry as Record<string, unknown>;
+    const id = Math.trunc(Number(record.id));
+    const quantity = Math.trunc(Number(record.quantity));
+    if (!Number.isFinite(id) || id <= 0) return null;
+    if (!Number.isFinite(quantity) || quantity < 1 || quantity > MAX_LINE_QUANTITY) return null;
+    lines.push({ id, quantity, size: cleanOption(record.size), color: cleanOption(record.color) });
+  }
+  return lines;
+}
+
+export type PricedCart =
+  | { ok: true; items: OrderItem[]; subtotal: number }
+  | { ok: false; error: string };
+
+/** Prices every line from the database. Browser-supplied prices are never trusted. */
+export async function priceCart(admin: SupabaseClient, lines: CheckoutLine[]): Promise<PricedCart> {
+  const ids = Array.from(new Set(lines.map((line) => line.id)));
+  const { data, error } = await admin.from("products").select(ORDER_PRODUCT_COLUMNS).in("id", ids);
+  if (error) return { ok: false, error: "Products could not be checked. Please try again." };
+
+  const rows = new Map(((data ?? []) as Record<string, unknown>[]).map((row) => [Number(row.id), row]));
+  const items: OrderItem[] = [];
+  let subtotal = 0;
+
+  for (const line of lines) {
+    const row = rows.get(line.id);
+    if (!row || !row.is_active) return { ok: false, error: "An item in your cart is no longer available. Remove it and try again." };
+    const product = mapProductRow(row);
+    if (!product.inStock) return { ok: false, error: `“${product.name}” is out of stock. Remove it and try again.` };
+    if (product.sizes.length > 0 && (!line.size || !product.sizes.includes(line.size))) {
+      return { ok: false, error: `Choose a size for “${product.name}”.` };
+    }
+    if (product.colors.length > 0 && (!line.color || !product.colors.includes(line.color))) {
+      return { ok: false, error: `Choose a color for “${product.name}”.` };
+    }
+    if (!Number.isFinite(product.price) || product.price <= 0) {
+      return { ok: false, error: "An item in your cart has no price yet. Remove it and try again." };
+    }
+    const unit = Math.round(product.price);
+    subtotal += unit * line.quantity;
+    items.push({
+      product_id: product.id,
+      name: product.name,
+      unit_price_kes: unit,
+      quantity: line.quantity,
+      size: product.sizes.length > 0 ? line.size : null,
+      color: product.colors.length > 0 ? line.color : null,
+      image: product.image,
+      category: product.category,
+      source: product.source,
+      source_product_id: row.source_product_id ? String(row.source_product_id) : null,
+      source_url: row.source_url ? String(row.source_url) : null,
+    });
+  }
+
+  return { ok: true, items, subtotal };
+}
