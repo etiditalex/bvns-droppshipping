@@ -3,7 +3,7 @@ import AdminClient from "./AdminClient";
 import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: `Admin | ${SITE_NAME}`,
+  title: "Admin",
   robots: { index: false, follow: false },
 };
 
