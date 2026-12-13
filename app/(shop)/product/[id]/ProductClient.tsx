@@ -46,12 +46,12 @@ export default function ProductClient({ product }: { product: Product }) {
     <div className="min-h-screen bg-[#F6F7FB]">
       <div className="container-custom py-6 md:py-10">
         <nav className="mb-5 flex flex-wrap items-center gap-1 text-xs font-semibold text-[#6B6B7A]">
-          <Link href="/" className="hover:text-[#FF4747]">
+          <Link href="/" className="hover:text-brand">
             Shop
           </Link>
           <ChevronRight className="h-3.5 w-3.5" />
           {department ? (
-            <Link href={shopDepartmentPath(department)} className="hover:text-[#FF4747]">
+            <Link href={shopDepartmentPath(department)} className="hover:text-brand">
               {product.category}
             </Link>
           ) : (
@@ -216,14 +216,14 @@ export default function ProductClient({ product }: { product: Product }) {
                       product.inStock && optionsReady
                         ? alreadyInCart
                           ? "bg-[#2CBD71]"
-                          : "bg-[#1F9D55] hover:bg-[#18864A]"
+                          : "bg-forest hover:bg-forest-dark"
                         : "cursor-not-allowed bg-[#E4E7EF] text-[#6B6B7A]"
                     }`}
                   >
                     {alreadyInCart ? <Check className="h-5 w-5" /> : <ShoppingCart className="h-5 w-5" />}
                     {alreadyInCart ? "Added to cart" : "Add to cart"}
                   </button>
-                  <Link href="/cart" className="justify-self-center px-4 py-2 text-sm font-medium text-[#FF4747] underline">
+                  <Link href="/cart" className="justify-self-center px-4 py-2 text-sm font-medium text-brand underline">
                     View cart
                   </Link>
                 </div>
@@ -235,7 +235,7 @@ export default function ProductClient({ product }: { product: Product }) {
             <h2 className="text-left text-lg font-bold">Delivery and payment</h2>
             <ul className="mt-6 space-y-3 border-t border-[#E4E7EF] pt-5 text-sm text-[#151321]">
               <li className="flex gap-2">
-                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#FF4747]" />
+                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
                 <span>
                   {product.source === "aliexpress"
                     ? "We place this order with the supplier after you pay. Estimated delivery to Kenya is usually 7–20 days."
@@ -243,7 +243,7 @@ export default function ProductClient({ product }: { product: Product }) {
                 </span>
               </li>
               <li className="flex gap-2">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#FF4747]" />
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
                 <span>Pay by card or mobile money through Paystack. The charge is in Kenya shillings.</span>
               </li>
               <li>

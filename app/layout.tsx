@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/contexts/CartContext";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+
+const inter = Inter({ subsets: ["latin"], weight: ["400", "600", "700"] });
 
 const DESCRIPTION =
   "Shop fashion, phones, electronics, computers, beauty, shoes, bags, and watches in Kenya. Prices in Kenya shillings. Pay by card or mobile money.";
@@ -40,7 +43,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>
+      <body className={inter.className}>
         <CartProvider>{children}</CartProvider>
       </body>
     </html>

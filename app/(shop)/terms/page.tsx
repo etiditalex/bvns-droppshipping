@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import SiteHeader from "@/components/SiteHeader";
 import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -11,8 +10,7 @@ export const metadata: Metadata = {
 export default function TermsPage() {
   return (
     <>
-      <SiteHeader />
-      <article className="prose-page container-custom max-w-3xl py-10">
+      <article className="prose-page container-custom my-6 max-w-3xl rounded-2xl bg-white px-5 py-8 shadow-sm sm:px-8">
         <h1>Terms and Conditions</h1>
         <p>
           These terms apply when you buy from {SITE_NAME}. By placing an order you agree to them. Questions? <Link href="/contact">Contact us</Link>{" "}

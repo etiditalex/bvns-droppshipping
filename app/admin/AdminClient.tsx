@@ -175,7 +175,7 @@ export default function AdminClient() {
                 type="button"
                 onClick={() => setTab(key)}
                 className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold capitalize ${
-                  tab === key ? "border-[#FF4747] text-[#151321]" : "border-transparent text-gray-500"
+                  tab === key ? "border-brand text-[#151321]" : "border-transparent text-gray-500"
                 }`}
               >
                 {key}
@@ -375,7 +375,7 @@ function OrderCard({ order, api }: { order: OrderRow; api: Api }) {
         <div className="text-sm">
           <p className="font-semibold text-[#151321]">{order.customer_name}</p>
           <p>
-            <a href={`tel:+${order.phone}`} className="text-[#FF4747] underline">
+            <a href={`tel:+${order.phone}`} className="text-brand underline">
               +{order.phone}
             </a>{" "}
             ·{" "}
@@ -755,7 +755,7 @@ function ProductsPanel({ api }: { api: Api }) {
           </div>
         </div>
         <div className="flex flex-wrap gap-3 pt-2">
-          <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-md bg-[#FF4747] px-4 py-2 font-semibold text-white disabled:opacity-60">
+          <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-md bg-brand px-4 py-2 font-semibold text-white disabled:opacity-60">
             {editingId != null ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
             {saving ? "Saving…" : editingId != null ? "Update product" : "Add product"}
           </button>

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import ShopClient from "./ShopClient";
 import ShopDropshipGuide from "@/components/ShopDropshipGuide";
@@ -62,7 +63,9 @@ export default async function HomePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <ShopClient departments={departments} initialProducts={items} />
+      <Suspense fallback={<div className="min-h-[50vh]" aria-busy="true" />}>
+        <ShopClient departments={departments} initialProducts={items} />
+      </Suspense>
       <ShopDropshipGuide />
     </>
   );

@@ -4,7 +4,8 @@
 
 :root {
   --font-ui: Inter, "Segoe UI", Roboto, Helvetica, Arial, ui-sans-serif, system-ui, sans-serif;
-  --brand: #ff4747;
+  --brand: #e10600;
+  --forest: #0e7a3b;
   --ink: #151321;
   --ink-muted: #6b6b7a;
   --border: #e4e7ef;
@@ -28,11 +29,11 @@
   }
 
   .btn-primary {
-    @apply rounded-lg bg-[#FF4747] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#E53E3E];
+    @apply rounded-lg bg-brand px-6 py-3 font-semibold text-white transition-colors hover:bg-brand-dark;
   }
 
   .field {
-    @apply w-full rounded-lg border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#FF4747]/40;
+    @apply w-full rounded-lg border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand/40;
   }
 }
 

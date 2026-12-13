@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import CartClient from "./CartClient";
-import SiteHeader from "@/components/SiteHeader";
 
 export const metadata: Metadata = {
   title: "Your cart",
@@ -11,8 +10,7 @@ export const metadata: Metadata = {
 export default function CartPage() {
   return (
     <>
-      <SiteHeader />
-      <Suspense fallback={<div className="min-h-[60vh] bg-gray-50" aria-busy="true" />}>
+      <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
         <CartClient />
       </Suspense>
     </>

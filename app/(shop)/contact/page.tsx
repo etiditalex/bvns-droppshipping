@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import SiteHeader from "@/components/SiteHeader";
 import { CONTACT_EMAIL, SITE_NAME, SOCIAL_LINKS, WHATSAPP_NUMBER } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -11,8 +10,7 @@ export default function ContactPage() {
   const hasContact = Boolean(CONTACT_EMAIL || WHATSAPP_NUMBER || SOCIAL_LINKS.length);
   return (
     <>
-      <SiteHeader />
-      <article className="prose-page container-custom max-w-3xl py-10">
+      <article className="prose-page container-custom my-6 max-w-3xl rounded-2xl bg-white px-5 py-8 shadow-sm sm:px-8">
         <h1>Contact {SITE_NAME}</h1>
         <p>Ask us about an order, delivery times, import charges or returns. Include your order reference if you have one.</p>
         {hasContact ? (

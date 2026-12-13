@@ -2,7 +2,6 @@ import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ProductClient from "./ProductClient";
-import SiteHeader from "@/components/SiteHeader";
 import { formatKes, loadProductById } from "@/lib/dropship/catalog";
 import { productPath, shopDepartmentByCategory, shopDepartmentUrl } from "@/lib/dropship/shop-search";
 import { publicClient } from "@/lib/supabase/public";
@@ -100,7 +99,6 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <SiteHeader />
       <ProductClient product={product} />
     </>
   );

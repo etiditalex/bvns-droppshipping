@@ -6,8 +6,12 @@ const config: Config = {
     extend: {
       colors: {
         brand: {
-          DEFAULT: "#FF4747",
-          dark: "#E53E3E",
+          DEFAULT: "#E10600",
+          dark: "#B80E0E",
+        },
+        forest: {
+          DEFAULT: "#0E7A3B",
+          dark: "#0A5C2C",
         },
         ink: {
           DEFAULT: "#151321",
