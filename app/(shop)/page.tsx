@@ -1,23 +1,21 @@
 import { Suspense } from "react";
-import type { Metadata } from "next";
 import ShopClient from "./ShopClient";
+import JsonLd from "@/components/JsonLd";
 import ShopDropshipGuide from "@/components/ShopDropshipGuide";
 import { loadActiveProducts, type Product } from "@/lib/dropship/catalog";
 import { getShopDepartments } from "@/lib/dropship/departments-server";
 import { productPath, shopDepartmentUrl } from "@/lib/dropship/shop-search";
 import { publicClient } from "@/lib/supabase/public";
+import { pageMetadata, SITE_DESCRIPTION, SITE_TITLE } from "@/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const revalidate = 300;
 
-const SHOP_DESCRIPTION =
-  "Shop fashion, phones, electronics, computers, beauty, shoes, bags, and watches in Kenya. Prices in Kenya shillings. Pay by card or mobile money.";
-
-export const metadata: Metadata = {
-  title: { absolute: `${SITE_NAME} | Shop online in Kenya` },
-  description: SHOP_DESCRIPTION,
-  alternates: { canonical: SITE_URL },
-};
+export const metadata = pageMetadata({
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  path: "/",
+});
 
 async function fetchProducts(): Promise<Product[]> {
   const supabase = publicClient();
@@ -34,7 +32,17 @@ export default async function HomePage() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "WebSite", name: SITE_NAME, url: SITE_URL, description: SHOP_DESCRIPTION },
+      {
+        "@type": "WebPage",
+        "@id": `${SITE_URL}/#webpage`,
+        url: SITE_URL,
+        name: SITE_TITLE,
+        description: SITE_DESCRIPTION,
+        inLanguage: "en-KE",
+        isPartOf: { "@id": `${SITE_URL}/#website` },
+        about: { "@id": `${SITE_URL}/#store` },
+        speakable: { "@type": "SpeakableSpecification", cssSelector: ["#faq"] },
+      },
       {
         "@type": "ItemList",
         name: "Shop departments",
@@ -53,7 +61,7 @@ export default async function HomePage() {
           "@type": "ListItem",
           position: index + 1,
           name: item.name,
-          image: item.image,
+          image: item.image || undefined,
           url: `${SITE_URL}${productPath(item.id)}`,
         })),
       },
@@ -62,7 +70,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <JsonLd data={jsonLd} />
       <Suspense fallback={<div className="min-h-[50vh]" aria-busy="true" />}>
         <ShopClient departments={departments} initialProducts={items} />
       </Suspense>

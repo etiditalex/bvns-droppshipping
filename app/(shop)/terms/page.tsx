@@ -1,15 +1,31 @@
-import type { Metadata } from "next";
 import Link from "next/link";
-import { SITE_NAME } from "@/lib/site";
+import JsonLd from "@/components/JsonLd";
+import { pageMetadata } from "@/lib/seo";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Terms and Conditions",
-  description: `Terms for buying from ${SITE_NAME}.`,
-};
+const title = `Terms and Conditions | ${SITE_NAME}`;
+const description = `Terms for buying from ${SITE_NAME}: Kenya shilling prices, Paystack checkout, delivery to Kenya, and returns.`;
+
+export const metadata = pageMetadata({
+  title,
+  description,
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (
     <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          name: title,
+          description,
+          url: `${SITE_URL}/terms`,
+          inLanguage: "en-KE",
+          isPartOf: { "@id": `${SITE_URL}/#website` },
+        }}
+      />
       <article className="prose-page container-custom my-6 max-w-3xl rounded-2xl bg-white px-5 py-8 shadow-sm sm:px-8">
         <h1>Terms and Conditions</h1>
         <p>

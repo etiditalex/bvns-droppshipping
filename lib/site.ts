@@ -2,7 +2,7 @@
 export const SITE_NAME = "BVNS Dropshipping";
 
 /** Canonical public site origin (trailing slash omitted). */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://bvns.co.ke").replace(/\/$/, "");
 
 export const CONTACT_EMAIL = (process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "").trim();
 

@@ -1,11 +1,14 @@
 import { Suspense } from "react";
-import type { Metadata } from "next";
 import CartClient from "./CartClient";
+import { pageMetadata } from "@/lib/seo";
+import { SITE_NAME } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Your cart",
-  robots: { index: false, follow: true },
-};
+export const metadata = pageMetadata({
+  title: `Your cart | ${SITE_NAME}`,
+  description: `Your ${SITE_NAME} cart.`,
+  path: "/cart",
+  index: false,
+});
 
 export default function CartPage() {
   return (

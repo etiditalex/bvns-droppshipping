@@ -285,6 +285,12 @@
   list-style: none;
 }
 
+.shop-guide ol.shop-steps {
+  margin-top: 0.5rem;
+  padding-left: 1.25rem;
+  list-style: decimal;
+}
+
 .shop-guide summary {
   cursor: pointer;
   font-size: 0.95rem;

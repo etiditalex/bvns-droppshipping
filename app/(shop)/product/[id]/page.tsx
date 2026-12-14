@@ -1,10 +1,12 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import JsonLd from "@/components/JsonLd";
 import ProductClient from "./ProductClient";
 import { formatKes, loadProductById } from "@/lib/dropship/catalog";
 import { productPath, shopDepartmentByCategory, shopDepartmentUrl } from "@/lib/dropship/shop-search";
 import { publicClient } from "@/lib/supabase/public";
+import { kenyaOffer, pageMetadata } from "@/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const revalidate = 300;
@@ -34,25 +36,19 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!product) return { title: "Product" };
 
   const department = shopDepartmentByCategory(product.category);
-  const url = `${SITE_URL}${productPath(product.id)}`;
   const title = `${product.name} in Kenya | ${SITE_NAME}`;
   const description = `${product.name} in Kenya${department ? `. ${department.title}` : ""}. ${formatKes(product.price)}. ${
     product.inStock ? "In stock" : "Out of stock"
   }. ${product.description.trim() || "View product details and delivery options for Kenya."}`.slice(0, 160);
 
-  return {
-    title: { absolute: title },
+  return pageMetadata({
+    title,
     description,
-    alternates: { canonical: url },
-    openGraph: {
-      title,
-      description,
-      url,
-      siteName: SITE_NAME,
-      type: "website",
-      images: product.image ? [{ url: product.image, alt: product.name }] : undefined,
-    },
-  };
+    path: productPath(product.id),
+    image: product.image || undefined,
+    imageAlt: product.name,
+    keywords: [product.name, department?.title, "Kenya", SITE_NAME].filter((item): item is string => Boolean(item)),
+  });
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
@@ -84,21 +80,14 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         category: department?.title || product.category || undefined,
         sku: String(product.id),
         url,
-        offers: {
-          "@type": "Offer",
-          seller: { "@type": "Organization", name: SITE_NAME },
-          priceCurrency: "KES",
-          price: product.price,
-          availability: product.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-          url,
-        },
+        offers: kenyaOffer(product.price, product.inStock, url),
       },
     ],
   };
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <JsonLd data={jsonLd} />
       <ProductClient product={product} />
     </>
   );

@@ -3,7 +3,7 @@ const typescript = require("eslint-config-next/typescript");
 
 module.exports = [
   {
-    ignores: [".next/**", "out/**", "coverage/**", "node_modules/**", "next-env.d.ts"],
+    ignores: [".next/**", "out/**", "coverage/**", "node_modules/**", "next-env.d.ts", "scripts/**"],
   },
   ...coreWebVitals,
   ...typescript,

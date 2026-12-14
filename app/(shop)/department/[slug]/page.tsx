@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import JsonLd from "@/components/JsonLd";
 import ProductCard from "@/components/shop/ProductCard";
 import { loadActiveProducts, type Product } from "@/lib/dropship/catalog";
 import { getShopDepartments } from "@/lib/dropship/departments-server";
-import { productPath, shopDepartmentByCategory, shopDepartmentUrl, type ShopDepartment } from "@/lib/dropship/shop-search";
+import { productPath, shopDepartmentByCategory, shopDepartmentPath, shopDepartmentUrl, type ShopDepartment } from "@/lib/dropship/shop-search";
 import { publicClient } from "@/lib/supabase/public";
+import { pageMetadata } from "@/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const revalidate = 300;
@@ -25,14 +27,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const department = (await getShopDepartments()).find((entry) => entry.slug === slug);
   if (!department) return { title: "Shop department" };
-  const url = shopDepartmentUrl(department);
   const title = `${department.title} | ${SITE_NAME}`;
-  return {
-    title: { absolute: title },
+  return pageMetadata({
+    title,
     description: department.description,
-    alternates: { canonical: url },
-    openGraph: { title, description: department.description, url, siteName: SITE_NAME, type: "website" },
-  };
+    path: shopDepartmentPath(department),
+    keywords: [department.query, department.title, SITE_NAME],
+  });
 }
 
 export default async function DepartmentPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -47,7 +48,7 @@ export default async function DepartmentPage({ params }: { params: Promise<{ slu
     name: department.title,
     description: department.description,
     url,
-    isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE_URL },
+    isPartOf: { "@id": `${SITE_URL}/#website` },
     breadcrumb: {
       "@type": "BreadcrumbList",
       itemListElement: [
@@ -70,7 +71,7 @@ export default async function DepartmentPage({ params }: { params: Promise<{ slu
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <JsonLd data={jsonLd} />
       <div>
         <div className="mx-auto w-full max-w-[1440px] px-4 py-8 md:px-12 lg:px-20">
           <nav className="mb-4 text-sm text-ink-muted">

@@ -22,10 +22,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (db) {
     let lastId = 0;
     while (entries.length < 45000) {
-      const { data } = await db.from("products").select("id").eq("is_active", true).gt("id", lastId).order("id").limit(1000);
+      const { data } = await db
+        .from("products")
+        .select("id, image_url")
+        .eq("is_active", true)
+        .gt("id", lastId)
+        .order("id")
+        .limit(1000);
       if (!data?.length) break;
       for (const item of data) {
-        entries.push({ url: `${SITE_URL}${productPath(item.id)}`, lastModified: now, changeFrequency: "weekly", priority: 0.6 });
+        const image = typeof item.image_url === "string" && item.image_url.startsWith("https://") ? [item.image_url] : undefined;
+        entries.push({
+          url: `${SITE_URL}${productPath(item.id)}`,
+          lastModified: now,
+          changeFrequency: "weekly",
+          priority: 0.6,
+          images: image,
+        });
       }
       lastId = data[data.length - 1].id;
       if (data.length < 1000) break;
