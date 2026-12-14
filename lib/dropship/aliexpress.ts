@@ -123,7 +123,8 @@ function apiErrorMessage(payload: unknown, depth = 0): string | null {
   if (error && typeof error === "object") {
     const err = error as Record<string, unknown>;
     const msg = String(err.msg || err.sub_msg || err.message || "").trim();
-    if (msg) return msg;
+    const code = String(err.sub_code || err.code || "").trim();
+    if (msg) return code ? `${code}: ${msg}` : msg;
   }
   if ("code" in record && "message" in record && !("product_id" in record) && !("product_title" in record)) {
     const code = String(record.code ?? "").trim();
@@ -245,7 +246,7 @@ async function callAliExpress(method: string, business: Record<string, string>):
     }
   }
   console.error(`AliExpress ${method}: ${lastMessage}`);
-  throw new Error(sawSignature || isSignatureError(lastMessage) ? "signature" : lastMessage);
+  throw new Error(lastMessage || "AliExpress rejected the request.");
 }
 
 function matchesDepartment(title: string, category: string, priceKes: number): boolean {
@@ -368,7 +369,7 @@ async function fetchRawProducts(
   page: number,
   pageSize: number,
   category: string
-): Promise<{ products: RawProduct[]; status: NonNullable<SupplierPullResult["status"]> }> {
+): Promise<{ products: RawProduct[]; status: NonNullable<SupplierPullResult["status"]>; detail?: string }> {
   const trackingId = envValue("ALIEXPRESS_TRACKING_ID");
   const ids = productIdsFromQuery(query);
   const base = {
@@ -382,6 +383,7 @@ async function fetchRawProducts(
   let clean = false;
   let signature = false;
   let permission = false;
+  let detail = "";
 
   for (const method of methods) {
     const params: Record<string, string> = { ...base };
@@ -398,13 +400,16 @@ async function fetchRawProducts(
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       if (/tracking/i.test(message)) throw error;
-      if (message === "signature" || isSignatureError(message)) signature = true;
-      else if (isPermissionError(message)) permission = true;
+      if (message === "signature" || isSignatureError(message)) {
+        signature = true;
+        detail = message;
+      } else if (isPermissionError(message)) permission = true;
+      else detail = detail || message;
     }
   }
 
   const status = clean ? "empty" : signature ? "signature" : permission ? "permission" : "unavailable";
-  return { products: [], status };
+  return { products: [], status, detail };
 }
 
 export async function pullAliExpressIntoCatalog(
@@ -424,7 +429,7 @@ export async function pullAliExpressIntoCatalog(
   const pageSize = Math.max(1, Math.min(40, Math.trunc(input.pageSize ?? 20)));
   const category = String(input.category ?? "").trim().slice(0, 80);
 
-  let fetched: { products: RawProduct[]; status: NonNullable<SupplierPullResult["status"]> };
+  let fetched: { products: RawProduct[]; status: NonNullable<SupplierPullResult["status"]>; detail?: string };
   try {
     fetched = await fetchRawProducts(query, page, pageSize, category);
   } catch {
@@ -435,7 +440,7 @@ export async function pullAliExpressIntoCatalog(
       configured: true,
       products: [],
       status: fetched.status,
-      warning: "AliExpress rejected the app signature. Re-copy ALIEXPRESS_APP_SECRET from the app console into Vercel with no spaces or quotes, then redeploy.",
+      warning: `AliExpress rejected the app signature${fetched.detail ? ` (${fetched.detail.slice(0, 180)})` : ""}. Re-copy ALIEXPRESS_APP_SECRET from the app console into Vercel with no spaces or quotes, then redeploy.`,
     };
   }
   if (fetched.status === "permission") {
