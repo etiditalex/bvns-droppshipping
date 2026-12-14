@@ -22,7 +22,7 @@ export function aliexpressConfigured(): boolean {
   return Boolean(envValue("ALIEXPRESS_APP_KEY") && envValue("ALIEXPRESS_APP_SECRET") && envValue("ALIEXPRESS_TRACKING_ID"));
 }
 
-type SignStyle = "top-sha256" | "gop-sha256";
+type SignStyle = "top-md5" | "top-sha256" | "gop-sha256";
 
 function envValue(name: string): string {
   let value = process.env[name]?.trim() ?? "";
@@ -47,11 +47,14 @@ function chinaTimestamp(now = new Date()): string {
   return `${pick("year")}-${pick("month")}-${pick("day")} ${pick("hour")}:${pick("minute")}:${pick("second")}`;
 }
 
-function signRequest(params: Record<string, string>, secret: string): string {
+function signRequest(params: Record<string, string>, secret: string, style: SignStyle): string {
   const payload = Object.keys(params)
     .filter((key) => key !== "sign" && params[key] !== "")
     .sort()
     .reduce((text, key) => text + key + params[key], "");
+  if (style === "top-md5") {
+    return crypto.createHash("md5").update(`${secret}${payload}${secret}`, "utf8").digest("hex").toUpperCase();
+  }
   return crypto.createHmac("sha256", secret).update(payload, "utf8").digest("hex").toUpperCase();
 }
 
@@ -174,7 +177,7 @@ function productIdsFromQuery(query: string): string[] {
   return Array.from(ids).slice(0, 10);
 }
 
-const SIGN_STYLES: SignStyle[] = ["top-sha256", "gop-sha256"];
+const SIGN_STYLES: SignStyle[] = ["top-md5", "top-sha256", "gop-sha256"];
 
 function isPermissionError(message: string): boolean {
   return /permission|not authorized|insufficient/i.test(message);
@@ -187,16 +190,16 @@ async function postAliExpress(method: string, business: Record<string, string>, 
   const params: Record<string, string> = {
     app_key: appKey,
     method,
-    sign_method: "sha256",
-    timestamp: style === "top-sha256" ? chinaTimestamp() : String(Date.now()),
+    sign_method: style === "top-md5" ? "md5" : "sha256",
+    timestamp: style === "gop-sha256" ? String(Date.now()) : chinaTimestamp(),
     ...business,
   };
-  if (style === "top-sha256") {
+  if (style !== "gop-sha256") {
     params.format = "json";
     params.simplify = "true";
     params.v = "2.0";
   }
-  params.sign = signRequest(params, secret);
+  params.sign = signRequest(params, secret, style);
   const response = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded;charset=utf-8" },
@@ -427,7 +430,23 @@ export async function pullAliExpressIntoCatalog(
   } catch {
     return { configured: true, products: [], status: "unavailable", warning: "Supplier products are not available right now." };
   }
-  if (fetched.status === "signature" || fetched.status === "permission" || fetched.status === "unavailable") {
+  if (fetched.status === "signature") {
+    return {
+      configured: true,
+      products: [],
+      status: fetched.status,
+      warning: "AliExpress rejected the app signature. Re-copy ALIEXPRESS_APP_SECRET from the app console into Vercel with no spaces or quotes, then redeploy.",
+    };
+  }
+  if (fetched.status === "permission") {
+    return {
+      configured: true,
+      products: [],
+      status: fetched.status,
+      warning: "This AliExpress app cannot search products yet. In the app console, request access to the Affiliate Product API, then try again.",
+    };
+  }
+  if (fetched.status === "unavailable") {
     return { configured: true, products: [], status: fetched.status, warning: "Supplier products are not available right now." };
   }
 
