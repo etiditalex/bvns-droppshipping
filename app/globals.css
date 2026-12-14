@@ -285,8 +285,19 @@
   list-style: none;
 }
 
-.shop-guide li p + p {
-  margin-top: 0.2rem;
+.shop-guide summary {
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #151321;
+}
+
+.shop-guide details p {
+  margin-top: 0.35rem;
+}
+
+.shop-guide li + li {
+  margin-top: 0.65rem;
 }
 
 .shop-guide a {

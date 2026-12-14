@@ -39,12 +39,12 @@ export default function MarketHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-hairline bg-white">
-      <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4 px-4 py-[18px] md:px-12 lg:px-20">
-        <Link href="/" className="shrink-0" aria-label="BVNS home">
-          <Image src="/brand/bvns-logo.jpg" alt="BVNS Shop Without Borders" width={220} height={56} className="h-10 w-auto md:h-12" priority />
+      <div className="relative mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4 px-4 py-[18px] md:px-12 lg:px-20">
+        <Link href="/" className="z-10 shrink-0" aria-label="BVNS home">
+          <Image src="/brand/bvns-logo.jpg" alt="BVNS Shop Without Borders" width={220} height={56} className="h-9 w-auto md:h-10" priority />
         </Link>
 
-        <nav aria-label="Shop" className="hidden items-center gap-7 text-sm md:flex">
+        <nav aria-label="Shop" className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 text-sm md:flex">
           {NAV.map((item) => {
             const active = item.href === "/" ? pathname === "/" && !urlQuery : pathname === item.href;
             return (

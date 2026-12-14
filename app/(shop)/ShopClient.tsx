@@ -8,18 +8,11 @@ import { useSearchParams } from "next/navigation";
 import ProductCard from "@/components/shop/ProductCard";
 import { canOptimizeRemoteImage } from "@/lib/image-hosts";
 import { discountPercent, type Product } from "@/lib/dropship/catalog";
-import { shopDepartmentByCategory, shopDepartmentBySlug } from "@/lib/dropship/shop-search";
+import { categoryNeedsFill, HOME_CATEGORIES, pickCategoryCover } from "@/lib/dropship/home-visual";
+import { productPath, shopDepartmentByCategory, shopDepartmentBySlug } from "@/lib/dropship/shop-search";
 
 type SortKey = "featured" | "price-asc" | "price-desc" | "rating" | "discount";
 type PriceBand = "all" | "under" | "mid" | "over";
-
-const HOME_CATEGORIES = [
-  { label: "Clothing", slug: "fashion" },
-  { label: "Accessories", slug: "accessories" },
-  { label: "Home & Living", slug: "home" },
-  { label: "Beauty", slug: "beauty" },
-  { label: "Electronics", slug: "electronics" },
-] as const;
 
 const REVIEWS = [
   {
@@ -79,6 +72,52 @@ function ProductRow({ title, href, items }: { title: string; href: string; items
         ))}
       </div>
     </section>
+  );
+}
+
+function HeroShowcase({ items }: { items: Product[] }) {
+  const [index, setIndex] = useState(0);
+  const count = items.length;
+  useEffect(() => {
+    if (count < 2) return;
+    const timer = window.setInterval(() => setIndex((current) => (current + 1) % count), 4500);
+    return () => window.clearInterval(timer);
+  }, [count]);
+  const featured = count > 0 ? items[index % count] : null;
+  return (
+    <div className="relative h-[240px] w-full overflow-hidden rounded-2xl bg-mint md:h-[440px] md:w-[52%]">
+      {featured?.image ? (
+        <Link href={productPath(featured.id)} className="absolute inset-0" aria-label={featured.name}>
+          <Image
+            src={featured.image}
+            alt={featured.name}
+            fill
+            sizes="(min-width: 768px) 52vw, 100vw"
+            referrerPolicy="no-referrer"
+            unoptimized={!canOptimizeRemoteImage(featured.image)}
+            className="object-contain bg-mint md:object-cover"
+            priority
+          />
+        </Link>
+      ) : null}
+      {count > 1 ? (
+        <div className="absolute bottom-3 left-3 right-3 flex gap-2">
+          {items.slice(0, 6).map((item, thumbIndex) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setIndex(thumbIndex)}
+              className={`relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-white ${
+                index % count === thumbIndex ? "ring-2 ring-forest" : "opacity-80"
+              }`}
+              aria-label={item.name}
+            >
+              <Image src={item.image} alt="" fill sizes="48px" referrerPolicy="no-referrer" unoptimized className="object-cover" />
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -154,25 +193,55 @@ export default function ShopClient({
 
   useEffect(() => {
     let cancelled = false;
-    const status = async () => {
+    const hydrate = async () => {
       let configured = false;
       try {
         const response = await fetch("/api/dropship/search", { cache: "no-store" });
         const body = (await response.json()) as { configured?: boolean };
         configured = Boolean(body.configured);
       } catch {
-        configured = false;
+        return;
       }
-      if (cancelled) return;
-      if (configured && !initialProducts.some((item) => item.source === "aliexpress")) {
-        void pullSupplier("fashion clothes", "Fashion");
+      if (!configured || cancelled) return;
+
+      const merge = (incoming: Product[]) => {
+        if (incoming.length === 0) return;
+        setProducts((prev) => {
+          const incomingIds = new Set(incoming.map((item) => item.id));
+          return [...incoming, ...prev.filter((item) => !incomingIds.has(item.id))];
+        });
+      };
+
+      setPulling(true);
+      try {
+        let catalog = initialProducts;
+        for (const category of HOME_CATEGORIES) {
+          if (cancelled) return;
+          if (!categoryNeedsFill(catalog, category.slug)) continue;
+          const params = new URLSearchParams({ q: category.query, category: category.department });
+          try {
+            const response = await fetch(`/api/dropship/search?${params.toString()}`, { cache: "no-store" });
+            const body = (await response.json()) as { products?: Product[] };
+            const incoming = Array.isArray(body.products) ? body.products : [];
+            if (cancelled) return;
+            merge(incoming);
+            if (incoming.length > 0) {
+              const incomingIds = new Set(incoming.map((item) => item.id));
+              catalog = [...incoming, ...catalog.filter((item) => !incomingIds.has(item.id))];
+            }
+          } catch {
+            /* keep filling remaining departments */
+          }
+        }
+      } finally {
+        if (!cancelled) setPulling(false);
       }
     };
-    void status();
+    void hydrate();
     return () => {
       cancelled = true;
     };
-  }, [initialProducts, pullSupplier]);
+  }, [initialProducts]);
 
   useEffect(() => {
     const q = searchQuery.trim();
@@ -263,15 +332,13 @@ export default function ShopClient({
               </h1>
               <p className="mt-4 text-[28px] font-bold text-forest md:text-[36px]">Up to {maxOff}% Off</p>
               <Link
-                href="#trending"
+                href={stocked[0] ? productPath(stocked[0].id) : "#trending"}
                 className="mt-4 inline-flex rounded-full bg-forest px-[18px] py-2 text-[13px] font-medium text-white hover:bg-forest-dark"
               >
                 Shop Now
               </Link>
             </div>
-            <div className="relative h-[220px] w-full overflow-hidden rounded-2xl md:h-[380px] md:w-[52%] lg:h-[440px]">
-              <Image src="/brand/home/hero.png" alt="Boutique clothing racks" fill sizes="(min-width: 768px) 52vw, 100vw" className="object-cover" priority />
-            </div>
+            <HeroShowcase items={stocked} />
           </section>
 
           <section id="categories" className="px-4 pb-7 pt-2 md:px-12 lg:px-20">
@@ -279,7 +346,7 @@ export default function ShopClient({
             <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
               {HOME_CATEGORIES.map((category) => {
                 const department = shopDepartmentBySlug(category.slug);
-                const cover = stocked.find((item) => shopDepartmentByCategory(item.category)?.slug === category.slug);
+                const cover = pickCategoryCover(stocked, category.slug);
                 return (
                   <Link key={category.slug} href={department ? `/department/${department.slug}` : "/"} className="flex min-w-0 flex-col items-center gap-2">
                     <span className="relative block h-[140px] w-full overflow-hidden rounded-2xl bg-mint sm:h-[196px]">
@@ -306,6 +373,7 @@ export default function ShopClient({
             <ProductRow title="Trending Product" href="/?catalog=1" items={trending} />
           </div>
 
+          {promoThumbs.length > 0 ? (
           <section className="px-4 pb-7 md:px-12 lg:px-20">
             <div className="grid gap-4 md:grid-cols-3">
               {[0, 1, 2].map((index) => {
@@ -347,6 +415,7 @@ export default function ShopClient({
               })}
             </div>
           </section>
+          ) : null}
 
           <ProductRow title="Best selling product" href="/?catalog=1" items={best} />
           <ProductRow title="Limited Time Deal" href="/?catalog=1" items={limited} />

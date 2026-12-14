@@ -81,14 +81,12 @@ export default async function ShopDropshipGuide() {
 
         <h3>FAQs</h3>
         <ol>
-          {FAQS.map((item, index) => (
+          {FAQS.map((item) => (
             <li key={item.question}>
-              <p>
-                <strong>
-                  {index + 1}. {item.question}
-                </strong>
-              </p>
-              <p>{item.answer}</p>
+              <details>
+                <summary>{item.question}</summary>
+                <p>{item.answer}</p>
+              </details>
             </li>
           ))}
         </ol>

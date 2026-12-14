@@ -8,6 +8,7 @@ const SHOP_LINKS = [
   { href: "/department/fashion", label: "Clothing" },
   { href: "/department/accessories", label: "Accessories" },
   { href: "/department/home", label: "Home & Living" },
+  { href: "/department/beauty", label: "Beauty" },
   { href: "/department/electronics", label: "Electronics" },
 ];
 
