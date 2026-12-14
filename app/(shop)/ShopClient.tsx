@@ -169,7 +169,8 @@ function Showcase({ stock, discount }: { stock: Product[]; discount: number | nu
         </Link>;
       })}
     </div>
-  </>;
+    </>
+  );
 }
 
 export default function ShopClient({
