@@ -1,0 +1,72 @@
+"use client";
+
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCart } from "@/contexts/CartContext";
+import { canOptimizeRemoteImage } from "@/lib/image-hosts";
+import { formatKes, type Product } from "@/lib/dropship/catalog";
+import { productPath } from "@/lib/dropship/shop-search";
+
+export default function ProductCard({ product }: { product: Product }) {
+  const router = useRouter();
+  const { addToCart, cart } = useCart();
+  const key = `${product.id}::::`;
+  const inCart = cart.some((item) => item.id === product.id);
+  const [added, setAdded] = useState(inCart);
+  const needsOptions = product.sizes.length > 0 || product.colors.length > 0;
+
+  const onAdd = () => {
+    if (!product.inStock) return;
+    if (needsOptions) {
+      router.push(productPath(product.id));
+      return;
+    }
+    addToCart({
+      key,
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image: product.image,
+      category: product.category,
+      size: null,
+      color: null,
+      quantity: 1,
+    });
+    setAdded(true);
+  };
+
+  return (
+    <article className="flex min-w-0 flex-col gap-2 rounded-2xl bg-white p-3 shadow-[0_1px_4px_rgba(12,12,13,0.08)]">
+      <Link href={productPath(product.id)} className="relative block h-[200px] overflow-hidden rounded-lg bg-mint" aria-label={product.name}>
+        {product.image ? (
+          <Image
+            src={product.image}
+            alt={product.name}
+            fill
+            sizes="(min-width: 1024px) 22vw, 50vw"
+            referrerPolicy="no-referrer"
+            unoptimized={!canOptimizeRemoteImage(product.image)}
+            className="object-cover"
+          />
+        ) : null}
+        {!product.inStock ? (
+          <span className="absolute inset-0 flex items-center justify-center bg-white/70 text-xs font-bold text-ink">Out of stock</span>
+        ) : null}
+      </Link>
+      <h3 className="line-clamp-1 text-sm font-medium text-ink">
+        <Link href={productPath(product.id)}>{product.name}</Link>
+      </h3>
+      <p className="text-base font-bold text-ink">{formatKes(product.price)}</p>
+      <button
+        type="button"
+        disabled={!product.inStock}
+        onClick={onAdd}
+        className="w-full rounded-full bg-forest px-[18px] py-2 text-[13px] font-medium text-white hover:bg-forest-dark disabled:cursor-not-allowed disabled:bg-[#E5E7EB] disabled:text-ink-muted"
+      >
+        {added ? "Added to cart" : "Add to cart"}
+      </button>
+    </article>
+  );
+}

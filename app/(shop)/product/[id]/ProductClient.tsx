@@ -43,15 +43,15 @@ export default function ProductClient({ product }: { product: Product }) {
   }, [lightboxOpen]);
 
   return (
-    <div className="min-h-screen bg-[#F6F7FB]">
+    <div className="min-h-screen bg-white">
       <div className="container-custom py-6 md:py-10">
         <nav className="mb-5 flex flex-wrap items-center gap-1 text-xs font-semibold text-[#6B6B7A]">
-          <Link href="/" className="hover:text-brand">
+          <Link href="/" className="hover:text-forest">
             Shop
           </Link>
           <ChevronRight className="h-3.5 w-3.5" />
           {department ? (
-            <Link href={shopDepartmentPath(department)} className="hover:text-brand">
+            <Link href={shopDepartmentPath(department)} className="hover:text-forest">
               {product.category}
             </Link>
           ) : (
@@ -212,7 +212,7 @@ export default function ProductClient({ product }: { product: Product }) {
                       });
                       router.push("/cart");
                     }}
-                    className={`inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg px-4 text-base font-semibold text-white ${
+                    className={`inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full px-4 text-base font-medium text-white ${
                       product.inStock && optionsReady
                         ? alreadyInCart
                           ? "bg-[#2CBD71]"
@@ -223,7 +223,7 @@ export default function ProductClient({ product }: { product: Product }) {
                     {alreadyInCart ? <Check className="h-5 w-5" /> : <ShoppingCart className="h-5 w-5" />}
                     {alreadyInCart ? "Added to cart" : "Add to cart"}
                   </button>
-                  <Link href="/cart" className="justify-self-center px-4 py-2 text-sm font-medium text-brand underline">
+                  <Link href="/cart" className="justify-self-center px-4 py-2 text-sm font-medium text-forest underline">
                     View cart
                   </Link>
                 </div>
@@ -235,7 +235,7 @@ export default function ProductClient({ product }: { product: Product }) {
             <h2 className="text-left text-lg font-bold">Delivery and payment</h2>
             <ul className="mt-6 space-y-3 border-t border-[#E4E7EF] pt-5 text-sm text-[#151321]">
               <li className="flex gap-2">
-                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-forest" />
                 <span>
                   {product.source === "aliexpress"
                     ? "We place this order with the supplier after you pay. Estimated delivery to Kenya is usually 7–20 days."
@@ -243,7 +243,7 @@ export default function ProductClient({ product }: { product: Product }) {
                 </span>
               </li>
               <li className="flex gap-2">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-forest" />
                 <span>Pay by card or mobile money through Paystack. The charge is in Kenya shillings.</span>
               </li>
               <li>

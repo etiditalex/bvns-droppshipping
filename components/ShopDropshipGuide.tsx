@@ -41,7 +41,7 @@ export default async function ShopDropshipGuide() {
   };
 
   return (
-    <section className="shop-guide" aria-labelledby="shop-guide-title">
+    <section id="faq" className="shop-guide" aria-labelledby="shop-guide-title">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div className="shop-guide-card">
         <h2 id="shop-guide-title">{SITE_NAME} — dropshipping to Kenya</h2>

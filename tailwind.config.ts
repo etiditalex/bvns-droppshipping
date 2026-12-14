@@ -13,12 +13,16 @@ const config: Config = {
           DEFAULT: "#0E7A3B",
           dark: "#0A5C2C",
         },
-        ink: {
-          DEFAULT: "#151321",
-          muted: "#6B6B7A",
+        mint: {
+          DEFAULT: "#E8F6EC",
+          type: "#9FCBAB",
         },
-        hairline: "#E4E7EF",
-        canvas: "#F6F7FB",
+        ink: {
+          DEFAULT: "#111827",
+          muted: "#6B7280",
+        },
+        hairline: "#EEEEEE",
+        canvas: "#FFFFFF",
       },
     },
   },

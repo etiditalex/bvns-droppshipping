@@ -1,25 +1,96 @@
+"use client";
+
 import Link from "next/link";
+import { FormEvent, useState } from "react";
 import { SITE_NAME } from "@/lib/site";
 
-export default function ShopFooter() {
+const SHOP_LINKS = [
+  { href: "/department/fashion", label: "Clothing" },
+  { href: "/department/accessories", label: "Accessories" },
+  { href: "/department/home", label: "Home & Living" },
+  { href: "/department/electronics", label: "Electronics" },
+];
+
+const COMPANY_LINKS = [
+  { href: "/#faq", label: "About BVNS" },
+  { href: "/#faq", label: "Kenya shipping" },
+  { href: "/contact", label: "Careers" },
+  { href: "/contact", label: "Press" },
+];
+
+const SUPPORT_LINKS = [
+  { href: "/#faq", label: "Help center" },
+  { href: "/terms", label: "Returns" },
+  { href: "/contact", label: "Contact" },
+  { href: "/terms", label: "Privacy" },
+];
+
+function Column({ heading, links }: { heading: string; links: { href: string; label: string }[] }) {
   return (
-    <footer className="bg-white text-[#191919]">
-      <div className="mx-auto w-full max-w-[1440px] px-3 py-6 md:px-12">
-        <p className="text-xl font-bold leading-6 text-[#E10600]">BVNS</p>
-        <p className="mt-1.5 text-sm font-semibold leading-4 text-[#0E7A3B]">Shop Without Borders.</p>
-      </div>
-      <div className="bg-[#191919] text-white">
-        <div className="mx-auto flex w-full max-w-[1440px] items-center gap-6 px-3 py-3.5 text-xs md:px-12">
-          <span>
-            © {new Date().getFullYear()} {SITE_NAME}
-          </span>
-          <Link href="/terms" className="ml-auto hover:underline">
-            Terms
-          </Link>
-          <Link href="/contact" className="hover:underline">
-            Contact
-          </Link>
+    <div>
+      <p className="text-sm font-bold text-ink">{heading}</p>
+      <ul className="mt-2 space-y-2">
+        {links.map((link) => (
+          <li key={link.label}>
+            <Link href={link.href} className="text-[13px] text-ink-muted hover:text-forest">
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export default function ShopFooter() {
+  const [email, setEmail] = useState("");
+  const [done, setDone] = useState(false);
+
+  const onSubscribe = (event: FormEvent) => {
+    event.preventDefault();
+    if (!email.trim()) return;
+    setDone(true);
+  };
+
+  return (
+    <footer className="bg-mint">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col items-center gap-8 px-4 pb-8 pt-12 md:px-12 lg:px-20">
+        <div className="flex w-full flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+          <div>
+            <p className="text-lg font-bold text-ink">Join our newsletters</p>
+            <p className="mt-1.5 text-[13px] text-ink-muted">New Kenya drops, priced in KSh.</p>
+          </div>
+          {done ? (
+            <p className="text-sm font-medium text-forest">Thanks — we will send new drops to that inbox.</p>
+          ) : (
+            <form onSubmit={onSubscribe} className="flex w-full max-w-md items-center gap-2 md:w-auto">
+              <label className="sr-only" htmlFor="newsletter-email">
+                Email
+              </label>
+              <input
+                id="newsletter-email"
+                type="email"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="Enter your email"
+                className="min-h-11 min-w-0 flex-1 rounded-full border border-white bg-white px-4 text-sm text-ink outline-none focus:ring-2 focus:ring-forest/30 md:w-[260px] md:flex-none"
+              />
+              <button type="submit" className="rounded-full bg-forest px-[18px] py-2 text-[13px] font-medium text-white hover:bg-forest-dark">
+                Subscribe
+              </button>
+            </form>
+          )}
         </div>
+
+        <div className="flex w-full flex-wrap justify-between gap-8">
+          <Column heading="Shop" links={SHOP_LINKS} />
+          <Column heading="Company" links={COMPANY_LINKS} />
+          <Column heading="Support" links={SUPPORT_LINKS} />
+        </div>
+
+        <p className="select-none text-[72px] font-bold leading-none tracking-[8px] text-mint-type md:text-[140px]">BVNS</p>
+        <p className="text-xs text-ink-muted">© 2026 {SITE_NAME}. All rights reserved.</p>
       </div>
     </footer>
   );

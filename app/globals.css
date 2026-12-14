@@ -6,10 +6,11 @@
   --font-ui: Inter, "Segoe UI", Roboto, Helvetica, Arial, ui-sans-serif, system-ui, sans-serif;
   --brand: #e10600;
   --forest: #0e7a3b;
-  --ink: #151321;
-  --ink-muted: #6b6b7a;
-  --border: #e4e7ef;
-  --bg: #f6f7fb;
+  --mint: #e8f6ec;
+  --ink: #111827;
+  --ink-muted: #6b7280;
+  --border: #eeeeee;
+  --bg: #ffffff;
 }
 
 @layer base {
@@ -29,11 +30,11 @@
   }
 
   .btn-primary {
-    @apply rounded-lg bg-brand px-6 py-3 font-semibold text-white transition-colors hover:bg-brand-dark;
+    @apply rounded-full bg-forest px-6 py-3 font-medium text-white transition-colors hover:bg-forest-dark;
   }
 
   .field {
-    @apply w-full rounded-lg border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand/40;
+    @apply w-full rounded-full border border-[#E5E7EB] px-4 py-3 focus:outline-none focus:ring-2 focus:ring-forest/30;
   }
 }
 
@@ -225,7 +226,7 @@
 .shop-guide {
   width: 100%;
   padding: 1.5rem 0.75rem 2.5rem;
-  background: #f6f7fb;
+  background: #fff;
 }
 
 .shop-guide-card {
@@ -289,7 +290,7 @@
 }
 
 .shop-guide a {
-  color: var(--brand);
+  color: var(--forest);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -327,6 +328,6 @@
 }
 
 .prose-page a {
-  color: var(--brand);
+  color: var(--forest);
   text-decoration: underline;
 }

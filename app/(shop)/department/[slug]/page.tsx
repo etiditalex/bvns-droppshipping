@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { canOptimizeRemoteImage } from "@/lib/image-hosts";
-import { formatKes, loadActiveProducts, type Product } from "@/lib/dropship/catalog";
+import ProductCard from "@/components/shop/ProductCard";
+import { loadActiveProducts, type Product } from "@/lib/dropship/catalog";
 import { getShopDepartments } from "@/lib/dropship/departments-server";
 import { productPath, shopDepartmentByCategory, shopDepartmentUrl, type ShopDepartment } from "@/lib/dropship/shop-search";
 import { publicClient } from "@/lib/supabase/public";
@@ -73,36 +72,23 @@ export default async function DepartmentPage({ params }: { params: Promise<{ slu
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div>
-        <div className="container-custom py-8">
+        <div className="mx-auto w-full max-w-[1440px] px-4 py-8 md:px-12 lg:px-20">
           <nav className="mb-4 text-sm text-ink-muted">
-            <Link href="/" className="font-semibold hover:text-brand">
+            <Link href="/" className="font-semibold hover:text-forest">
               Shop
             </Link>
             <span className="px-1.5">/</span>
-            <span className="text-[#151321]">{department.title.replace(" in Kenya", "")}</span>
+            <span className="text-ink">{department.title.replace(" in Kenya", "")}</span>
           </nav>
-          <h1 className="text-left text-3xl font-bold text-[#151321]">{department.title}</h1>
-          <p className="mt-2 max-w-2xl text-left text-base text-[#6B6B7A]">{department.description}</p>
+          <h1 className="text-left text-3xl font-bold text-ink">{department.title}</h1>
+          <p className="mt-2 max-w-2xl text-left text-base text-ink-muted">{department.description}</p>
           {products.length === 0 ? (
-            <p className="mt-8 text-sm text-[#6B6B7A]">Products in this department will show here as they are added to the shop.</p>
+            <p className="mt-8 text-sm text-ink-muted">Products in this department will show here as they are added to the shop.</p>
           ) : (
-            <ul className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+            <ul className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
               {products.map((item) => (
-                <li key={item.id} className="rounded-2xl border border-hairline bg-white p-2.5 shadow-sm">
-                  <Link href={productPath(item.id)} className="block text-left">
-                    {item.image ? (
-                      <Image
-                        src={item.image}
-                        alt={item.name}
-                        width={320}
-                        height={320}
-                        unoptimized={!canOptimizeRemoteImage(item.image)}
-                        className="aspect-square w-full rounded-xl object-cover"
-                      />
-                    ) : null}
-                    <span className="mt-2 line-clamp-2 block text-sm text-ink">{item.name}</span>
-                    <strong className="mt-1 block text-base text-brand">{formatKes(item.price)}</strong>
-                  </Link>
+                <li key={item.id}>
+                  <ProductCard product={item} />
                 </li>
               ))}
             </ul>

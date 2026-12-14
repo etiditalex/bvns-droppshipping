@@ -122,10 +122,10 @@ export default function CartClient() {
     : null;
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 md:py-12">
+    <div className="min-h-screen bg-white py-8 md:py-12">
       <div className="container-custom max-w-6xl">
         <div className="mb-8">
-          <Link href="/" className="mb-4 inline-flex items-center gap-2 font-semibold text-brand hover:text-[#E53E3E]">
+          <Link href="/" className="mb-4 inline-flex items-center gap-2 font-semibold text-forest hover:text-forest-dark">
             <ArrowLeft className="h-5 w-5" />
             <span>Continue shopping</span>
           </Link>
@@ -161,7 +161,7 @@ export default function CartClient() {
               </div>
             ) : (
               <div className="flex items-start gap-3 rounded-xl border border-gray-200 bg-white p-4">
-                <Loader2 className="mt-0.5 h-5 w-5 shrink-0 animate-spin text-brand" />
+                <Loader2 className="mt-0.5 h-5 w-5 shrink-0 animate-spin text-forest" />
                 <div>
                   <p className="font-semibold text-gray-900">Confirming your payment</p>
                   <p className="mt-1 text-sm text-gray-700">
@@ -214,7 +214,7 @@ export default function CartClient() {
                           {item.color ? `Color: ${item.color}` : ""}
                         </p>
                       ) : null}
-                      <p className="text-xl font-bold text-brand">KSh {item.price.toLocaleString("en-KE")}</p>
+                      <p className="text-xl font-bold text-ink">KSh {item.price.toLocaleString("en-KE")}</p>
                     </div>
                     <div className="mt-3 flex items-center justify-between">
                       <div className="flex items-center gap-3">
@@ -332,7 +332,7 @@ export default function CartClient() {
                   />
                   <label htmlFor="cart-terms" className="text-xs text-gray-700">
                     I agree to the{" "}
-                    <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-brand underline">
+                    <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-forest underline">
                       Terms and Conditions
                     </a>
                     .
@@ -378,7 +378,7 @@ export default function CartClient() {
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-4 block w-full py-2 text-center text-sm text-gray-600 hover:text-brand"
+                  className="mt-4 block w-full py-2 text-center text-sm text-gray-600 hover:text-forest"
                 >
                   Or order via WhatsApp
                 </a>
