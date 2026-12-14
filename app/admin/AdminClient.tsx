@@ -1264,7 +1264,7 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
     <div>
       <PageTitle
         title="Import from AliExpress"
-        lede="Search the same AliExpress product query the shop uses. Pick a department so listings land next to shop pulls, not under the supplier’s own category names."
+        lede="Type what you want, then pick the department. Phone and Computers keep real handsets, laptops, and PCs — cases, chargers, and headphones are dropped."
       />
       <form onSubmit={pull} className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end">
         <label className="block min-w-0 flex-1 text-[13px] font-medium">
@@ -1272,7 +1272,7 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
           <input
             value={supplierQuery}
             onChange={(event) => setSupplierQuery(event.target.value)}
-            placeholder="kids rain jacket"
+            placeholder={department === "Phone" ? "android smartphone 128GB" : department === "Computers" ? "15.6 inch laptop 8GB" : "phones, laptop, or a product link"}
             className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] bg-white px-3 py-3 text-sm outline-none focus:border-forest"
           />
         </label>
