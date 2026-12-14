@@ -48,7 +48,7 @@ export default function ProductCard({ product }: { product: Product }) {
             sizes="(min-width: 1024px) 22vw, 50vw"
             referrerPolicy="no-referrer"
             unoptimized={!canOptimizeRemoteImage(product.image)}
-            className="object-cover"
+            className="object-contain object-center p-2"
           />
         ) : null}
         {!product.inStock ? (

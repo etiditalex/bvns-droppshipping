@@ -199,7 +199,7 @@ export default function CartClient() {
                         sizes="128px"
                         referrerPolicy="no-referrer"
                         unoptimized={!canOptimizeRemoteImage(item.image)}
-                        className="rounded-lg object-contain"
+                        className="rounded-lg object-contain object-center p-1"
                       />
                     ) : null}
                   </div>

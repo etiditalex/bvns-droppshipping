@@ -368,7 +368,7 @@ export default function ShopClient({
                           sizes="20vw"
                           referrerPolicy="no-referrer"
                           unoptimized={!canOptimizeRemoteImage(cover.image)}
-                          className="object-cover"
+                          className="object-contain object-center p-3"
                         />
                       ) : null}
                     </span>
@@ -412,7 +412,7 @@ export default function ShopClient({
                               sizes="96px"
                               referrerPolicy="no-referrer"
                               unoptimized
-                              className="object-cover"
+                              className="object-contain object-center p-1.5"
                             />
                           </span>
                         ) : (

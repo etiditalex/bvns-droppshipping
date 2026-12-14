@@ -82,7 +82,7 @@ export default function ProductClient({ product }: { product: Product }) {
                     sizes="(min-width: 1024px) 30vw, (min-width: 768px) 40vw, 100vw"
                     referrerPolicy="no-referrer"
                     unoptimized={!canOptimizeRemoteImage(photo)}
-                    className="object-contain"
+                    className="object-contain object-center p-4"
                   />
                 ) : null}
               </button>
@@ -98,7 +98,7 @@ export default function ProductClient({ product }: { product: Product }) {
                       }`}
                       aria-label="Show product photo"
                     >
-                      <Image src={src} alt="" fill referrerPolicy="no-referrer" unoptimized={!canOptimizeRemoteImage(src)} className="object-cover" />
+                      <Image src={src} alt="" fill referrerPolicy="no-referrer" unoptimized={!canOptimizeRemoteImage(src)} className="object-contain object-center p-1" />
                     </button>
                   ))}
                 </div>
@@ -295,7 +295,7 @@ export default function ProductClient({ product }: { product: Product }) {
                   fill
                   referrerPolicy="no-referrer"
                   unoptimized={!canOptimizeRemoteImage(photo)}
-                  className="object-contain"
+                  className="object-contain object-center"
                 />
               </div>
             </div>
