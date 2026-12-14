@@ -85,34 +85,44 @@ function HeroShowcase({ items }: { items: Product[] }) {
   }, [count]);
   const featured = count > 0 ? items[index % count] : null;
   return (
-    <div className="relative h-[240px] w-full overflow-hidden rounded-2xl bg-mint md:h-[440px] md:w-[52%]">
-      {featured?.image ? (
-        <Link href={productPath(featured.id)} className="absolute inset-0" aria-label={featured.name}>
-          <Image
-            src={featured.image}
-            alt={featured.name}
-            fill
-            sizes="(min-width: 768px) 52vw, 100vw"
-            referrerPolicy="no-referrer"
-            unoptimized={!canOptimizeRemoteImage(featured.image)}
-            className="object-contain bg-mint md:object-cover"
-            priority
-          />
-        </Link>
-      ) : null}
+    <div className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl bg-mint md:w-[52%]">
+      <div className="relative h-[220px] w-full md:h-[380px]">
+        {featured?.image ? (
+          <Link href={productPath(featured.id)} className="absolute inset-0 flex items-center justify-center p-5 md:p-8" aria-label={featured.name}>
+            <Image
+              src={featured.image}
+              alt={featured.name}
+              fill
+              sizes="(min-width: 768px) 52vw, 100vw"
+              referrerPolicy="no-referrer"
+              unoptimized={!canOptimizeRemoteImage(featured.image)}
+              className="object-contain object-center p-5 md:p-8"
+              priority
+            />
+          </Link>
+        ) : null}
+      </div>
       {count > 1 ? (
-        <div className="absolute bottom-3 left-3 right-3 flex gap-2">
-          {items.slice(0, 6).map((item, thumbIndex) => (
+        <div className="flex gap-2 overflow-x-auto px-3 pb-3">
+          {items.slice(0, 8).map((item, thumbIndex) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setIndex(thumbIndex)}
-              className={`relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-white ${
+              className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-white ${
                 index % count === thumbIndex ? "ring-2 ring-forest" : "opacity-80"
               }`}
               aria-label={item.name}
             >
-              <Image src={item.image} alt="" fill sizes="48px" referrerPolicy="no-referrer" unoptimized className="object-cover" />
+              <Image
+                src={item.image}
+                alt=""
+                fill
+                sizes="56px"
+                referrerPolicy="no-referrer"
+                unoptimized
+                className="object-contain object-center p-1"
+              />
             </button>
           ))}
         </div>
