@@ -5,6 +5,8 @@ import type { Session } from "@supabase/supabase-js";
 import { Download, ExternalLink, LayoutGrid, Package, Pencil, Plus, RefreshCw, Search, ShoppingBag, Trash2, Upload, X } from "lucide-react";
 import { browserClient } from "@/lib/supabase/browser";
 import { FULFILMENT_STATUSES } from "@/lib/fulfilment";
+import { dropshipDepartmentMarkup, shopSellingPrice } from "@/lib/dropship/catalog";
+import { SHOP_DEPARTMENTS } from "@/lib/dropship/shop-search";
 import { SITE_NAME } from "@/lib/site";
 
 type ProductRow = {
@@ -63,6 +65,7 @@ type PulledProduct = {
   id: number;
   name: string;
   price: number;
+  originalPrice?: number | null;
   image: string;
   category: string;
 };
@@ -117,6 +120,17 @@ const PILL: Record<string, string> = {
 
 function kes(amount: number): string {
   return `KSh ${Math.round(amount).toLocaleString("en-KE")}`;
+}
+
+function dropshipMarkupNote(category: string, priceRaw: string) {
+  const extra = dropshipDepartmentMarkup(category);
+  const stored = Math.trunc(Number(priceRaw));
+  if (extra <= 0 || !Number.isFinite(stored)) return null;
+  return (
+    <p className="mt-1 text-xs text-ink-muted">
+      Shop customers see {kes(stored + extra)} in {category}.
+    </p>
+  );
 }
 
 function sameDay(a: Date, b: Date): boolean {
@@ -1043,6 +1057,7 @@ function Catalog({
             <label className="block text-[13px] font-medium">
               Price (KSh)
               <input required type="number" min={0} value={form.price_kes} onChange={(event) => setForm((current) => ({ ...current, price_kes: event.target.value }))} className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest" />
+              {dropshipMarkupNote(form.category, form.price_kes)}
             </label>
             <label className="block text-[13px] font-medium">
               Original price (optional)
@@ -1179,7 +1194,7 @@ function Catalog({
                     </td>
                     <td className="px-4 py-3">{product.source === "aliexpress" ? product.source_product_id || "AliExpress" : "Own stock"}</td>
                     <td className="px-4 py-3">{product.category}</td>
-                    <td className="px-4 py-3">{kes(product.price_kes)}</td>
+                    <td className="px-4 py-3">{kes(shopSellingPrice(product))}</td>
                     <td className="px-4 py-3"><Pill tone={product.is_active ? "live" : "paused"}>{product.is_active ? "Live" : "Paused"}</Pill></td>
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
@@ -1202,6 +1217,7 @@ function Catalog({
 
 function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported: () => void; onOpenCatalog: () => void }) {
   const [supplierQuery, setSupplierQuery] = useState("");
+  const [department, setDepartment] = useState("");
   const [importing, setImporting] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [noteTone, setNoteTone] = useState<"ok" | "bad">("ok");
@@ -1218,13 +1234,18 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
     setImporting(true);
     setNote(null);
     try {
-      const body = await api("/api/dropship/search", { method: "POST", body: JSON.stringify({ query: value }) });
+      const body = await api("/api/dropship/search", {
+        method: "POST",
+        body: JSON.stringify({ query: value, category: department || undefined, pageSize: 30 }),
+      });
       const pulled = Number(body.pulled ?? 0);
       const products = (Array.isArray(body.products) ? body.products : []) as PulledProduct[];
       setResults(products);
       if (pulled > 0) {
         setNoteTone("ok");
-        setNote(`Saved ${pulled} product${pulled === 1 ? "" : "s"} into the catalog. Prices are stored in KSh.`);
+        setNote(
+          `Saved ${pulled} product${pulled === 1 ? "" : "s"} into ${department || "the catalog"}. These are the same listings the shop pull uses, priced in KSh.`
+        );
         onImported();
       } else {
         setNoteTone("bad");
@@ -1243,7 +1264,7 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
     <div>
       <PageTitle
         title="Import from AliExpress"
-        lede="Search a keyword or paste a product link. BVNS calls the AliExpress API, converts the price to KSh, and saves the listing into the catalog."
+        lede="Search the same AliExpress product query the shop uses. Pick a department so listings land next to shop pulls, not under the supplier’s own category names."
       />
       <form onSubmit={pull} className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end">
         <label className="block min-w-0 flex-1 text-[13px] font-medium">
@@ -1254,6 +1275,21 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
             placeholder="kids rain jacket"
             className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] bg-white px-3 py-3 text-sm outline-none focus:border-forest"
           />
+        </label>
+        <label className="block w-full text-[13px] font-medium sm:w-48">
+          Department
+          <select
+            value={department}
+            onChange={(event) => setDepartment(event.target.value)}
+            className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] bg-white px-3 py-3 text-sm outline-none focus:border-forest"
+          >
+            <option value="">Match from supplier</option>
+            {SHOP_DEPARTMENTS.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.id}
+              </option>
+            ))}
+          </select>
         </label>
         <button type="submit" disabled={importing} className="rounded-lg bg-forest px-4 py-3 text-sm font-semibold text-white disabled:opacity-60">
           {importing ? "Pulling…" : "Pull from AliExpress"}
@@ -1277,6 +1313,9 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
               <h2 className="mt-3 text-base font-semibold">{product.name}</h2>
               <p className="mt-1 text-xs text-ink-muted">{product.category}</p>
               <p className="mt-2 text-lg font-bold">{kes(product.price)}</p>
+              {product.originalPrice != null && product.originalPrice > product.price ? (
+                <p className="text-xs text-ink-muted line-through">{kes(product.originalPrice)}</p>
+              ) : null}
               <div className="mt-3">
                 <Pill tone="live">In catalog</Pill>
               </div>

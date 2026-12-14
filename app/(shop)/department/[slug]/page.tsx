@@ -15,7 +15,7 @@ async function loadDepartmentProducts(department: ShopDepartment): Promise<Produ
   const supabase = publicClient();
   if (!supabase) return [];
   try {
-    const items = await loadActiveProducts(supabase, 1000, department.id);
+    const items = await loadActiveProducts(supabase, 1000);
     return items.filter((item) => shopDepartmentByCategory(item.category)?.slug === department.slug && item.inStock);
   } catch {
     return [];

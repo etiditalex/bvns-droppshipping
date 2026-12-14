@@ -113,6 +113,8 @@ export function shopDepartmentByCategory(category: string): ShopDepartment | nul
   const key = category.trim().toLowerCase();
   const known = SHOP_DEPARTMENTS.find((department) => department.id.toLowerCase() === key || department.slug === key);
   if (known) return known;
+  const mapped = mapSupplierCategory(category);
+  if (mapped) return SHOP_DEPARTMENTS.find((department) => department.id === mapped) ?? null;
   const id = category.trim();
   const slug = key.normalize("NFKC").replace(new RegExp("[^\\p{L}\\p{N}]+", "gu"), "-").replace(/^-+|-+$/g, "");
   if (!slug) return null;
@@ -123,6 +125,38 @@ export function shopDepartmentByCategory(category: string): ShopDepartment | nul
     query: id,
     description: `Shop ${id} in Kenya at ${SITE_NAME}. View products and prices in Kenyan shillings.`,
   };
+}
+
+/** Map an AliExpress category name onto a BVNS shop department. */
+export function mapSupplierCategory(raw: string): string | null {
+  const n = raw.trim().toLowerCase();
+  if (!n) return null;
+  if (/\bphone|smartphone|telecommunication|mobile phone/.test(n)) return "Phone";
+  if (/\bcomputer|laptop|\boffice\b/.test(n)) return "Computers";
+  if (/\belectronic/.test(n)) return "Electronics";
+  if (/\bbeauty|health|skincare|\bhair\b/.test(n)) return "Beauty";
+  if (/\bhome\b|garden|kitchen|household/.test(n)) return "Home";
+  if (/\bsport|fitness/.test(n)) return "Sports";
+  if (/\bjewel/.test(n)) return "Jewelry";
+  if (/\bshoe|sneaker|\bboot/.test(n)) return "Shoes";
+  if (/\bbag|luggage|backpack/.test(n)) return "Bags";
+  if (/\bwatch/.test(n)) return "Watches";
+  if (/\bkid|baby|mother|child|infant/.test(n)) return "Kids";
+  if (/\baccessor/.test(n)) return "Accessories";
+  if (/\bcloth|apparel|fashion|underwear|dress|\bwomen\b|\bmen\b/.test(n)) return "Fashion";
+  return null;
+}
+
+/** Prefer the department the shop asked for; otherwise map the supplier category. */
+export function normalizeShopDepartment(supplierCategory: string, preferred?: string): string {
+  const chosen = String(preferred ?? "").trim();
+  if (chosen) {
+    const known = SHOP_DEPARTMENTS.find(
+      (department) => department.id.toLowerCase() === chosen.toLowerCase() || department.slug === chosen.toLowerCase()
+    );
+    return known?.id ?? chosen.slice(0, 80);
+  }
+  return mapSupplierCategory(supplierCategory) ?? (supplierCategory.trim().slice(0, 80) || "General");
 }
 
 export function shopDepartmentPath(department: ShopDepartment): string {

@@ -7,7 +7,7 @@ import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { canOptimizeRemoteImage } from "@/lib/image-hosts";
 import { discountPercent, type Product } from "@/lib/dropship/catalog";
-import { productPath, type ShopDepartment } from "@/lib/dropship/shop-search";
+import { productPath, shopDepartmentByCategory, type ShopDepartment } from "@/lib/dropship/shop-search";
 
 type SortKey = "featured" | "price-asc" | "price-desc" | "rating" | "discount";
 type PriceBand = "all" | "under" | "mid" | "over";
@@ -198,14 +198,18 @@ export default function ShopClient({
     const q = searchQuery.trim().toLowerCase();
     const focusing = q.length >= 2 && focusIds.length > 0;
     const list = products.filter((item) => {
-      if (focusing && !focusIds.includes(item.id)) return false;
-      const matchesCategory = focusing || selectedCategory === "All" || item.category === selectedCategory;
       const matchesSearch =
-        focusing ||
         !q ||
         item.name.toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q);
+      if (focusing && !focusIds.includes(item.id) && !matchesSearch) return false;
+      const matchesCategory =
+        focusing ||
+        selectedCategory === "All" ||
+        item.category === selectedCategory ||
+        shopDepartmentByCategory(item.category)?.id === selectedCategory;
+      const matchesQuery = focusing || matchesSearch;
       const matchesStock = !inStockOnly || item.inStock;
       const matchesSale = !saleOnly || discountPercent(item.price, item.originalPrice) != null;
       const matchesSaved = !savedOnly || saved.includes(item.id);
@@ -214,7 +218,7 @@ export default function ShopClient({
         (priceBand === "under" && item.price < 2000) ||
         (priceBand === "mid" && item.price >= 2000 && item.price <= 5000) ||
         (priceBand === "over" && item.price > 5000);
-      return matchesCategory && matchesSearch && matchesStock && matchesSale && matchesSaved && matchesPrice;
+      return matchesCategory && matchesQuery && matchesStock && matchesSale && matchesSaved && matchesPrice;
     });
     const sorted = [...list];
     if (sort === "price-asc") sorted.sort((a, b) => a.price - b.price);
@@ -224,6 +228,10 @@ export default function ShopClient({
       sorted.sort(
         (a, b) => (discountPercent(b.price, b.originalPrice) ?? 0) - (discountPercent(a.price, a.originalPrice) ?? 0)
       );
+    }
+    if (focusing && sort === "featured") {
+      const rank = new Map(focusIds.map((id, index) => [id, index]));
+      sorted.sort((a, b) => (rank.get(a.id) ?? 1000) - (rank.get(b.id) ?? 1000));
     }
     return sorted;
   }, [products, selectedCategory, searchQuery, focusIds, inStockOnly, saleOnly, savedOnly, saved, priceBand, sort]);

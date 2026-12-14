@@ -2,6 +2,7 @@ import "server-only";
 import crypto from "crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PUBLIC_COLUMNS, mapProductRow, type Product } from "@/lib/dropship/catalog";
+import { SHOP_DEPARTMENTS, normalizeShopDepartment } from "@/lib/dropship/shop-search";
 
 type RawProduct = Record<string, unknown>;
 
@@ -79,6 +80,17 @@ function isProductRecord(item: RawProduct): boolean {
   return "product_id" in item || "productId" in item || "product_title" in item || "productTitle" in item;
 }
 
+const PRODUCT_LIST_KEYS = [
+  "products",
+  "product",
+  "product_list",
+  "productList",
+  "aliexpress_affiliate_product_query_response",
+  "aliexpress_affiliate_productdetail_get_response",
+  "resp_result",
+  "result",
+];
+
 function asProductList(node: unknown, depth = 0): RawProduct[] {
   if (typeof node === "string") {
     const text = node.trim();
@@ -101,7 +113,12 @@ function asProductList(node: unknown, depth = 0): RawProduct[] {
   }
   if (typeof node !== "object") return [];
   const record = node as RawProduct;
-  if (isProductRecord(record)) return [record];
+  if (isProductRecord(record) && record.products == null && record.product == null) return [record];
+  for (const key of PRODUCT_LIST_KEYS) {
+    if (record[key] == null) continue;
+    const found = asProductList(record[key], depth + 1);
+    if (found.length) return found;
+  }
   for (const value of Object.values(record)) {
     const found = asProductList(value, depth + 1);
     if (found.length) return found;
@@ -158,9 +175,47 @@ function moneyToKes(amountRaw: unknown, currencyRaw: unknown): number | null {
   const currency = String(currencyRaw ?? "USD").trim().toUpperCase();
   const usdToKes = envNumber("DROPSHIP_USD_TO_KES", 130, 50, 400);
   const markup = envNumber("DROPSHIP_MARKUP_PERCENT", 0, 0, 300);
-  const kes = currency === "KES" ? amount : amount * usdToKes;
+  const usdPerUnit: Record<string, number> = {
+    USD: 1,
+    US: 1,
+    KES: 1 / usdToKes,
+    CNY: 1 / 7.2,
+    RMB: 1 / 7.2,
+    EUR: 1.08,
+    GBP: 1.27,
+  };
+  const usd = amount * (usdPerUnit[currency] ?? 1);
+  const kes = usd * usdToKes;
   const withMarkup = kes * (1 + markup / 100);
   return Math.max(50, Math.round(withMarkup / 10) * 10);
+}
+
+const SALE_PRICE_FIELDS: [string, string][] = [
+  ["target_sale_price", "target_sale_price_currency"],
+  ["targetSalePrice", "targetSalePriceCurrency"],
+  ["target_app_sale_price", "target_app_sale_price_currency"],
+  ["targetAppSalePrice", "targetAppSalePriceCurrency"],
+  ["sale_price", "sale_price_currency"],
+  ["salePrice", "salePriceCurrency"],
+  ["app_sale_price", "app_sale_price_currency"],
+  ["appSalePrice", "appSalePriceCurrency"],
+];
+
+const ORIGINAL_PRICE_FIELDS: [string, string][] = [
+  ["target_original_price", "target_original_price_currency"],
+  ["targetOriginalPrice", "targetOriginalPriceCurrency"],
+  ["original_price", "original_price_currency"],
+  ["originalPrice", "originalPriceCurrency"],
+  ["app_original_price", "app_original_price_currency"],
+];
+
+function firstMoney(product: RawProduct, pairs: [string, string][]): number | null {
+  for (const [amountKey, currencyKey] of pairs) {
+    if (product[amountKey] == null || product[amountKey] === "") continue;
+    const kes = moneyToKes(product[amountKey], product[currencyKey]);
+    if (kes != null) return kes;
+  }
+  return null;
 }
 
 function ordersCount(raw: unknown): number {
@@ -270,10 +325,20 @@ function tokenInTitle(title: string, token: string): boolean {
   return new RegExp(`\\b${escaped}\\b`).test(title);
 }
 
+function titleMatchScore(title: string, tokens: string[]): number {
+  if (tokens.length === 0) return 1;
+  const name = title.toLowerCase();
+  return tokens.filter((token) => tokenInTitle(name, token)).length;
+}
+
 function titleMatchesQuery(title: string, tokens: string[]): boolean {
   if (tokens.length === 0) return true;
   const name = title.toLowerCase();
-  return tokens.some((token) => tokenInTitle(name, token));
+  const longest = tokens.reduce((a, b) => (a.length >= b.length ? a : b));
+  if (!tokenInTitle(name, longest)) return false;
+  const hits = titleMatchScore(title, tokens);
+  const need = tokens.length <= 2 ? tokens.length : Math.ceil(tokens.length * 0.6);
+  return hits >= need;
 }
 
 function rejectedAccessory(title: string, tokens: string[]): boolean {
@@ -302,26 +367,13 @@ function matchesDepartment(title: string, category: string, priceKes: number): b
   return true;
 }
 
+function productTitle(product: RawProduct): string {
+  return String(productField(product, ["product_title", "productTitle", "title", "product_name"]) ?? "");
+}
+
 function productQualifies(product: RawProduct, category: string, tokens: string[]): boolean {
-  const title = String(productField(product, ["product_title", "productTitle", "title", "product_name"]) ?? "");
-  const currency = productField(product, [
-    "target_sale_price_currency",
-    "sale_price_currency",
-    "target_original_price_currency",
-    "targetSalePriceCurrency",
-  ]);
-  const sale = moneyToKes(
-    productField(product, [
-      "target_sale_price",
-      "target_app_sale_price",
-      "app_sale_price",
-      "sale_price",
-      "targetSalePrice",
-      "appSalePrice",
-      "salePrice",
-    ]),
-    currency
-  );
+  const title = productTitle(product);
+  const sale = firstMoney(product, SALE_PRICE_FIELDS);
   if (!title || sale == null) return false;
   if (!matchesDepartment(title, category, sale)) return false;
   if (!titleMatchesQuery(title, tokens)) return false;
@@ -348,39 +400,17 @@ function toDrafts(products: RawProduct[], categoryLabel: string) {
     const image = httpsUrl(
       productField(product, ["product_main_image_url", "productMainImageUrl", "image_url", "product_image"]) ?? smallList[0]
     );
-    const title = String(productField(product, ["product_title", "productTitle", "title", "product_name"]) ?? "")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 180);
+    const title = productTitle(product).replace(/\s+/g, " ").trim().slice(0, 180);
     if (!sourceId || !image || !title) continue;
-    const currency = productField(product, [
-      "target_sale_price_currency",
-      "sale_price_currency",
-      "target_original_price_currency",
-      "targetSalePriceCurrency",
-    ]);
-    const sale = moneyToKes(
-      productField(product, [
-        "target_sale_price",
-        "target_app_sale_price",
-        "app_sale_price",
-        "sale_price",
-        "targetSalePrice",
-        "appSalePrice",
-        "salePrice",
-      ]),
-      currency
-    );
+    const sale = firstMoney(product, SALE_PRICE_FIELDS);
     if (sale == null) continue;
     if (!matchesDepartment(title, categoryLabel, sale)) continue;
-    const original = moneyToKes(
-      product.target_original_price ?? product.original_price ?? product.app_original_price,
-      product.target_original_price_currency || currency
-    );
+    const original = firstMoney(product, ORIGINAL_PRICE_FIELDS);
     const gallery = smallList.map(httpsUrl).filter((url): url is string => Boolean(url && url !== image)).slice(0, 6);
-    const category =
-      categoryLabel ||
-      String(product.first_level_category_name || product.second_level_category_name || "Supplier").slice(0, 80);
+    const supplierCategory = String(
+      productField(product, ["first_level_category_name", "firstLevelCategoryName", "second_level_category_name", "secondLevelCategoryName"]) ?? ""
+    );
+    const category = normalizeShopDepartment(supplierCategory, categoryLabel);
     drafts.push({
       name: title,
       price_kes: sale,
@@ -390,7 +420,7 @@ function toDrafts(products: RawProduct[], categoryLabel: string) {
       category,
       source: "aliexpress",
       source_product_id: sourceId,
-      source_url: httpsUrl(product.product_detail_url ?? product.productDetailUrl),
+      source_url: httpsUrl(productField(product, ["product_detail_url", "productDetailUrl", "promotion_link", "promotionLink"])),
       rating: feedbackToStars(product.evaluate_rate),
       review_count: 0,
       orders_count: ordersCount(product.lastest_volume ?? product.latest_volume ?? product.volume),
@@ -400,11 +430,10 @@ function toDrafts(products: RawProduct[], categoryLabel: string) {
   return drafts;
 }
 
-const SEARCH_METHODS = [
-  "aliexpress.affiliate.product.query",
-  "aliexpress.affiliate.hotproduct.query",
-  "aliexpress.affiliate.product.smartmatch",
-];
+function rankByQuery(products: RawProduct[], tokens: string[]): RawProduct[] {
+  if (tokens.length === 0) return products;
+  return [...products].sort((a, b) => titleMatchScore(productTitle(b), tokens) - titleMatchScore(productTitle(a), tokens));
+}
 
 async function fetchRawProducts(
   query: string,
@@ -414,45 +443,38 @@ async function fetchRawProducts(
 ): Promise<{ products: RawProduct[]; status: NonNullable<SupplierPullResult["status"]>; detail?: string }> {
   const trackingId = envValue("ALIEXPRESS_TRACKING_ID");
   const ids = productIdsFromQuery(query);
-  const base = {
+  const tokens = ids.length ? [] : meaningfulTokens(query);
+  const params: Record<string, string> = {
     tracking_id: trackingId,
     target_currency: "USD",
     target_language: "EN",
     page_no: String(page),
     page_size: String(pageSize),
   };
-  const methods = ids.length ? ["aliexpress.affiliate.productdetail.get"] : SEARCH_METHODS;
-  const tokens = ids.length ? [] : meaningfulTokens(query);
-  let clean = false;
-  let signature = false;
-  let permission = false;
-  let detail = "";
-
-  for (const method of methods) {
-    const params: Record<string, string> = { ...base };
-    if (method === "aliexpress.affiliate.productdetail.get") params.product_ids = ids.join(",");
-    else params.keywords = query.replace(/&/g, " ").replace(/\s+/g, " ").trim();
-    if (method !== "aliexpress.affiliate.product.smartmatch" && method !== "aliexpress.affiliate.productdetail.get") {
-      params.sort = "LAST_VOLUME_DESC";
-    }
-    try {
-      const payload = await callAliExpress(method, params);
-      const products = asProductList(payload).filter((item) => productQualifies(item, category, tokens));
-      if (products.length > 0) return { products, status: "ok" };
-      clean = true;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "";
-      if (/tracking/i.test(message)) throw error;
-      if (message === "signature" || isSignatureError(message)) {
-        signature = true;
-        detail = message;
-      } else if (isPermissionError(message)) permission = true;
-      else detail = detail || message;
-    }
+  const method = ids.length ? "aliexpress.affiliate.productdetail.get" : "aliexpress.affiliate.product.query";
+  if (ids.length) params.product_ids = ids.join(",");
+  else {
+    params.keywords = query.replace(/&/g, " ").replace(/\s+/g, " ").trim();
+    params.sort = "LAST_VOLUME_DESC";
   }
 
-  const status = clean ? "empty" : signature ? "signature" : permission ? "permission" : "unavailable";
-  return { products: [], status, detail };
+  try {
+    const payload = await callAliExpress(method, params);
+    const products = rankByQuery(
+      asProductList(payload).filter((item) => productQualifies(item, category, tokens)),
+      tokens
+    );
+    if (products.length > 0) return { products, status: "ok" };
+    return { products: [], status: "empty" };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (/tracking/i.test(message)) throw error;
+    if (message === "signature" || isSignatureError(message)) {
+      return { products: [], status: "signature", detail: message };
+    }
+    if (isPermissionError(message)) return { products: [], status: "permission", detail: message };
+    return { products: [], status: "unavailable", detail: message };
+  }
 }
 
 export async function pullAliExpressIntoCatalog(
@@ -503,6 +525,23 @@ export async function pullAliExpressIntoCatalog(
     return { configured: true, products: [], status: "empty", warning: "No products matched that search." };
   }
 
+  const sourceIds = drafts.map((draft) => draft.source_product_id);
+  const existing = await admin
+    .from("products")
+    .select("source_product_id,category")
+    .eq("source", "aliexpress")
+    .in("source_product_id", sourceIds);
+  const knownDepartments = new Set(SHOP_DEPARTMENTS.map((department) => department.id));
+  const existingCategory = new Map(
+    ((existing.data ?? []) as { source_product_id: string; category: string }[]).map((row) => [row.source_product_id, row.category])
+  );
+  if (!category) {
+    for (const draft of drafts) {
+      const previous = existingCategory.get(draft.source_product_id);
+      if (previous && knownDepartments.has(previous)) draft.category = previous;
+    }
+  }
+
   const { data, error } = await admin
     .from("products")
     .upsert(drafts, { onConflict: "source,source_product_id" })
@@ -523,13 +562,13 @@ export async function pullAliExpressIntoCatalog(
   }
 
   if (category === "Computers" || category === "Phone") {
-    const existing = await admin
+    const departmentRows = await admin
       .from("products")
       .select("id,name,price_kes")
       .eq("source", "aliexpress")
       .eq("category", category)
       .limit(1000);
-    const stale = ((existing.data ?? []) as { id: number; name?: string; price_kes?: number }[])
+    const stale = ((departmentRows.data ?? []) as { id: number; name?: string; price_kes?: number }[])
       .filter((row) => !matchesDepartment(String(row.name ?? ""), category, Number(row.price_kes ?? 0)))
       .map((row) => row.id);
     if (stale.length > 0) {

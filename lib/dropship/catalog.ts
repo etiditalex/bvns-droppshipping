@@ -74,6 +74,12 @@ function asStringList(value: unknown): string[] {
   return value.map((item) => String(item ?? "").trim()).filter(Boolean);
 }
 
+export function shopSellingPrice(row: { price_kes?: unknown; source?: unknown; category?: unknown }): number {
+  const base = Number(row.price_kes ?? 0);
+  const extra = String(row.source ?? "") === "aliexpress" ? dropshipDepartmentMarkup(String(row.category ?? "")) : 0;
+  return base + extra;
+}
+
 export function mapProductRow(row: Record<string, unknown>): Product {
   const source: ProductSource = String(row.source ?? "catalog") === "aliexpress" ? "aliexpress" : "catalog";
   const category = String(row.category ?? "");
@@ -81,7 +87,7 @@ export function mapProductRow(row: Record<string, unknown>): Product {
   const ratingRaw = Number(row.rating ?? 0);
   const gallery = asStringList(row.gallery_urls).filter((url) => url.startsWith("https://"));
   const image = String(row.image_url ?? "");
-  const price = Number(row.price_kes ?? 0) + markup;
+  const price = shopSellingPrice(row);
   const originalBase = row.original_price_kes == null ? null : Number(row.original_price_kes);
   return {
     id: Number(row.id),
