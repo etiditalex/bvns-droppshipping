@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { SITE_NAME } from "@/lib/site";
@@ -56,15 +57,15 @@ export default function ShopFooter() {
   return (
     <footer className="bg-mint">
       <div className="mx-auto flex w-full max-w-[1440px] flex-col items-center gap-8 px-4 pb-8 pt-12 md:px-12 lg:px-20">
-        <div className="order-2 flex w-full flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+        <div className="order-2 flex w-full flex-col items-center gap-3 text-center">
           <div>
-            <p className="text-lg font-bold text-ink">Join our newsletters</p>
+            <p className="text-sm font-bold text-ink">Join our newsletter</p>
             <p className="mt-1.5 text-[13px] text-ink-muted">New Kenya drops, priced in KSh.</p>
           </div>
           {done ? (
             <p className="text-sm font-medium text-forest">Thanks - we will send new drops to that inbox.</p>
           ) : (
-            <form onSubmit={onSubscribe} className="flex w-full max-w-md items-center gap-2 md:w-auto">
+            <form onSubmit={onSubscribe} className="flex w-full max-w-md items-center gap-2">
               <label className="sr-only" htmlFor="newsletter-email">
                 Email
               </label>
@@ -75,19 +76,19 @@ export default function ShopFooter() {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="Enter your email"
-                className="min-h-11 min-w-0 flex-1 rounded-full border border-white bg-white px-4 text-sm text-ink outline-none focus:ring-2 focus:ring-forest/30 md:w-[260px] md:flex-none"
+                className="min-h-11 min-w-0 flex-1 rounded-full border border-green-200 bg-transparent px-4 text-base text-ink outline-none md:text-sm focus:ring-2 focus:ring-forest/30 "
               />
-              <button type="submit" className="rounded-full bg-forest px-[18px] py-2 text-[13px] font-medium text-white hover:bg-forest-dark">
+              <button type="submit" className="min-h-11 rounded-full bg-forest px-4 py-2 text-[13px] font-medium text-white hover:bg-forest-dark">
                 Subscribe
               </button>
             </form>
           )}
         </div>
 
-        <div className="order-1 grid w-full grid-cols-2 gap-8 md:grid-cols-[1fr_1fr_1.5fr_1fr_1fr]">
+        <div className="order-1 grid w-full grid-cols-2 gap-6 md:gap-4 lg:gap-8 md:grid-cols-[1fr_1fr_1.5fr_1fr_1fr]">
           <Column heading="Shop" links={SHOP_LINKS} />
           <Column heading="Company" links={COMPANY_LINKS} />
-          <Link href="/" className="self-center text-center text-4xl font-bold text-forest">BVNS</Link>
+          <Link href="/" className="col-span-2 mx-auto self-center md:col-span-1"><Image src="/brand/bvns-logo.jpg" alt="BVNS" width={175} height={54} className="mix-blend-multiply"/></Link>
           <Column heading="Support" links={SUPPORT_LINKS.slice(0,3)} />
           <Column heading="Legal" links={[{href:"/terms",label:"Terms"},SUPPORT_LINKS[3]]} />
         </div>

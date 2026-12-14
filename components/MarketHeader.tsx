@@ -11,27 +11,27 @@ export default function MarketHeader() {
   const query = useSearchParams().get("q") ?? "";
   const count = useCart().getTotalItems();
   return (
-    <header className="mx-auto max-w-[1440px] px-4 text-sm text-[#12383b] md:px-[7%]">
-      <div className="flex flex-wrap items-center justify-between gap-3 py-3 md:py-5">
+    <header className="bv-header mx-auto max-w-[1440px] px-4 text-sm text-[#12383b] md:px-8 lg:px-[min(7vw,100px)]">
+      <div className="flex flex-wrap items-center justify-between gap-1 py-2 sm:gap-3 md:py-5">
         <Link href="/" aria-label="BVNS home">
-          <Image src="/brand/bvns-logo.jpg" alt="BVNS Shop Without Borders" width={155} height={48} className="h-10 w-auto" priority />
+          <Image src="/brand/bvns-logo.jpg" alt="BVNS Shop Without Borders" width={155} height={48} className="h-8 w-auto min-[400px]:h-10" priority />
         </Link>
-        <span className="flex items-center gap-1 border-l pl-3 text-xs"><MapPin size={17}/> Kenya · KSh</span>
-        <form role="search" action="/" className="order-last flex w-full items-center rounded-full bg-[#eaf8e7] p-1 md:order-none md:ml-auto md:w-[39%]">
-          <input key={query} name="q" defaultValue={query} type="search" aria-label="Search products" placeholder="What are you looking for?" className="min-w-0 flex-1 rounded-full bg-transparent px-4 py-2" />
+        <span className="hidden min-[370px]:flex items-center gap-1 border-l pl-2 text-xs"><MapPin size={17}/> Kenya · KSh</span>
+        <form role="search" action="/" className="order-last flex w-full items-center rounded-full bg-[#eaf8e7] p-1 md:order-none md:ml-auto md:w-[42%]">
+          <input key={query} name="q" defaultValue={query} type="search" aria-label="Search products" placeholder="Search products" className="min-w-0 flex-1 rounded-full bg-transparent px-4 py-2" />
           <button className="flex items-center gap-2 rounded-full bg-white px-5 py-2"><Search size={16}/> Search</button>
         </form>
         <Link href="/contact" aria-label="Account help"><UserRound size={20}/></Link>
         <Link href="/cart" className="flex items-center gap-1" aria-label={`Cart, ${count} items`}><ShoppingCart size={20}/> Cart {count || ""}</Link>
       </div>
-      <nav aria-label="Main" className="hidden items-center gap-9 py-3 font-medium md:flex">
+      <nav aria-label="Main" className="hidden items-center gap-5 lg:gap-9 py-1 font-medium md:flex">
         <Link className="flex items-center gap-2" href="/#categories"><Menu size={18}/> Categories</Link>
         <Link href="/#trending">Trending</Link><Link href="/#best">Best sellers</Link>
         <Link className="ml-auto text-forest" href="/">Home</Link><Link href="/?catalog=1">Products</Link>
         <Link href="/#faq">Help</Link><Link href="/contact">Contact</Link>
       </nav>
-      <nav aria-label="Departments" className="flex justify-between gap-6 overflow-x-auto whitespace-nowrap py-3 text-xs [scrollbar-width:none] lg:text-sm">
-        {SHOP_DEPARTMENTS.map(d => <Link key={d.slug} className="hover:text-forest" href={`/department/${d.slug}`}>{d.title.replace(" in Kenya","")}</Link>)}
+      <nav aria-label="Departments" className="flex justify-between gap-5 overflow-x-auto whitespace-nowrap py-1 text-xs [scrollbar-width:none] lg:text-sm">
+        {SHOP_DEPARTMENTS.map(d => <Link key={d.slug} className="shrink-0 hover:text-forest" href={`/department/${d.slug}`}>{d.title.replace(" in Kenya","")}</Link>)}
       </nav>
     </header>
   );

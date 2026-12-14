@@ -6,10 +6,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/contexts/CartContext";
 import { canOptimizeRemoteImage } from "@/lib/image-hosts";
-import { formatKes, type Product } from "@/lib/dropship/catalog";
+import { discountPercent, formatKes, type Product } from "@/lib/dropship/catalog";
 import { productPath } from "@/lib/dropship/shop-search";
 
 export default function ProductCard({ product }: { product: Product }) {
+  const discount = discountPercent(product.price, product.originalPrice);
   const router = useRouter();
   const { addToCart, cart } = useCart();
   const key = `${product.id}::::`;
@@ -38,7 +39,7 @@ export default function ProductCard({ product }: { product: Product }) {
   };
 
   return (
-    <article className="flex min-w-0 flex-col gap-2 rounded-2xl bg-white p-3 shadow-[0_1px_4px_rgba(12,12,13,0.08)]">
+    <article className="flex min-w-0 flex-col gap-2 rounded-2xl bg-white p-2 sm:p-3 [overflow-wrap:anywhere] shadow-[0_1px_4px_rgba(12,12,13,0.08)]">
       <Link href={productPath(product.id)} className="relative block aspect-[4/3] overflow-hidden rounded-lg bg-gray-50" aria-label={product.name}>
         {product.image ? (
           <Image
@@ -51,6 +52,7 @@ export default function ProductCard({ product }: { product: Product }) {
             className="object-contain object-center p-2"
           />
         ) : null}
+        {discount && product.inStock && <span className="absolute right-2 top-2 rounded-full bg-white px-2 py-1 text-xs font-semibold text-red-700">-{discount}%</span>}
         {!product.inStock ? (
           <span className="absolute inset-0 flex items-center justify-center bg-white/70 text-xs font-bold text-ink">Out of stock</span>
         ) : null}
@@ -60,14 +62,14 @@ export default function ProductCard({ product }: { product: Product }) {
       </h3>
       <p className="line-clamp-2 text-xs text-ink-muted">{product.description || product.category}</p>
       {product.rating > 0 && <span className="text-xs"><span className="text-amber-500">★</span> {product.rating.toFixed(1)} ({product.reviews})</span>}
-      <p className="mt-auto text-base font-bold text-forest">{formatKes(product.price)}</p>
+      <p className="mt-auto text-base font-bold text-forest">{formatKes(product.price)} {discount && product.originalPrice && <del className="text-xs font-normal text-ink-muted">{formatKes(product.originalPrice)}</del>}</p>
       <div className="flex flex-wrap items-center justify-between gap-1">
-      <Link href={productPath(product.id)} className="text-xs text-indigo-600">View details</Link>
+      <Link href={productPath(product.id)} className="inline-flex min-h-10 items-center text-xs text-indigo-600">View details</Link>
       <button
         type="button"
         disabled={!product.inStock}
         onClick={onAdd}
-        className="rounded-full bg-forest px-4 py-2 text-[13px] font-medium text-white hover:bg-forest-dark disabled:cursor-not-allowed disabled:bg-[#E5E7EB] disabled:text-ink-muted"
+        className="min-h-11 w-full rounded-full bg-forest px-2 py-2 sm:w-auto sm:px-4 text-[13px] font-medium text-white hover:bg-forest-dark disabled:cursor-not-allowed disabled:bg-[#E5E7EB] disabled:text-ink-muted"
       >
         {added ? "Added to cart" : "Add to cart"}
       </button>
