@@ -260,20 +260,32 @@ function meaningfulTokens(query: string): string[] {
   return specific.length > 0 ? specific : raw;
 }
 
+function tokenInTitle(title: string, token: string): boolean {
+  if (token === "tv") return /\btv\b|\btelevision\b/.test(title);
+  if (token === "theatre" || token === "theater") return /\btheat(re|er)\b/.test(title);
+  if (token === "phone" || token === "phones" || token === "smartphone" || token === "smartphones") {
+    return /\b(iphones?|smart\s*phones?|mobile\s+phones?|cell\s*phones?|phones?)\b/.test(title);
+  }
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`\\b${escaped}\\b`).test(title);
+}
+
 function titleMatchesQuery(title: string, tokens: string[]): boolean {
   if (tokens.length === 0) return true;
   const name = title.toLowerCase();
-  return tokens.some((token) => {
-    if (token === "tv") return /\btv\b|\btelevision\b/.test(name);
-    if (token === "theatre" || token === "theater") return /theatre|theater/.test(name);
-    return name.includes(token);
-  });
+  return tokens.some((token) => tokenInTitle(name, token));
 }
 
 function rejectedAccessory(title: string, tokens: string[]): boolean {
+  const name = title.toLowerCase();
+  const phoneSearch = tokens.some((token) => token === "phone" || token === "phones" || token === "smartphone" || token === "smartphones");
+  if (phoneSearch) {
+    const audio = name.match(/\b(microphones?|headphones?|earphones?|earbuds?|headsets?|speakers?|cases?|covers?|chargers?|cables?|protectors?|holders?|pouches?)\b/);
+    if (audio && !tokens.some((token) => audio[1].startsWith(token.replace(/s$/, "")))) return true;
+  }
   const wantsSet = tokens.some((token) => token === "tv" || token === "theatre" || token === "theater" || token === "television");
   if (!wantsSet) return false;
-  const accessory = title.toLowerCase().match(/\b(case|cover|skin|sticker|protector|cable|charger|mount|bracket|stand|remote|holder)\b/);
+  const accessory = name.match(/\b(case|cover|skin|sticker|protector|cable|charger|mount|bracket|stand|remote|holder)\b/);
   return Boolean(accessory && !tokens.includes(accessory[1]));
 }
 
