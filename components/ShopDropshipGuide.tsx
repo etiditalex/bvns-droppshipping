@@ -15,7 +15,7 @@ const FAQS = [
   {
     question: "How long does delivery take?",
     answer:
-      "Supplier products are sent to Kenya after we place the order. Delivery is usually 7–20 days, and it can vary with the supplier and your address.",
+      "Supplier products are sent to Kenya after we place the order. Delivery is usually 7-20 days, and it can vary with the supplier and your address.",
   },
   {
     question: "Do you offer refunds or returns?",
@@ -24,7 +24,7 @@ const FAQS = [
   },
   {
     question: "Is my payment handled on this site?",
-    answer: `Yes. You pay ${SITE_NAME} in Kenya shillings through Paystack. You are not sent to the supplier’s website to pay.`,
+    answer: `Yes. You pay ${SITE_NAME} in Kenya shillings through Paystack. You are not sent to the supplier's website to pay.`,
   },
 ] as const;
 
@@ -43,8 +43,8 @@ export default async function ShopDropshipGuide() {
   return (
     <section id="faq" className="shop-guide" aria-labelledby="shop-guide-title">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <div className="shop-guide-card">
-        <h2 id="shop-guide-title">{SITE_NAME} — dropshipping to Kenya</h2>
+      <details className="shop-guide-card"><summary className="cursor-pointer font-bold">Shopping guide and FAQs</summary>
+        <h2 id="shop-guide-title">{SITE_NAME} - dropshipping to Kenya</h2>
         <p>
           This shop is a <strong>dropshipping</strong> store. You choose a product, pay in <strong>Kenya shillings</strong>, and we
           place the order with the supplier. The supplier then ships it to you in Kenya.
@@ -75,7 +75,7 @@ export default async function ShopDropshipGuide() {
 
         <h3>Delivery</h3>
         <p>
-          Estimated delivery to Kenya is usually <strong>7–20 days</strong> after we place the order. The time depends on the
+          Estimated delivery to Kenya is usually <strong>7-20 days</strong> after we place the order. The time depends on the
           supplier and your address.
         </p>
 
@@ -90,7 +90,7 @@ export default async function ShopDropshipGuide() {
             </li>
           ))}
         </ol>
-      </div>
+      </details>
     </section>
   );
 }

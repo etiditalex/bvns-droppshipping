@@ -56,13 +56,13 @@ export default function ShopFooter() {
   return (
     <footer className="bg-mint">
       <div className="mx-auto flex w-full max-w-[1440px] flex-col items-center gap-8 px-4 pb-8 pt-12 md:px-12 lg:px-20">
-        <div className="flex w-full flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+        <div className="order-2 flex w-full flex-col items-start justify-between gap-6 md:flex-row md:items-center">
           <div>
             <p className="text-lg font-bold text-ink">Join our newsletters</p>
             <p className="mt-1.5 text-[13px] text-ink-muted">New Kenya drops, priced in KSh.</p>
           </div>
           {done ? (
-            <p className="text-sm font-medium text-forest">Thanks — we will send new drops to that inbox.</p>
+            <p className="text-sm font-medium text-forest">Thanks - we will send new drops to that inbox.</p>
           ) : (
             <form onSubmit={onSubscribe} className="flex w-full max-w-md items-center gap-2 md:w-auto">
               <label className="sr-only" htmlFor="newsletter-email">
@@ -84,14 +84,15 @@ export default function ShopFooter() {
           )}
         </div>
 
-        <div className="flex w-full flex-wrap justify-between gap-8">
+        <div className="order-1 grid w-full grid-cols-2 gap-8 md:grid-cols-[1fr_1fr_1.5fr_1fr_1fr]">
           <Column heading="Shop" links={SHOP_LINKS} />
           <Column heading="Company" links={COMPANY_LINKS} />
-          <Column heading="Support" links={SUPPORT_LINKS} />
+          <Link href="/" className="self-center text-center text-4xl font-bold text-forest">BVNS</Link>
+          <Column heading="Support" links={SUPPORT_LINKS.slice(0,3)} />
+          <Column heading="Legal" links={[{href:"/terms",label:"Terms"},SUPPORT_LINKS[3]]} />
         </div>
 
-        <p className="select-none text-[72px] font-bold leading-none tracking-[8px] text-mint-type md:text-[140px]">BVNS</p>
-        <p className="text-xs text-ink-muted">© 2026 {SITE_NAME}. All rights reserved.</p>
+        <p className="order-3 w-full border-t border-green-200 pt-5 text-xs text-ink-muted">© 2026 {SITE_NAME}. All rights reserved.</p>
       </div>
     </footer>
   );

@@ -1,18 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { ShoppingBag, ArrowLeft, ArrowRight, Shirt, Glasses, Lamp, Flower2, Headphones, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import ProductCard from "@/components/shop/ProductCard";
 import { canOptimizeRemoteImage } from "@/lib/image-hosts";
-import { discountPercent, type Product } from "@/lib/dropship/catalog";
-import { categoryNeedsFill, HOME_CATEGORIES, pickCategoryCover } from "@/lib/dropship/home-visual";
-import { productPath, shopDepartmentByCategory, shopDepartmentBySlug } from "@/lib/dropship/shop-search";
+import { formatKes, discountPercent, type Product } from "@/lib/dropship/catalog";
+import { categoryNeedsFill, HOME_CATEGORIES, HOME_FILL, pickCategoryCover } from "@/lib/dropship/home-visual";
+import { productPath, shopDepartmentByCategory, SHOP_DEPARTMENTS } from "@/lib/dropship/shop-search";
 
 type SortKey = "featured" | "price-asc" | "price-desc" | "rating" | "discount";
 type PriceBand = "all" | "under" | "mid" | "over";
+
+const categoryIcons = { fashion: Shirt, accessories: Glasses, home: Lamp, beauty: Flower2, electronics: Headphones };
 
 const REVIEWS = [
   {
@@ -54,8 +56,8 @@ function SectionHeader({ title, href }: { title: string; href: string }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <h2 className="text-[22px] font-bold text-ink">{title}</h2>
-      <Link href={href} className="text-[13px] font-bold text-forest">
-        See All
+      <Link href={href} className="rounded-full border border-gray-300 px-4 py-2 text-xs font-bold text-ink">
+        View All
       </Link>
     </div>
   );
@@ -66,7 +68,7 @@ function ProductRow({ title, href, items }: { title: string; href: string; items
   return (
     <section className="px-4 pb-7 pt-3 md:px-12 lg:px-20">
       <SectionHeader title={title} href={href} />
-      <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mt-5 grid auto-cols-[46%] grid-flow-col gap-4 overflow-x-auto pb-3 md:auto-cols-[23%]">
         {items.map((item) => (
           <ProductCard key={item.id} product={item} />
         ))}
@@ -75,60 +77,99 @@ function ProductRow({ title, href, items }: { title: string; href: string; items
   );
 }
 
-function HeroShowcase({ items }: { items: Product[] }) {
-  const [index, setIndex] = useState(0);
-  const count = items.length;
+function Photo({ item }: { item?: Product }) {
+  return item?.image ? (
+    <Image
+      src={item.image}
+      fill
+      alt={item.name}
+      sizes="(max-width:768px) 45vw, 23vw"
+      unoptimized={!canOptimizeRemoteImage(item.image)}
+      referrerPolicy="no-referrer"
+      className="object-contain object-center p-2 transition-transform duration-300 group-hover:scale-105"
+    />
+  ) : null;
+}
+
+function Showcase({ stock, discount }: { stock: Product[]; discount: number | null }) {
+  const [slide, setSlide] = useState(0);
+  const covers = HOME_CATEGORIES.map((c) => pickCategoryCover(stock, c.slug));
+  const heroes = stock.filter((item) => item.image);
+  const banners = [
+    ["Discover the Latest Deals", discount ? `Up to ${discount}% Off` : "Shop Without Borders", heroes[0] ? productPath(heroes[0].id) : "/?catalog=1"],
+    ["Explore the collection", "Shop Fashion", "/department/fashion"],
+    ["Shop by department", "Electronics", "/department/electronics"],
+  ] as const;
+  const count = Math.max(banners.length, heroes.length);
   useEffect(() => {
     if (count < 2) return;
-    const timer = window.setInterval(() => setIndex((current) => (current + 1) % count), 4500);
+    const timer = window.setInterval(() => setSlide((current) => (current + 1) % count), 5000);
     return () => window.clearInterval(timer);
   }, [count]);
-  const featured = count > 0 ? items[index % count] : null;
+  const banner = banners[slide % banners.length];
+  const slideProduct = heroes[slide % Math.max(heroes.length, 1)] ?? covers[slide % Math.max(covers.length, 1)];
+  const picks = stock.slice(0, 4);
   return (
-    <div className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl bg-mint md:w-[52%]">
-      <div className="relative h-[220px] w-full md:h-[380px]">
-        {featured?.image ? (
-          <Link href={productPath(featured.id)} className="absolute inset-0 flex items-center justify-center p-5 md:p-8" aria-label={featured.name}>
-            <Image
-              src={featured.image}
-              alt={featured.name}
-              fill
-              sizes="(min-width: 768px) 52vw, 100vw"
-              referrerPolicy="no-referrer"
-              unoptimized={!canOptimizeRemoteImage(featured.image)}
-              className="object-contain object-center p-5 md:p-8"
-              priority
-            />
-          </Link>
-        ) : null}
-      </div>
-      {count > 1 ? (
-        <div className="flex gap-2 overflow-x-auto px-3 pb-3">
-          {items.slice(0, 8).map((item, thumbIndex) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setIndex(thumbIndex)}
-              className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-white ${
-                index % count === thumbIndex ? "ring-2 ring-forest" : "opacity-80"
-              }`}
-              aria-label={item.name}
-            >
-              <Image
-                src={item.image}
-                alt=""
-                fill
-                sizes="56px"
-                referrerPolicy="no-referrer"
-                unoptimized
-                className="object-contain object-center p-1"
-              />
-            </button>
-          ))}
+    <>
+    <section aria-label="Featured collections" className="bv-banner">
+      {slideProduct ? (
+        <div className="absolute inset-y-0 right-0 w-[56%] bg-white">
+          <Photo item={slideProduct} />
         </div>
-      ) : null}
+      ) : (
+        <div className="absolute inset-0 bg-mint" />
+      )}
+      <div className="absolute inset-0 bg-[linear-gradient(90deg,#023439_0%,#023439_33%,rgba(2,52,57,.78)_49%,rgba(2,52,57,.08)_89%)]"/>
+      <div className="relative ml-[14.5%] max-w-[68%] text-white" aria-live="polite">
+        <p className="text-[clamp(14px,1.95vw,30px)]">{banner[0]}</p>
+        <h1 className="mb-5 mt-2 text-[clamp(26px,3.3vw,54px)] font-bold leading-tight">{banner[1]}</h1>
+        <Link className="bv-pill" href={banner[2]}>Shop Now</Link>
+      </div>
+      {[-1,1].map(dir => <button key={dir} aria-label={dir < 0 ? "Previous banner" : "Next banner"} className={`absolute top-[44%] grid size-8 -translate-y-1/2 place-items-center rounded-full bg-white text-ink md:size-11 ${dir < 0 ? "left-[3%]" : "right-[3%]"}`} onClick={() => setSlide((slide + dir + count) % count)}>
+        {dir < 0 ? <ArrowLeft size={20}/> : <ArrowRight size={20}/>}
+      </button>)}
+    </section>
+    <div className="bv-panels">
+      <Link href="/department/fashion" className="group relative flex flex-col">
+        <h2>Featured fashion</h2>
+        <div className="relative flex-1 overflow-hidden rounded-md bg-mint">
+          {covers[0] ? <Photo item={covers[0]}/> : null}
+        </div>
+        <span className="bv-pill relative -mt-6 self-center">Shop Now</span>
+      </Link>
+      <div className="flex flex-col">
+        <h2 className="flex justify-between">Deals around you <Link href="/?catalog=1" className="text-xs text-forest">View all</Link></h2>
+        <div className="grid flex-1 grid-cols-2 grid-rows-2 gap-2">
+          {HOME_CATEGORIES.slice(1).map((c,i) => {
+            const item = picks[i] ?? covers[i+1];
+            const Icon = categoryIcons[c.slug];
+            return <Link key={c.slug} className="group relative flex flex-col border-b" href={item ? productPath(item.id) : "/department/"+c.slug}>
+              <span className="relative grid flex-1 place-items-center overflow-hidden">{item ? <Photo item={item}/> : <Icon size={36} className="text-forest"/>}</span>
+              <span className="truncate text-xs">{item ? formatKes(item.price) : c.label}</span>
+            </Link>;
+          })}
+        </div>
+      </div>
+      <div className="grid grid-cols-2 grid-rows-2 gap-3 !bg-transparent !p-0 !shadow-none">
+        {[4,1,2].map((k,i) => {
+          const c = HOME_CATEGORIES[k], Icon = categoryIcons[c.slug], item = stock[i+4] ?? covers[k];
+          return <Link key={k} href={item ? productPath(item.id) : "/department/"+c.slug} className={`group relative grid place-items-center overflow-hidden rounded-lg bg-white shadow-sm ${i===2 ? "col-span-2 grid-cols-2" : ""}`}>
+            <span className={`relative grid h-full w-full place-items-center ${["bg-red-100","bg-indigo-100","bg-sky-100"][i]}`}>{item ? <Photo item={item}/> : <Icon size={46}/>}</span>
+            {i===2 && <span className="px-2 text-sm font-bold"><span className="line-clamp-2">{item?.name ?? c.label}</span><span className="bv-pill mt-2 !px-4">Shop Now</span></span>}
+          </Link>;
+        })}
+      </div>
     </div>
-  );
+    <div className="mx-auto grid w-[94%] grid-cols-2 gap-3 md:grid-cols-4">
+      {HOME_CATEGORIES.slice(0,4).map((c,i) => {
+        const Icon=categoryIcons[c.slug];
+        return <Link key={c.slug} href={"/department/"+c.slug} className="group relative grid aspect-[1.7] place-items-center overflow-hidden rounded-lg bg-mint">
+          {covers[i] ? <Photo item={covers[i]}/> : <Icon size={54} className="text-forest"/>}
+          <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent pt-8 pb-3 text-center text-sm font-semibold text-white">{c.label}</span>
+        </Link>;
+      })}
+    </div>
+  </>;
 }
 
 export default function ShopClient({
@@ -186,7 +227,7 @@ export default function ShopClient({
         setSupplierNote(`${incoming.length} supplier product${incoming.length === 1 ? "" : "s"} added to the shop.`);
       } else if (body.configured === false) {
         setFocusIds([]);
-        setSupplierNote("Supplier catalog is not connected yet. You are browsing this shop’s own products.");
+        setSupplierNote("Supplier catalog is not connected yet. You are browsing this shop's own products.");
       } else if (body.warning && !category) {
         setFocusIds([]);
         setSupplierNote(body.warning);
@@ -225,7 +266,7 @@ export default function ShopClient({
       setPulling(true);
       try {
         let catalog = initialProducts;
-        for (const category of HOME_CATEGORIES) {
+        for (const category of HOME_FILL) {
           if (cancelled) return;
           if (!categoryNeedsFill(catalog, category.slug)) continue;
           const params = new URLSearchParams({ q: category.query, category: category.department });
@@ -316,143 +357,67 @@ export default function ShopClient({
   const imported = products.filter((item) => item.image && item.inStock && item.source === "aliexpress");
   const stocked = imported.length > 0 ? imported : products.filter((item) => item.image && item.inStock);
   const used = new Set<number>();
-  const trending = takeUnique(stocked, 4, used);
+  const trending = takeUnique(stocked, 3, used);
   const deals = [...stocked]
     .filter((item) => discountPercent(item.price, item.originalPrice))
     .sort((a, b) => (discountPercent(b.price, b.originalPrice) ?? 0) - (discountPercent(a.price, a.originalPrice) ?? 0));
-  const best = takeUnique([...stocked].sort((a, b) => b.orders - a.orders), 4, used);
-  const limited = takeUnique(deals.length ? deals : stocked, 4, used);
-  const promoThumbs = [...trending, ...best, ...limited].filter((item) => item.image);
-  const maxOff = Math.max(30, ...stocked.map((item) => discountPercent(item.price, item.originalPrice) ?? 0));
+  const best = takeUnique([...stocked].sort((a, b) => b.orders - a.orders), 6, used);
+  const limited = takeUnique(deals, 10, used);
+  const maxOff = deals.length ? discountPercent(deals[0].price, deals[0].originalPrice) : null;
   const activeFilterCount = (priceBand !== "all" ? 1 : 0) + (inStockOnly ? 1 : 0) + (saleOnly ? 1 : 0);
 
   return (
     <div className="shop-market overflow-x-hidden bg-white">
       {supplierNote ? <p className="px-4 pt-3 text-sm text-ink-muted md:px-12 lg:px-20">{supplierNote}</p> : null}
-      {pulling ? <p className="px-4 pt-3 text-sm text-ink-muted md:px-12 lg:px-20">Searching the supplier catalog…</p> : null}
+      {pulling && !browsing ? <p className="px-4 pt-3 text-sm text-ink-muted md:px-12 lg:px-20">Searching the supplier catalog.</p> : null}
 
       {browsing ? (
         <>
-          <section className="flex flex-col items-center justify-between gap-8 px-4 py-10 md:flex-row md:px-12 lg:px-20">
-            <div className="min-w-0 flex-1">
-              <h1 className="text-[34px] font-bold leading-[1.1] text-ink md:text-[52px]">
-                Discover Unique
-                <br />
-                and Stylish Deals
-              </h1>
-              <p className="mt-4 text-[28px] font-bold text-forest md:text-[36px]">Up to {maxOff}% Off</p>
-              <Link
-                href={stocked[0] ? productPath(stocked[0].id) : "#trending"}
-                className="mt-4 inline-flex rounded-full bg-forest px-[18px] py-2 text-[13px] font-medium text-white hover:bg-forest-dark"
-              >
-                Shop Now
-              </Link>
-            </div>
-            <HeroShowcase items={stocked} />
-          </section>
-
-          <section id="categories" className="px-4 pb-7 pt-2 md:px-12 lg:px-20">
-            <SectionHeader title="Top Selling Product" href="/?catalog=1" />
-            <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-              {HOME_CATEGORIES.map((category) => {
-                const department = shopDepartmentBySlug(category.slug);
-                const cover = pickCategoryCover(stocked, category.slug);
-                return (
-                  <Link key={category.slug} href={department ? `/department/${department.slug}` : "/"} className="flex min-w-0 flex-col items-center gap-2">
-                    <span className="relative block h-[140px] w-full overflow-hidden rounded-2xl bg-mint sm:h-[196px]">
-                      {cover?.image ? (
-                        <Image
-                          src={cover.image}
-                          alt={cover.name}
-                          fill
-                          sizes="20vw"
-                          referrerPolicy="no-referrer"
-                          unoptimized={!canOptimizeRemoteImage(cover.image)}
-                          className="object-contain object-center p-3"
-                        />
-                      ) : null}
-                    </span>
-                    <span className="text-[13px] font-medium text-ink">{category.label}</span>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-
-          <div id="trending">
-            <ProductRow title="Trending Product" href="/?catalog=1" items={trending} />
+          <Showcase stock={stocked} discount={maxOff}/>
+          <div className="mx-auto max-w-[1440px]">
+          <div id="trending" className="bv-block">
+            <SectionHeader title="Trending Product" href="/?catalog=1" />
+            {trending.length ? <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-[1fr_1fr_1fr_1.35fr]">
+              {trending.map(item => <ProductCard key={item.id} product={item}/>)}
+              <div className="grid grid-cols-2 gap-2 rounded-xl p-2 shadow-sm">
+                <h3 className="col-span-2 font-semibold">More to explore</h3>
+                {stocked.slice(-4).map(item => <Link key={item.id} href={productPath(item.id)} className="group relative min-h-24 overflow-hidden"><Photo item={item}/></Link>)}
+              </div>
+            </div> : <p role="status" className="py-6 text-ink-muted">{pulling ? "Loading products." : "No products are available right now. Please check back soon."}</p>}
           </div>
-
-          {promoThumbs.length > 0 ? (
-          <section className="px-4 pb-7 md:px-12 lg:px-20">
-            <div className="grid gap-4 md:grid-cols-3">
-              {[0, 1, 2].map((index) => {
-                const left = promoThumbs[index * 2];
-                const right = promoThumbs[index * 2 + 1];
-                return (
-                  <div key={index} className="flex items-center justify-between gap-4 rounded-2xl bg-mint px-6 py-7">
-                    <div className="min-w-0">
-                      <p className="text-xs text-ink-muted">Start launching now</p>
-                      <p className="mt-1 text-[26px] font-bold leading-tight text-ink">Get 50% Off</p>
-                      <Link
-                        href="#products"
-                        className="mt-3 inline-flex rounded-full bg-forest px-[18px] py-2 text-[13px] font-medium text-white hover:bg-forest-dark"
-                      >
-                        Shop Now
-                      </Link>
-                    </div>
-                    <div className="flex shrink-0 gap-2">
-                      {[left, right].map((item, photoIndex) =>
-                        item?.image ? (
-                          <span key={`${item.id}-${photoIndex}`} className="relative h-24 w-24 overflow-hidden rounded-lg bg-white">
-                            <Image
-                              src={item.image}
-                              alt=""
-                              fill
-                              sizes="96px"
-                              referrerPolicy="no-referrer"
-                              unoptimized
-                              className="object-contain object-center p-1.5"
-                            />
-                          </span>
-                        ) : (
-                          <span key={photoIndex} className="h-24 w-24 rounded-lg bg-white" />
-                        )
-                      )}
-                    </div>
-                  </div>
-                );
+          <section id="categories" className="bv-block">
+            <SectionHeader title="Start exploring now" href="/?catalog=1"/>
+            <div className="mt-6 grid auto-cols-[38%] grid-flow-col gap-4 overflow-x-auto md:auto-cols-[17%]">
+              {SHOP_DEPARTMENTS.map(d => {
+                const item = pickCategoryCover(stocked,d.slug) ?? stocked.find(p => shopDepartmentByCategory(p.category)?.slug === d.slug);
+                return <Link key={d.slug} href={"/department/"+d.slug} className="group rounded-lg border p-2 text-center text-sm">
+                  <span className="relative grid aspect-square place-items-center overflow-hidden">{item ? <Photo item={item}/> : <ShoppingBag className="text-forest" size={40}/>}</span>
+                  {d.title.replace(" in Kenya","")}
+                </Link>;
               })}
             </div>
           </section>
-          ) : null}
-
-          <ProductRow title="Best selling product" href="/?catalog=1" items={best} />
+          {!!best.length && <section id="best" className="bv-block">
+            <SectionHeader title="Best selling product" href="/?catalog=1"/>
+            <div className="bv-mosaic">
+              {best.map(item => <Link key={item.id} className="group relative overflow-hidden rounded-lg bg-gray-50" href={productPath(item.id)}>
+                <Photo item={item}/><span className="absolute bottom-2 left-1/2 max-w-[90%] -translate-x-1/2 truncate rounded-full bg-white px-3 py-1 text-xs shadow">{formatKes(item.price)}</span>
+              </Link>)}
+            </div>
+          </section>}
           <ProductRow title="Limited Time Deal" href="/?catalog=1" items={limited} />
 
-          <section id="products" className="px-4 pb-10 pt-3 md:px-12 lg:px-20">
-            <div className="text-center">
-              <h2 className="text-[22px] font-bold text-ink">Our Happy Customers</h2>
+          <section className="bv-block pb-12 text-center">
+            <h2 className="text-2xl font-bold text-forest">Our Happy Customers</h2>
+            <div className="my-8 grid items-center gap-5 text-left md:grid-cols-[1fr_1.15fr_1fr]">
+              {REVIEWS.map(review => <article key={review.name} className="rounded-xl border p-5 shadow-sm even:bg-[#eaf8e7] md:even:py-9">
+                <div className="mb-3 flex flex-wrap items-center gap-2"><Image src={review.photo} alt="" width={40} height={40} className="rounded-md object-cover"/><strong>{review.name}</strong><span className="text-amber-400" aria-label="5 stars">★★★★★</span></div>
+                <p className="text-sm">{review.quote}</p>
+              </article>)}
             </div>
-            <div className="mt-4 grid gap-4 md:grid-cols-3">
-              {REVIEWS.map((review) => (
-                <article
-                  key={review.name}
-                  className="flex flex-col items-center gap-2 rounded-2xl bg-white p-5 text-center shadow-[0_1px_4px_rgba(12,12,13,0.08)]"
-                >
-                  <span className="flex gap-1" aria-label="5 stars">
-                    {Array.from({ length: 5 }).map((_, index) => (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img key={index} src="/brand/home/icon-star.svg" alt="" width={14} height={14} />
-                    ))}
-                  </span>
-                  <p className="text-[13px] text-ink-muted">{review.quote}</p>
-                  <Image src={review.photo} alt="" width={40} height={40} className="h-10 w-10 rounded-full object-cover" />
-                  <p className="text-[13px] font-medium text-ink">{review.name}</p>
-                </article>
-              ))}
-            </div>
+            <Link href="/contact" className="bv-pill !bg-[#023439] !text-white">Get in touch</Link>
           </section>
+          </div>
         </>
       ) : (
         <div className="mx-auto w-full max-w-[1440px] px-4 pt-5 md:px-12 lg:px-20">
@@ -489,7 +454,7 @@ export default function ShopClient({
                 [
                   ["all", "Any price"],
                   ["under", "Under 2,000"],
-                  ["mid", "2,000 – 5,000"],
+                  ["mid", "2,000 - 5,000"],
                   ["over", "Over 5,000"],
                 ] as const
               ).map(([id, label]) => (

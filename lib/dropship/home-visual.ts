@@ -9,6 +9,12 @@ export const HOME_CATEGORIES = [
   { label: "Electronics", slug: "electronics", department: "Electronics", query: "electronics headphones camera gadgets" },
 ] as const;
 
+export const HOME_FILL = [
+  ...HOME_CATEGORIES,
+  { label: "Phones", slug: "phone", department: "Phone", query: "android smartphone 128GB" },
+  { label: "Computers", slug: "computers", department: "Computers", query: "15.6 inch laptop 8GB RAM" },
+] as const;
+
 const LOOK: Record<string, { include: RegExp; exclude: RegExp }> = {
   fashion: {
     include:
@@ -61,10 +67,14 @@ export function pickCategoryCover(products: Product[], slug: string): Product | 
       bestScore = score;
     }
   }
-  return best;
+  if (best) return best;
+  return products.find((product) => product.image && shopDepartmentByCategory(product.category)?.slug === slug);
 }
 
 export function categoryNeedsFill(products: Product[], slug: string): boolean {
-  const matches = products.filter((product) => visualScore(product, slug) >= 5);
+  const matches = products.filter((product) => {
+    if (visualScore(product, slug) >= 5) return true;
+    return Boolean(product.image && shopDepartmentByCategory(product.category)?.slug === slug);
+  });
   return matches.length < 4;
 }

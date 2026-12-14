@@ -39,7 +39,7 @@ export default function ProductCard({ product }: { product: Product }) {
 
   return (
     <article className="flex min-w-0 flex-col gap-2 rounded-2xl bg-white p-3 shadow-[0_1px_4px_rgba(12,12,13,0.08)]">
-      <Link href={productPath(product.id)} className="relative block h-[200px] overflow-hidden rounded-lg bg-mint" aria-label={product.name}>
+      <Link href={productPath(product.id)} className="relative block aspect-[4/3] overflow-hidden rounded-lg bg-gray-50" aria-label={product.name}>
         {product.image ? (
           <Image
             src={product.image}
@@ -55,18 +55,23 @@ export default function ProductCard({ product }: { product: Product }) {
           <span className="absolute inset-0 flex items-center justify-center bg-white/70 text-xs font-bold text-ink">Out of stock</span>
         ) : null}
       </Link>
-      <h3 className="line-clamp-1 text-sm font-medium text-ink">
+      <h3 className="line-clamp-2 text-sm font-medium text-ink">
         <Link href={productPath(product.id)}>{product.name}</Link>
       </h3>
-      <p className="text-base font-bold text-ink">{formatKes(product.price)}</p>
+      <p className="line-clamp-2 text-xs text-ink-muted">{product.description || product.category}</p>
+      {product.rating > 0 && <span className="text-xs"><span className="text-amber-500">★</span> {product.rating.toFixed(1)} ({product.reviews})</span>}
+      <p className="mt-auto text-base font-bold text-forest">{formatKes(product.price)}</p>
+      <div className="flex flex-wrap items-center justify-between gap-1">
+      <Link href={productPath(product.id)} className="text-xs text-indigo-600">View details</Link>
       <button
         type="button"
         disabled={!product.inStock}
         onClick={onAdd}
-        className="w-full rounded-full bg-forest px-[18px] py-2 text-[13px] font-medium text-white hover:bg-forest-dark disabled:cursor-not-allowed disabled:bg-[#E5E7EB] disabled:text-ink-muted"
+        className="rounded-full bg-forest px-4 py-2 text-[13px] font-medium text-white hover:bg-forest-dark disabled:cursor-not-allowed disabled:bg-[#E5E7EB] disabled:text-ink-muted"
       >
         {added ? "Added to cart" : "Add to cart"}
       </button>
+      </div>
     </article>
   );
 }

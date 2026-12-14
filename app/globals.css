@@ -342,3 +342,50 @@
   color: var(--forest);
   text-decoration: underline;
 }
+
+.bv-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: clamp(320px,30.5vw,620px);
+  padding-bottom: clamp(48px,5vw,100px);
+  overflow: hidden;
+  background: #023439;
+}
+.bv-pill {
+  display: inline-block;
+  background: #eaf8e7;
+  color: #07363b;
+  padding: .7rem clamp(1rem,4vw,4rem);
+  font-size: .85rem;
+  font-weight: 600;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.bv-panels {
+  position: relative;
+  display: grid;
+  width: 94%;
+  margin: max(-110px,-5.7vw) auto 1rem;
+  grid-template-columns: 1.18fr 1.18fr 1fr;
+  gap: 1.2vw;
+}
+.bv-panels > * {
+  height: clamp(260px,22.6vw,500px);
+  padding: 1.3vw;
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 2px 7px #06252d18;
+  overflow: hidden;
+}
+.bv-panels h2 { font-size: clamp(16px,1.6vw,26px); font-weight: 600; margin-bottom: 10px; }
+.bv-block { margin: clamp(38px,5vw,80px) 5% 3rem 7%; }
+.bv-mosaic { display:grid; grid-template-columns:repeat(4,1fr); grid-auto-rows:clamp(140px,14vw,220px); gap:16px; margin-top:24px; }
+.bv-mosaic > :nth-child(4) { grid-row:span 2; }
+.bv-mosaic > :nth-child(5) { grid-column:span 2; }
+@media(max-width:900px){
+  .bv-panels { grid-auto-columns: min(83%,380px); grid-template-columns:none; grid-auto-flow:column; overflow-x:auto; scroll-snap-type:x mandatory; gap:12px; margin-top:-48px; padding-bottom:8px; }
+  .bv-panels > * { scroll-snap-align:start; padding:14px; }
+  .bv-block { margin: 36px 16px; }
+  .bv-mosaic { grid-template-columns:repeat(2,1fr); gap:8px; }
+}
