@@ -249,6 +249,34 @@ async function callAliExpress(method: string, business: Record<string, string>):
   throw new Error(lastMessage || "AliExpress rejected the request.");
 }
 
+function meaningfulTokens(query: string): string[] {
+  const weak = new Set(["and", "the", "for", "with", "from", "your", "shop", "new", "best", "buy", "set", "kit", "in"]);
+  const raw = query
+    .toLowerCase()
+    .replace(/&/g, " ")
+    .split(/[^a-z0-9]+/)
+    .filter((token) => token && !weak.has(token) && (token.length >= 3 || token === "tv" || token === "4k"));
+  const specific = raw.filter((token) => token !== "home");
+  return specific.length > 0 ? specific : raw;
+}
+
+function titleMatchesQuery(title: string, tokens: string[]): boolean {
+  if (tokens.length === 0) return true;
+  const name = title.toLowerCase();
+  return tokens.some((token) => {
+    if (token === "tv") return /\btv\b|\btelevision\b/.test(name);
+    if (token === "theatre" || token === "theater") return /theatre|theater/.test(name);
+    return name.includes(token);
+  });
+}
+
+function rejectedAccessory(title: string, tokens: string[]): boolean {
+  const wantsSet = tokens.some((token) => token === "tv" || token === "theatre" || token === "theater" || token === "television");
+  if (!wantsSet) return false;
+  const accessory = title.toLowerCase().match(/\b(case|cover|skin|sticker|protector|cable|charger|mount|bracket|stand|remote|holder)\b/);
+  return Boolean(accessory && !tokens.includes(accessory[1]));
+}
+
 function matchesDepartment(title: string, category: string, priceKes: number): boolean {
   const name = title.toLowerCase();
   if (category === "Computers") {
@@ -262,7 +290,7 @@ function matchesDepartment(title: string, category: string, priceKes: number): b
   return true;
 }
 
-function productQualifies(product: RawProduct, category: string): boolean {
+function productQualifies(product: RawProduct, category: string, tokens: string[]): boolean {
   const title = String(productField(product, ["product_title", "productTitle", "title", "product_name"]) ?? "");
   const currency = productField(product, [
     "target_sale_price_currency",
@@ -283,7 +311,9 @@ function productQualifies(product: RawProduct, category: string): boolean {
     currency
   );
   if (!title || sale == null) return false;
-  return matchesDepartment(title, category, sale);
+  if (!matchesDepartment(title, category, sale)) return false;
+  if (!titleMatchesQuery(title, tokens)) return false;
+  return !rejectedAccessory(title, tokens);
 }
 
 function productField(product: RawProduct, names: string[]): unknown {
@@ -359,9 +389,9 @@ function toDrafts(products: RawProduct[], categoryLabel: string) {
 }
 
 const SEARCH_METHODS = [
+  "aliexpress.affiliate.product.query",
   "aliexpress.affiliate.hotproduct.query",
   "aliexpress.affiliate.product.smartmatch",
-  "aliexpress.affiliate.product.query",
 ];
 
 async function fetchRawProducts(
@@ -380,6 +410,7 @@ async function fetchRawProducts(
     page_size: String(pageSize),
   };
   const methods = ids.length ? ["aliexpress.affiliate.productdetail.get"] : SEARCH_METHODS;
+  const tokens = ids.length ? [] : meaningfulTokens(query);
   let clean = false;
   let signature = false;
   let permission = false;
@@ -388,13 +419,13 @@ async function fetchRawProducts(
   for (const method of methods) {
     const params: Record<string, string> = { ...base };
     if (method === "aliexpress.affiliate.productdetail.get") params.product_ids = ids.join(",");
-    else params.keywords = query;
+    else params.keywords = query.replace(/&/g, " ").replace(/\s+/g, " ").trim();
     if (method !== "aliexpress.affiliate.product.smartmatch" && method !== "aliexpress.affiliate.productdetail.get") {
       params.sort = "LAST_VOLUME_DESC";
     }
     try {
       const payload = await callAliExpress(method, params);
-      const products = asProductList(payload).filter((item) => productQualifies(item, category));
+      const products = asProductList(payload).filter((item) => productQualifies(item, category, tokens));
       if (products.length > 0) return { products, status: "ok" };
       clean = true;
     } catch (error) {
