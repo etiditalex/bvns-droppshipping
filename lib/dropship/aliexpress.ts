@@ -5,13 +5,12 @@ import { PUBLIC_COLUMNS, mapProductRow, type Product } from "@/lib/dropship/cata
 import {
   affiliateSearchExtras,
   departmentFromIntent,
-  isFurnitureAddonListing,
   matchesDevice,
   searchIntent,
-  searchKeywords,
   type DeviceIntent,
 } from "@/lib/dropship/device-match";
-import { SHOP_DEPARTMENTS, normalizeShopDepartment } from "@/lib/dropship/shop-search";
+import { matchesTerms, searchTerms } from "./search-match";
+import { SHOP_DEPARTMENTS, normalizeShopDepartment, mapSupplierCategory } from "@/lib/dropship/shop-search";
 
 type RawProduct = Record<string, unknown>;
 
@@ -286,7 +285,6 @@ async function postAliExpress(method: string, business: Record<string, string>, 
 }
 
 async function callAliExpress(method: string, business: Record<string, string>): Promise<unknown> {
-  let sawSignature = false;
   let lastMessage = "AliExpress rejected the request.";
   for (const style of SIGN_STYLES) {
     try {
@@ -295,7 +293,6 @@ async function callAliExpress(method: string, business: Record<string, string>):
       if (!message) return payload;
       lastMessage = message;
       if (isSignatureError(message)) {
-        sawSignature = true;
         continue;
       }
       throw new Error(message);
@@ -303,7 +300,6 @@ async function callAliExpress(method: string, business: Record<string, string>):
       const message = error instanceof Error ? error.message : lastMessage;
       lastMessage = message || lastMessage;
       if (isSignatureError(message) || /not JSON|request failed \(\d+\)|aborted|timeout|api path is invalid/i.test(message)) {
-        if (isSignatureError(message)) sawSignature = true;
         continue;
       }
       throw error;
@@ -311,51 +307,6 @@ async function callAliExpress(method: string, business: Record<string, string>):
   }
   console.error(`AliExpress ${method}: ${lastMessage}`);
   throw new Error(lastMessage || "AliExpress rejected the request.");
-}
-
-function meaningfulTokens(query: string): string[] {
-  const weak = new Set(["and", "the", "for", "with", "from", "your", "shop", "new", "best", "buy", "set", "kit", "in"]);
-  const raw = query
-    .toLowerCase()
-    .replace(/&/g, " ")
-    .split(/[^a-z0-9]+/)
-    .filter((token) => token && !weak.has(token) && (token.length >= 3 || token === "tv" || token === "4k"));
-  const specific = raw.filter((token) => token !== "home");
-  return specific.length > 0 ? specific : raw;
-}
-
-function tokenInTitle(title: string, token: string): boolean {
-  if (token === "tv") return /\btv\b|\btelevision\b/.test(title);
-  if (token === "theatre" || token === "theater") return /\btheat(re|er)\b/.test(title);
-  if (token === "phone" || token === "phones" || token === "smartphone" || token === "smartphones") {
-    return /\b(iphones?|smart\s*phones?|mobile\s+phones?|cell\s*phones?|phones?)\b/.test(title);
-  }
-  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`\\b${escaped}\\b`).test(title);
-}
-
-function titleMatchScore(title: string, tokens: string[]): number {
-  if (tokens.length === 0) return 1;
-  const name = title.toLowerCase();
-  return tokens.filter((token) => tokenInTitle(name, token)).length;
-}
-
-function titleMatchesQuery(title: string, tokens: string[]): boolean {
-  if (tokens.length === 0) return true;
-  const name = title.toLowerCase();
-  const longest = tokens.reduce((a, b) => (a.length >= b.length ? a : b));
-  if (!tokenInTitle(name, longest)) return false;
-  const hits = titleMatchScore(title, tokens);
-  const need = tokens.length <= 2 ? tokens.length : Math.ceil(tokens.length * 0.6);
-  return hits >= need;
-}
-
-function rejectedAccessory(title: string, tokens: string[]): boolean {
-  const name = title.toLowerCase();
-  const wantsSet = tokens.some((token) => token === "tv" || token === "theatre" || token === "theater" || token === "television");
-  if (!wantsSet) return false;
-  const accessory = name.match(/\b(case|cover|skin|sticker|protector|cable|charger|mount|bracket|stand|remote|holder)\b/);
-  return Boolean(accessory && !tokens.includes(accessory[1]));
 }
 
 function matchesDepartment(title: string, category: string, priceKes: number, intent: DeviceIntent = null): boolean {
@@ -368,22 +319,25 @@ function productTitle(product: RawProduct): string {
   return String(productField(product, ["product_title", "productTitle", "title", "product_name"]) ?? "");
 }
 
-function isShopDepartment(category: string): boolean {
-  const key = category.trim().toLowerCase();
-  return SHOP_DEPARTMENTS.some((department) => department.id.toLowerCase() === key || department.slug === key);
+function supplierDepartment(product: RawProduct): string | null {
+  for (const key of ["second_level_category_name", "secondLevelCategoryName", "first_level_category_name", "firstLevelCategoryName"]) {
+    const mapped = mapSupplierCategory(String(product[key] ?? ""));
+    if (mapped) return mapped;
+  }
+  return null;
 }
 
-function productQualifies(product: RawProduct, category: string, tokens: string[], intent: DeviceIntent): boolean {
+function productQualifies(product: RawProduct, category: string, terms: string[], intent: DeviceIntent, automatic: boolean): boolean {
   const title = productTitle(product);
   const sale = firstMoney(product, SALE_PRICE_FIELDS);
-  if (!title || sale == null) return false;
-  if (intent) return matchesDevice(title, intent, sale);
-  if (!matchesDepartment(title, category, sale)) return false;
-  // A department pull already asked AliExpress for that group. Keep those results,
-  // the same way the CMF shop did. Free-text search still has to match the words.
-  if (isShopDepartment(category)) return true;
-  if (!titleMatchesQuery(title, tokens)) return false;
-  return !rejectedAccessory(title, tokens);
+  if (!title || sale == null || !matchesDepartment(title, category, sale, intent)) return false;
+  if (!automatic) return matchesTerms(title, terms);
+  // Department discovery uses a list of alternatives, unlike a shopper's phrase.
+  const department = supplierDepartment(product);
+  if (intent) return true;
+  if (department && department !== category) return false;
+  if (department === category) return true;
+  return terms.some(term => matchesTerms(title, [term]));
 }
 
 function productField(product: RawProduct, names: string[]): unknown {
@@ -416,7 +370,7 @@ function toDrafts(products: RawProduct[], categoryLabel: string, intent: DeviceI
     const supplierCategory = String(
       productField(product, ["first_level_category_name", "firstLevelCategoryName", "second_level_category_name", "secondLevelCategoryName"]) ?? ""
     );
-    const category = normalizeShopDepartment(supplierCategory, categoryLabel);
+    const category = normalizeShopDepartment(supplierCategory, categoryLabel || supplierDepartment(product) || undefined);
     drafts.push({
       name: title,
       price_kes: sale,
@@ -436,21 +390,17 @@ function toDrafts(products: RawProduct[], categoryLabel: string, intent: DeviceI
   return drafts;
 }
 
-function rankByQuery(products: RawProduct[], tokens: string[]): RawProduct[] {
-  if (tokens.length === 0) return products;
-  return [...products].sort((a, b) => titleMatchScore(productTitle(b), tokens) - titleMatchScore(productTitle(a), tokens));
-}
-
 async function fetchRawProducts(
   query: string,
   page: number,
   pageSize: number,
   category: string,
-  intent: DeviceIntent
+  intent: DeviceIntent,
+  automatic: boolean
 ): Promise<{ products: RawProduct[]; status: NonNullable<SupplierPullResult["status"]>; detail?: string }> {
   const trackingId = envValue("ALIEXPRESS_TRACKING_ID");
   const ids = productIdsFromQuery(query);
-  const tokens = ids.length ? [] : meaningfulTokens(query);
+  const tokens = ids.length ? [] : searchTerms(query);
   const params: Record<string, string> = {
     tracking_id: trackingId,
     target_currency: "USD",
@@ -461,16 +411,17 @@ async function fetchRawProducts(
   const method = ids.length ? "aliexpress.affiliate.productdetail.get" : "aliexpress.affiliate.product.query";
   if (ids.length) params.product_ids = ids.join(",");
   else {
-    params.keywords = searchKeywords(query, intent);
+    params.keywords = query;
     params.sort = "LAST_VOLUME_DESC";
     Object.assign(params, affiliateSearchExtras(intent));
   }
 
   const qualify = (payload: unknown) =>
-    rankByQuery(
-      asProductList(payload).filter((item) => productQualifies(item, category, tokens, intent)),
-      tokens
-    );
+    asProductList(payload).filter((item) => {
+      if (ids.length) return ids.includes(String(productField(item, ["product_id","productId","item_id","itemId"])));
+      return productQualifies(item, category, tokens, intent, automatic);
+    }).sort((a,b) => Number(productTitle(b).toLowerCase().includes(query.toLowerCase())) -
+      Number(productTitle(a).toLowerCase().includes(query.toLowerCase())));
 
   try {
     const payload = await callAliExpress(method, params);
@@ -479,12 +430,6 @@ async function fetchRawProducts(
     if (!ids.length && (params.category_ids || params.min_sale_price)) {
       delete params.category_ids;
       delete params.min_sale_price;
-      products = qualify(await callAliExpress(method, params));
-      if (products.length > 0) return { products, status: "ok" };
-    }
-    const original = query.replace(/&/g, " ").replace(/\s+/g, " ").trim();
-    if (!ids.length && params.keywords !== original) {
-      params.keywords = original;
       products = qualify(await callAliExpress(method, params));
       if (products.length > 0) return { products, status: "ok" };
     }
@@ -512,7 +457,7 @@ async function fetchRawProducts(
 
 export async function pullAliExpressIntoCatalog(
   admin: SupabaseClient,
-  input: { query: string; category?: string; page?: number; pageSize?: number }
+  input: { query: string; category?: string; page?: number; pageSize?: number; automatic?: boolean }
 ): Promise<SupplierPullResult> {
   if (!aliexpressConfigured()) {
     return { configured: false, products: [], status: "unconfigured" };
@@ -526,12 +471,12 @@ export async function pullAliExpressIntoCatalog(
   const page = Math.max(1, Math.min(20, Math.trunc(input.page ?? 1)));
   const pageSize = Math.max(1, Math.min(40, Math.trunc(input.pageSize ?? 20)));
   const requestedCategory = String(input.category ?? "").trim().slice(0, 80);
-  const intent = searchIntent(query, requestedCategory);
+  const intent = productIdsFromQuery(query).length ? null : searchIntent(query, requestedCategory);
   const category = requestedCategory || departmentFromIntent(intent);
 
   let fetched: { products: RawProduct[]; status: NonNullable<SupplierPullResult["status"]>; detail?: string };
   try {
-    fetched = await fetchRawProducts(query, page, pageSize, category, intent);
+    fetched = await fetchRawProducts(query, page, pageSize, category, intent, input.automatic === true);
   } catch {
     return { configured: true, products: [], status: "unavailable", warning: "Supplier products are not available right now." };
   }
@@ -556,25 +501,8 @@ export async function pullAliExpressIntoCatalog(
   }
 
   const drafts = toDrafts(fetched.products, category, intent).slice(0, pageSize);
-  if (intent === "furniture") {
-    const addonRows = await admin.from("products").select("id,name").eq("source", "aliexpress").limit(1000);
-    const staleAddons = ((addonRows.data ?? []) as { id: number; name?: string }[])
-      .filter((row) => isFurnitureAddonListing(String(row.name ?? "")))
-      .map((row) => row.id);
-    if (staleAddons.length > 0) {
-      await admin.from("products").delete().in("id", staleAddons);
-    }
-  }
   if (drafts.length === 0) {
-    const hint =
-      intent === "phone"
-        ? "No real phones matched. Cases, chargers, and headphones are skipped — try “android smartphone 128GB” or a brand like Infinix."
-        : intent === "computer"
-          ? "No real laptops or computers matched. Bags, stands, and mice are skipped — try “15.6 inch laptop 8GB”."
-          : intent === "furniture"
-            ? "No desks, chairs, or cabinets matched. Covers, cushions, and chair socks are skipped — try “office desk” or “office chair”."
-            : "No products matched that search.";
-    return { configured: true, products: [], status: "empty", warning: hint };
+    return { configured: true, products: [], status: "empty", warning: "No matching products found. Check the model, spelling or selected department." };
   }
 
   const sourceIds = drafts.map((draft) => draft.source_product_id);
@@ -613,20 +541,6 @@ export async function pullAliExpressIntoCatalog(
     };
   }
 
-  if (category === "Computers" || category === "Phone") {
-    const departmentRows = await admin
-      .from("products")
-      .select("id,name,price_kes")
-      .eq("source", "aliexpress")
-      .eq("category", category)
-      .limit(1000);
-    const stale = ((departmentRows.data ?? []) as { id: number; name?: string; price_kes?: number }[])
-      .filter((row) => !matchesDepartment(String(row.name ?? ""), category, Number(row.price_kes ?? 0), intent))
-      .map((row) => row.id);
-    if (stale.length > 0) {
-      await admin.from("products").delete().in("id", stale);
-    }
-  }
 
   return {
     configured: true,

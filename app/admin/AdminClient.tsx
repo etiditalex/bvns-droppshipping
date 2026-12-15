@@ -1298,6 +1298,7 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
       setNote("Enter a keyword or an AliExpress product link.");
       return;
     }
+    setResults([]);
     setImporting(true);
     setNote(null);
     try {
@@ -1337,6 +1338,7 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
         <label className="block min-w-0 flex-1 text-[13px] font-medium">
           Keyword or AliExpress link
           <input
+            disabled={importing}
             value={supplierQuery}
             onChange={(event) => setSupplierQuery(event.target.value)}
             placeholder={department === "Phone" ? "android smartphone 128GB" : department === "Computers" ? "15.6 inch laptop 8GB" : "phones, laptop, or a product link"}
@@ -1346,6 +1348,7 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
         <label className="block w-full text-[13px] font-medium sm:w-48">
           Department
           <select
+            disabled={importing}
             value={department}
             onChange={(event) => setDepartment(event.target.value)}
             className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] bg-white px-3 py-3 text-sm outline-none focus:border-forest"

@@ -32,7 +32,7 @@ async function loadDepartmentProducts(department: ShopDepartment): Promise<Produ
   const admin = adminClient();
   if (!supplier || !admin || !aliexpressConfigured()) return saved;
   try {
-    await pullAliExpressIntoCatalog(admin, { query: supplier.query, category: supplier.id, pageSize: 20 });
+    await pullAliExpressIntoCatalog(admin, { query: supplier.query, category: supplier.id, automatic: true, pageSize: 20 });
   } catch {
     return saved;
   }

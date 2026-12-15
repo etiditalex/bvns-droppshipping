@@ -7,7 +7,7 @@ const PHONE_DEVICE =
   /\b(iphones?|smart\s*phones?|smartphones?|mobile\s*phones?|cell\s*phones?|cellphones?|android\s*phones?)\b/i;
 
 const PHONE_MODEL =
-  /\b(iphone\s?(\d|se|air|pro|plus|max)|samsung\s+galaxy|galaxy\s+[asmz]?\d|redmi(\s+(note|[a-z]?\d))?|poco\s+[a-z]?\d|realme\s+\d|infinix\s+\w+|tecno\s+\w+|xiaomi(\s+\d)?|oppo\s+[a-z]?\d|vivo\s+[a-z]?\d|huawei\s+[a-z]?\d|honor\s+\d+|google\s+pixel|pixel\s+\d|oneplus\s+\d|nokia\s+\d|motorola|moto\s+g|nothing\s+phone)\b/i;
+  /\b(iphone\s?(\d+|se|air|pro|plus|max)|samsung\s+galaxy|galaxy\s+[asmz]?\d|redmi(\s+(note|[a-z]?\d))?|poco\s+[a-z]?\d|realme\s+\d|infinix\s+\w+|tecno\s+\w+|xiaomi(\s+\d)?|oppo\s+[a-z]?\d|vivo\s+[a-z]?\d|huawei\s+[a-z]?\d|honor\s+\d+|google\s+pixel|pixel\s+\d|oneplus\s+\d|nokia\s+\d|motorola|moto\s+g|nothing\s+phone)\b/i;
 
 const LAPTOP_DEVICE = /\b(laptops?|notebooks?|ultrabooks?|chromebooks?|macbooks?)\b/i;
 
@@ -31,9 +31,10 @@ function wantsFurniture(query: string): boolean {
 }
 
 export function searchIntent(query: string, category: string): DeviceIntent {
-  const q = query.toLowerCase();
+  const q = query.toLowerCase().replace(/\biphone(?=\d)/g, "iphone ");
   const cat = category.trim().toLowerCase();
-  if (cat === "phone" || /\b(phones?|smartphones?|iphones?)\b/.test(q)) return "phone";
+  if (ACCESSORY.test(q) || FURNITURE_ADDON.test(q) || /\b(?:desk|table)\s+(?:lamps?|lights?)\b/.test(q)) return null;
+  if (cat === "phone" || /\b(?:galaxy\s+[asmz]\d+|pixel\s+\d+|redmi\s+(?:note\s+)?\d+)\b/.test(q) || /\b(phones?|smartphones?|iphones?)\b/.test(q)) return "phone";
   if (wantsFurniture(q)) return "furniture";
   if (cat === "computers" || /\b(laptops?|notebooks?|macbooks?|ultrabooks?|chromebooks?|computers?|desktops?|mini\s*pcs?)\b/.test(q)) {
     return "computer";
@@ -93,22 +94,6 @@ export function matchesDevice(title: string, intent: DeviceIntent, priceKes: num
   }
   if (priceKes < 10000) return false;
   return isRealComputer(title);
-}
-
-export function searchKeywords(query: string, intent: DeviceIntent): string {
-  const cleaned = query.replace(/&/g, " ").replace(/\s+/g, " ").trim();
-  if (!intent) return cleaned;
-  if (intent === "phone") {
-    if (PHONE_MODEL.test(cleaned)) return cleaned;
-    return "android smartphone 128GB unlocked";
-  }
-  if (intent === "furniture") {
-    if (/\b(desks?|chairs?|tables?|cabinets?|shel(f|ves)|sofas?|wardrobes?|stools?)\b/i.test(cleaned)) return cleaned;
-    return "office desk office chair filing cabinet bookshelf";
-  }
-  if (/\b(desktops?|mini\s*pcs?|all[- ]in[- ]ones?)\b/i.test(cleaned)) return "mini PC desktop computer 8GB";
-  if (/\b(macbooks?)\b/i.test(cleaned)) return cleaned;
-  return "15.6 inch laptop notebook 8GB RAM";
 }
 
 export function affiliateSearchExtras(intent: DeviceIntent): Record<string, string> {

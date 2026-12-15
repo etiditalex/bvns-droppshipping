@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ShoppingBag, ArrowLeft, ArrowRight, Shirt, Glasses, Lamp, Flower2, Headphones, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
+import { catalogMatcher } from "@/lib/dropship/search-match";
 import ProductCard from "@/components/shop/ProductCard";
 import { canOptimizeRemoteImage } from "@/lib/image-hosts";
 import { formatKes, discountPercent, type Product } from "@/lib/dropship/catalog";
@@ -173,7 +174,6 @@ export default function ShopClient({
 }) {
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [selectedCategory, setSelectedCategory] = useState("All");
-  const [searchQuery, setSearchQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("featured");
   const [priceBand, setPriceBand] = useState<PriceBand>("all");
   const [inStockOnly, setInStockOnly] = useState(false);
@@ -181,63 +181,58 @@ export default function ShopClient({
   const [hydrating, setHydrating] = useState(true);
   const [pulling, setPulling] = useState(false);
   const [supplierNote, setSupplierNote] = useState<string | null>(null);
-  const [focusIds, setFocusIds] = useState<number[]>([]);
-  const pullRequest = useRef(0);
+  const [focus, setFocus] = useState<{ query: string; ids: number[] }>({ query: "", ids: [] });
   const [filtersOpen, setFiltersOpen] = useState(false);
   const urlQuery = useSearchParams().get("q") ?? "";
   const catalogView = useSearchParams().get("catalog") === "1";
-  const [trackedQuery, setTrackedQuery] = useState(urlQuery);
-  if (urlQuery !== trackedQuery) {
-    setTrackedQuery(urlQuery);
-    setSearchQuery(urlQuery);
-  }
+  const searchQuery = urlQuery;
+  const focusIds = useMemo(() => focus.query === searchQuery.trim() ? focus.ids : [], [focus, searchQuery]);
 
-  const pullSupplier = useCallback(async (query: string, category?: string) => {
+  const pullSupplier = useCallback(async (query: string, signal: AbortSignal) => {
     const q = query.trim();
     if (q.length < 2) return;
-    const requestId = ++pullRequest.current;
     setPulling(true);
     setSupplierNote(null);
     try {
       const params = new URLSearchParams({ q });
-      if (category) params.set("category", category);
-      const response = await fetch(`/api/dropship/search?${params.toString()}`, { cache: "no-store" });
+      const response = await fetch(`/api/dropship/search?${params.toString()}`, { cache: "no-store", signal });
       const body = (await response.json()) as {
         configured?: boolean;
         products?: Product[];
         warning?: string | null;
       };
-      if (requestId !== pullRequest.current) return;
+      if (signal.aborted) return;
       const incoming = Array.isArray(body.products) ? body.products : [];
       if (incoming.length > 0) {
         setProducts((prev) => {
           const incomingIds = new Set(incoming.map((item) => item.id));
           return [...incoming, ...prev.filter((item) => !incomingIds.has(item.id))];
         });
-        setFocusIds(category ? [] : incoming.map((item) => item.id));
+        setFocus({query: q, ids: incoming.map((item) => item.id)});
         setPriceBand("all");
         setInStockOnly(false);
         setSaleOnly(false);
         setSupplierNote(`${incoming.length} supplier product${incoming.length === 1 ? "" : "s"} added to the shop.`);
       } else if (body.configured === false) {
-        setFocusIds([]);
+        setFocus({ query: q, ids: [] });
         setSupplierNote("Supplier catalog is not connected yet. You are browsing this shop's own products.");
-      } else if (body.warning && !category) {
-        setFocusIds([]);
+      } else if (body.warning) {
+        setFocus({ query: q, ids: [] });
         setSupplierNote(body.warning);
-      } else if (!response.ok && !category) {
+      } else if (!response.ok) {
         setSupplierNote("Supplier search is unavailable right now.");
       }
     } catch {
-      if (requestId !== pullRequest.current) return;
+      if (signal.aborted) return;
       setSupplierNote("Supplier search is unavailable right now.");
     } finally {
-      if (requestId === pullRequest.current) setPulling(false);
+      if (!signal.aborted) setPulling(false);
     }
   }, []);
 
   useEffect(() => {
     let cancelled = false;
+    if (searchQuery.trim() || catalogView) return;
     const hydrate = async () => {
       let configured = false;
       try {
@@ -261,7 +256,7 @@ export default function ShopClient({
       for (const category of HOME_FILL) {
         if (cancelled) return;
         if (!categoryNeedsFill(catalog, category.slug)) continue;
-        const params = new URLSearchParams({ q: category.query, category: category.department });
+        const params = new URLSearchParams({ q: category.query, category: category.department, fill: "1" });
         try {
           const response = await fetch(`/api/dropship/search?${params.toString()}`, { cache: "no-store" });
           const body = (await response.json()) as { products?: Product[] };
@@ -281,16 +276,17 @@ export default function ShopClient({
     return () => {
       cancelled = true;
     };
-  }, [initialProducts]);
+  }, [initialProducts, searchQuery, catalogView]);
 
   useEffect(() => {
     const q = searchQuery.trim();
     if (q.length < 2) return;
+    const controller = new AbortController();
     const timer = window.setTimeout(() => {
       setSelectedCategory("All");
-      void pullSupplier(q);
+      void pullSupplier(q, controller.signal);
     }, 700);
-    return () => window.clearTimeout(timer);
+    return () => { window.clearTimeout(timer); controller.abort(); };
   }, [searchQuery, pullSupplier]);
 
   const browsing =
@@ -304,20 +300,15 @@ export default function ShopClient({
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const match = catalogMatcher(q);
     const focusing = q.length >= 2 && focusIds.length > 0;
     const list = products.filter((item) => {
-      const matchesSearch =
-        !q ||
-        item.name.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q);
-      if (focusing && !focusIds.includes(item.id) && !matchesSearch) return false;
+      const matchesSearch = !q || match(item.name, item.price);
       const matchesCategory =
-        focusing ||
         selectedCategory === "All" ||
         item.category === selectedCategory ||
         shopDepartmentByCategory(item.category)?.id === selectedCategory;
-      const matchesQuery = focusing || matchesSearch;
+      const matchesQuery = matchesSearch || (/^(?:https?:|\d{8,}$)/i.test(q) && focusIds.includes(item.id));
       const matchesStock = !inStockOnly || item.inStock;
       const matchesSale = !saleOnly || discountPercent(item.price, item.originalPrice) != null;
       const matchesPrice =
@@ -357,8 +348,8 @@ export default function ShopClient({
 
   return (
     <div className="shop-market overflow-x-hidden bg-white">
-      {supplierNote ? <p className="px-4 pt-3 text-sm text-ink-muted md:px-12 lg:px-20">{supplierNote}</p> : null}
-      {pulling && !browsing ? <p className="px-4 pt-3 text-sm text-ink-muted md:px-12 lg:px-20">Searching the supplier catalog.</p> : null}
+      {searchQuery && supplierNote ? <p className="px-4 pt-3 text-sm text-ink-muted md:px-12 lg:px-20">{supplierNote}</p> : null}
+      {pulling && searchQuery.trim().length >= 2 && !browsing ? <p className="px-4 pt-3 text-sm text-ink-muted md:px-12 lg:px-20">Searching the supplier catalog.</p> : null}
 
       {browsing ? (
         <>
@@ -372,7 +363,7 @@ export default function ShopClient({
                 <h3 className="col-span-2 font-semibold">More to explore</h3>
                 {stocked.slice(3,7).map(item => <Link key={item.id} href={productPath(item.id)} className="group relative min-h-24 overflow-hidden"><Photo item={item}/></Link>)}
               </div>}
-            </div> : loading ? <ShelfLoading/> : <p role="status" className="py-6 text-ink-muted">{pulling ? "Loading products." : "No products are available right now. Please check back soon."}</p>}
+            </div> : loading ? <ShelfLoading/> : <p role="status" className="py-6 text-ink-muted">No products are available right now. Please check back soon.</p>}
           </div>
           <section id="categories" className="bv-block">
             <SectionHeader title="Start exploring now" href="/?catalog=1"/>

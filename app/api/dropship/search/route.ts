@@ -1,3 +1,4 @@
+import { HOME_FILL } from "@/lib/dropship/home-visual";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { adminClient } from "@/lib/supabase/admin";
@@ -35,7 +36,8 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const result = await pullAliExpressIntoCatalog(admin, { query, category, pageSize: 20 });
+  const automatic = req.nextUrl.searchParams.get("fill") === "1" && HOME_FILL.some(c => c.department === category && c.query === query);
+  const result = await pullAliExpressIntoCatalog(admin, { query, category, automatic, pageSize: 20 });
   return NextResponse.json({
     configured: result.configured,
     products: result.products,
