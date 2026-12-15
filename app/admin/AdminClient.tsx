@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { activeAdminSession, beginAdminSession, idleKey, watchAdminActivity } from "./idle-session";
 import Image from "next/image";
 import type { Session } from "@supabase/supabase-js";
 import { Download, ExternalLink, LayoutGrid, Package, Pencil, Plus, RefreshCw, Search, ShoppingBag, Trash2, Upload, X } from "lucide-react";
@@ -174,14 +175,44 @@ export default function AdminClient() {
   const [checking, setChecking] = useState(supabase != null);
   const [denied, setDenied] = useState<string | null>(null);
 
+  const [timedOut, setTimedOut] = useState(false);
+
   useEffect(() => {
     if (!supabase) return;
-    void supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+    let stop: (() => void) | undefined;
+    let expiring = false;
+    function expire() {
+      if (expiring || !supabase) return;
+      expiring = true;
+      setSession(null);
+      setDenied(null);
+      setTimedOut(true);
+      // Leave the auth event callback before acquiring Supabase's auth lock.
+      queueMicrotask(() => {
+        void supabase.auth.signOut({ scope: "local" }).finally(() => { expiring = false; });
+      });
+    }
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      stop?.();
+      stop = undefined;
       setChecking(false);
+      if (!next) {
+        setSession(null);
+        setDenied(null);
+        return;
+      }
+      if (!activeAdminSession(next.access_token)) {
+        expire();
+        return;
+      }
+      setTimedOut(false);
+      setSession(next);
+      stop = watchAdminActivity(next.access_token, expire);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
-    return () => data.subscription.unsubscribe();
+    return () => {
+      stop?.();
+      data.subscription.unsubscribe();
+    };
   }, [supabase]);
 
   const api = useCallback(
@@ -189,7 +220,7 @@ export default function AdminClient() {
       if (!supabase) throw new Error("Supabase is not configured.");
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
-      if (!token) throw new Error("Session expired. Sign in again.");
+      if (!token || !activeAdminSession(token)) throw new Error("Session expired. Sign in again.");
       const headers = new Headers(init.headers);
       headers.set("Authorization", `Bearer ${token}`);
       if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
@@ -215,7 +246,7 @@ export default function AdminClient() {
     return <SignInScreen note="Checking session…" busy />;
   }
 
-  if (!session) return <SignInScreen />;
+  if (!session) return <SignInScreen note={timedOut ? "Signed out after 5 minutes of inactivity. Sign in again to continue." : undefined} />;
 
   return (
     <Desk
@@ -224,6 +255,7 @@ export default function AdminClient() {
       denied={denied}
       onSignOut={async () => {
         setDenied(null);
+        localStorage.removeItem(idleKey(session.access_token));
         await supabase.auth.signOut();
       }}
     />
@@ -272,6 +304,7 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
         if (res.status === 401 && (json.error ?? "").toLowerCase().includes("sign in again")) setStep("password");
         return;
       }
+      beginAdminSession(json.access_token);
       const { error: sessionError } = await supabase.auth.setSession({
         access_token: json.access_token,
         refresh_token: json.refresh_token,
