@@ -250,7 +250,7 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
           setError(json.error ?? "Email or password is incorrect.");
           return;
         }
-        setPassword("");
+        setCode("");
         setStep("code");
         return;
       }
@@ -317,45 +317,40 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
       </section>
       <section className="flex items-center justify-center bg-[#F3F7F4] px-6 py-12">
         <form onSubmit={submit} className="w-full max-w-[420px] rounded-2xl border border-[#E4E7EF] bg-white p-8 shadow-[0_8px_24px_rgba(20,40,30,0.06)]">
-          <h2 className="text-2xl font-semibold text-ink">{step === "code" ? "Check your email" : "Sign in"}</h2>
+          <h2 className="text-2xl font-semibold text-ink">Sign in</h2>
           <p className="mt-2 text-[13px] leading-5 text-ink-muted">
-            {step === "code"
-              ? `Enter the 6-digit code sent to ${email}. It expires in 10 minutes.`
-              : (note ?? "Only emails listed in BVNS_ADMIN_EMAILS can open this desk.")}
+            {note ?? "Only emails listed in BVNS_ADMIN_EMAILS can open this desk."}
           </p>
-          {step === "password" ? (
+          <label className="mt-5 block text-[13px] font-medium text-ink" htmlFor="admin-email">
+            Email
+          </label>
+          <input
+            id="admin-email"
+            type="email"
+            autoComplete="username"
+            required
+            disabled={disabled || busy || step === "code"}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest disabled:bg-[#F3F7F4]"
+          />
+          <label className="mt-4 block text-[13px] font-medium text-ink" htmlFor="admin-password">
+            Password
+          </label>
+          <input
+            id="admin-password"
+            type="password"
+            autoComplete="current-password"
+            required
+            disabled={disabled || busy || step === "code"}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest disabled:bg-[#F3F7F4]"
+          />
+          {step === "code" ? (
             <>
-              <label className="mt-5 block text-[13px] font-medium text-ink" htmlFor="admin-email">
-                Email
-              </label>
-              <input
-                id="admin-email"
-                type="email"
-                autoComplete="username"
-                required
-                disabled={disabled || busy}
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest"
-              />
-              <label className="mt-4 block text-[13px] font-medium text-ink" htmlFor="admin-password">
-                Password
-              </label>
-              <input
-                id="admin-password"
-                type="password"
-                autoComplete="current-password"
-                required
-                disabled={disabled || busy}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest"
-              />
-            </>
-          ) : (
-            <>
-              <label className="mt-5 block text-[13px] font-medium text-ink" htmlFor="admin-code">
-                Sign-in code
+              <label className="mt-4 block text-[13px] font-medium text-ink" htmlFor="admin-code">
+                Verification code
               </label>
               <input
                 id="admin-code"
@@ -369,15 +364,16 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
                 onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
                 className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm tracking-[0.3em] outline-none focus:border-forest"
               />
+              <p className="mt-2 text-[13px] leading-5 text-ink-muted">Sent to {email}. It expires in 10 minutes.</p>
             </>
-          )}
+          ) : null}
           {error ? <p className="mt-3 text-sm text-brand">{error}</p> : null}
           <button
             type="submit"
             disabled={disabled || busy || working}
             className="mt-5 w-full rounded-lg bg-forest px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
           >
-            {busy ? "Checking session…" : working ? (step === "code" ? "Checking…" : "Sending…") : step === "code" ? "Confirm code" : "Email me a code"}
+            {busy ? "Checking session…" : working ? (step === "code" ? "Checking…" : "Signing in…") : step === "code" ? "Confirm code" : "Sign in"}
           </button>
           {step === "code" ? (
             <button type="button" onClick={() => void resend()} disabled={working} className="mt-3 w-full text-sm font-medium text-forest disabled:opacity-60">

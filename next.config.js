@@ -38,6 +38,11 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
+  outputFileTracingIncludes: {
+    "/api/newsletter": ["./public/brand/bvns-logo.jpg"],
+    "/api/admin/sign-in": ["./public/brand/bvns-logo.jpg"],
+    "/api/admin/sign-in/resend": ["./public/brand/bvns-logo.jpg"],
+  },
   experimental: {
     optimizePackageImports: ["lucide-react", "framer-motion"],
   },

@@ -3,6 +3,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { Resend } from "resend";
+import { SITE_URL } from "@/lib/site";
 
 export const EMAIL_LOGO_CID = "bvns-logo";
 
@@ -23,7 +24,8 @@ export async function deliverEmail(input: {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) return { id: null, error: "Email is not configured." };
 
-  const logo = await readFile(logoPath);
+  const logo = await readLogo();
+  const html = logo ? input.html : input.html.replaceAll("cid:bvns-logo", `${SITE_URL}/brand/bvns-logo.jpg`);
   const resend = new Resend(apiKey);
   let waitMs = 400;
 
@@ -34,16 +36,18 @@ export async function deliverEmail(input: {
           from: resendFrom(),
           to: input.to,
           subject: input.subject,
-          html: input.html,
+          html,
           text: input.text,
-          attachments: [
-            {
-              filename: "bvns-logo.jpg",
-              content: logo,
-              contentType: "image/jpeg",
-              contentId: EMAIL_LOGO_CID,
-            },
-          ],
+          attachments: logo
+            ? [
+                {
+                  filename: "bvns-logo.jpg",
+                  content: logo,
+                  contentType: "image/jpeg",
+                  contentId: EMAIL_LOGO_CID,
+                },
+              ]
+            : undefined,
         },
         { idempotencyKey: input.idempotencyKey }
       );
@@ -54,11 +58,11 @@ export async function deliverEmail(input: {
       }
 
       const status = error.statusCode ?? 0;
-      console.error(input.logLabel, error.name, status);
-      if ((status !== 429 && status < 500) || attempt === 2) return { id: null, error: "The email could not be sent." };
+      console.error(input.logLabel, error.name, status, error.message);
+      if ((status !== 429 && status < 500) || attempt === 2) return { id: null, error: failureMessage(error.name, error.message) };
       await delay(retryAfterMs(headers) ?? waitMs);
     } catch (cause) {
-      console.error(input.logLabel, cause instanceof Error ? cause.name : "Error");
+      console.error(input.logLabel, cause instanceof Error ? cause.message : "Error");
       if (attempt === 2) return { id: null, error: "The email could not be sent." };
       await delay(waitMs);
     }
@@ -66,6 +70,26 @@ export async function deliverEmail(input: {
   }
 
   return { id: null, error: "The email could not be sent." };
+}
+
+async function readLogo(): Promise<Buffer | null> {
+  try {
+    return await readFile(logoPath);
+  } catch (cause) {
+    console.error("Email logo", cause instanceof Error ? cause.message : "missing");
+    return null;
+  }
+}
+
+function failureMessage(name: string, message: string): string {
+  const detail = message.replace(/\s+/g, " ").trim();
+  if (name === "invalid_from_address" || /domain|verif/i.test(detail)) {
+    return `Resend rejected the sender ${resendFrom()}. Set RESEND_FROM in Vercel to an address on a domain you have verified in Resend.`;
+  }
+  if (name === "invalid_api_key" || name === "restricted_api_key" || name === "missing_api_key") {
+    return "Resend rejected the API key. Check RESEND_API_KEY in Vercel.";
+  }
+  return detail.slice(0, 220) || "The email could not be sent.";
 }
 
 function retryAfterMs(headers: Record<string, string> | null): number | null {
