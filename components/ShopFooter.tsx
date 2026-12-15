@@ -47,11 +47,31 @@ function Column({ heading, links }: { heading: string; links: { href: string; la
 export default function ShopFooter() {
   const [email, setEmail] = useState("");
   const [done, setDone] = useState(false);
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const onSubscribe = (event: FormEvent) => {
+  const onSubscribe = async (event: FormEvent) => {
     event.preventDefault();
-    if (!email.trim()) return;
-    setDone(true);
+    if (!email.trim() || working) return;
+    setWorking(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/newsletter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setError(json.error ?? "The email could not be sent.");
+        return;
+      }
+      setDone(true);
+    } catch {
+      setError("The email could not be sent.");
+    } finally {
+      setWorking(false);
+    }
   };
 
   return (
@@ -63,7 +83,7 @@ export default function ShopFooter() {
             <p className="mt-1.5 text-[13px] text-ink-muted">New Kenya drops, priced in KSh.</p>
           </div>
           {done ? (
-            <p className="text-sm font-medium text-forest">Thanks - we will send new drops to that inbox.</p>
+            <p className="text-sm font-medium text-forest">Check that inbox. We sent a confirmation.</p>
           ) : (
             <form onSubmit={onSubscribe} className="flex w-full max-w-md items-center gap-2">
               <label className="sr-only" htmlFor="newsletter-email">
@@ -78,11 +98,12 @@ export default function ShopFooter() {
                 placeholder="Enter your email"
                 className="min-h-11 min-w-0 flex-1 rounded-full border border-green-200 bg-transparent px-4 text-base text-ink outline-none md:text-sm focus:ring-2 focus:ring-forest/30 "
               />
-              <button type="submit" className="min-h-11 rounded-full bg-forest px-4 py-2 text-[13px] font-medium text-white hover:bg-forest-dark">
-                Subscribe
+              <button type="submit" disabled={working} className="min-h-11 rounded-full bg-forest px-4 py-2 text-[13px] font-medium text-white hover:bg-forest-dark disabled:opacity-60">
+                {working ? "Sending…" : "Subscribe"}
               </button>
             </form>
           )}
+          {error ? <p className="text-sm text-brand">{error}</p> : null}
         </div>
 
         <div className="order-1 grid w-full grid-cols-2 gap-6 md:gap-4 lg:gap-8 md:grid-cols-[1fr_1fr_1.5fr_1fr_1fr]">

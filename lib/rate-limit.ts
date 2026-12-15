@@ -48,6 +48,21 @@ export function checkCheckoutRateLimit(ip: string): Limit {
   return checkWindowedLimit(ip, "checkout", 10, 10 * 60 * 1000);
 }
 
+/** Newsletter sign-ups. */
+export function checkNewsletterRateLimit(ip: string): Limit {
+  return checkWindowedLimit(ip, "newsletter", 5, 10 * 60 * 1000);
+}
+
+/** Admin password checks that email a sign-in code. */
+export function checkAdminSignInRateLimit(ip: string): Limit {
+  return checkWindowedLimit(ip, "admin-sign-in", 8, 10 * 60 * 1000);
+}
+
+/** Admin code checks and code resends. */
+export function checkAdminCodeRateLimit(ip: string): Limit {
+  return checkWindowedLimit(ip, "admin-code", 12, 10 * 60 * 1000);
+}
+
 /** Order status polling from the cart page after Paystack redirects back. */
 export function checkOrderStatusRateLimit(ip: string): Limit {
   return checkWindowedLimit(ip, "order-status", 120, 10 * 60 * 1000);

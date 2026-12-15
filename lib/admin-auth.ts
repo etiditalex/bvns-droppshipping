@@ -12,6 +12,10 @@ function allowedAdminEmails(): string[] {
     .filter(Boolean);
 }
 
+export function isAllowedAdminEmail(email: string): boolean {
+  return allowedAdminEmails().includes(email.trim().toLowerCase());
+}
+
 /**
  * Admin API guard: a valid Supabase session token whose email is listed in BVNS_ADMIN_EMAILS.
  * An empty allowlist denies everyone.

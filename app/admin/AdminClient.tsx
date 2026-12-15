@@ -228,24 +228,72 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
   const supabase = browserClient();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [step, setStep] = useState<"password" | "code">("password");
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!supabase || disabled) return;
+    if (!supabase || disabled || working) return;
     setWorking(true);
     setError(null);
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    if (signInError) {
-      const message = signInError.message.toLowerCase();
-      setError(
-        message.includes("not confirmed")
-          ? "Confirm this user in Supabase Authentication, then sign in again."
-          : "Email or password is incorrect."
-      );
+    try {
+      if (step === "password") {
+        const res = await fetch("/api/admin/sign-in", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email.trim(), password }),
+        });
+        const json = (await res.json().catch(() => ({}))) as { error?: string };
+        if (!res.ok) {
+          setError(json.error ?? "Email or password is incorrect.");
+          return;
+        }
+        setPassword("");
+        setStep("code");
+        return;
+      }
+
+      const res = await fetch("/api/admin/sign-in/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: code.trim() }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string; access_token?: string; refresh_token?: string };
+      if (!res.ok || !json.access_token || !json.refresh_token) {
+        setError(json.error ?? "That code is incorrect.");
+        if (res.status === 401 && (json.error ?? "").toLowerCase().includes("sign in again")) setStep("password");
+        return;
+      }
+      const { error: sessionError } = await supabase.auth.setSession({
+        access_token: json.access_token,
+        refresh_token: json.refresh_token,
+      });
+      if (sessionError) setError("Session expired. Sign in again.");
+    } catch {
+      setError(step === "password" ? "Email or password is incorrect." : "That code is incorrect.");
+    } finally {
+      setWorking(false);
     }
-    setWorking(false);
+  };
+
+  const resend = async () => {
+    if (working) return;
+    setWorking(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/sign-in/resend", { method: "POST" });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setError(json.error ?? "The sign-in email could not be sent.");
+        if (res.status === 401) setStep("password");
+      }
+    } catch {
+      setError("The sign-in email could not be sent.");
+    } finally {
+      setWorking(false);
+    }
   };
 
   return (
@@ -269,44 +317,73 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
       </section>
       <section className="flex items-center justify-center bg-[#F3F7F4] px-6 py-12">
         <form onSubmit={submit} className="w-full max-w-[420px] rounded-2xl border border-[#E4E7EF] bg-white p-8 shadow-[0_8px_24px_rgba(20,40,30,0.06)]">
-          <h2 className="text-2xl font-semibold text-ink">Sign in</h2>
+          <h2 className="text-2xl font-semibold text-ink">{step === "code" ? "Check your email" : "Sign in"}</h2>
           <p className="mt-2 text-[13px] leading-5 text-ink-muted">
-            {note ?? "Only emails listed in BVNS_ADMIN_EMAILS can open this desk."}
+            {step === "code"
+              ? `Enter the 6-digit code sent to ${email}. It expires in 10 minutes.`
+              : (note ?? "Only emails listed in BVNS_ADMIN_EMAILS can open this desk.")}
           </p>
-          <label className="mt-5 block text-[13px] font-medium text-ink" htmlFor="admin-email">
-            Email
-          </label>
-          <input
-            id="admin-email"
-            type="email"
-            autoComplete="username"
-            required
-            disabled={disabled || busy}
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest"
-          />
-          <label className="mt-4 block text-[13px] font-medium text-ink" htmlFor="admin-password">
-            Password
-          </label>
-          <input
-            id="admin-password"
-            type="password"
-            autoComplete="current-password"
-            required
-            disabled={disabled || busy}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest"
-          />
+          {step === "password" ? (
+            <>
+              <label className="mt-5 block text-[13px] font-medium text-ink" htmlFor="admin-email">
+                Email
+              </label>
+              <input
+                id="admin-email"
+                type="email"
+                autoComplete="username"
+                required
+                disabled={disabled || busy}
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest"
+              />
+              <label className="mt-4 block text-[13px] font-medium text-ink" htmlFor="admin-password">
+                Password
+              </label>
+              <input
+                id="admin-password"
+                type="password"
+                autoComplete="current-password"
+                required
+                disabled={disabled || busy}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest"
+              />
+            </>
+          ) : (
+            <>
+              <label className="mt-5 block text-[13px] font-medium text-ink" htmlFor="admin-code">
+                Sign-in code
+              </label>
+              <input
+                id="admin-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                required
+                disabled={disabled || busy}
+                value={code}
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm tracking-[0.3em] outline-none focus:border-forest"
+              />
+            </>
+          )}
           {error ? <p className="mt-3 text-sm text-brand">{error}</p> : null}
           <button
             type="submit"
             disabled={disabled || busy || working}
             className="mt-5 w-full rounded-lg bg-forest px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
           >
-            {busy ? "Checking session…" : working ? "Signing in…" : "Sign in"}
+            {busy ? "Checking session…" : working ? (step === "code" ? "Checking…" : "Sending…") : step === "code" ? "Confirm code" : "Email me a code"}
           </button>
+          {step === "code" ? (
+            <button type="button" onClick={() => void resend()} disabled={working} className="mt-3 w-full text-sm font-medium text-forest disabled:opacity-60">
+              Send a new code
+            </button>
+          ) : null}
         </form>
       </section>
     </div>

@@ -114,3 +114,14 @@ create policy "Active products are public" on public.products
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('product-images', 'product-images', true, 5242880, array['image/jpeg', 'image/png', 'image/gif', 'image/webp'])
 on conflict (id) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- Newsletter addresses. Only the server can read or write them.
+-- ---------------------------------------------------------------------------
+create table if not exists public.newsletter_subscribers (
+  email text primary key,
+  created_at timestamptz not null default now()
+);
+
+alter table public.newsletter_subscribers enable row level security;
+revoke all on public.newsletter_subscribers from anon, authenticated;
