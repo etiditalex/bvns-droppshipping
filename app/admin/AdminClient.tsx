@@ -1331,7 +1331,7 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
     <div>
       <PageTitle
         title="Import from AliExpress"
-        lede="Type what you want, then pick the department. Phone and Computers keep real handsets, laptops, and PCs — cases, chargers, and headphones are dropped."
+        lede="Type what you want, then pick the department. Phones, computers, and furniture keep the real item — cases, chargers, covers, cushions, and chair socks are dropped."
       />
       <form onSubmit={pull} className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end">
         <label className="block min-w-0 flex-1 text-[13px] font-medium">

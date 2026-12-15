@@ -135,7 +135,7 @@ export function mapSupplierCategory(raw: string): string | null {
   if (/\bcomputer|laptop|\boffice\b/.test(n)) return "Computers";
   if (/\belectronic/.test(n)) return "Electronics";
   if (/\bbeauty|health|skincare|\bhair\b/.test(n)) return "Beauty";
-  if (/\bhome\b|garden|kitchen|household/.test(n)) return "Home";
+  if (/\bhome\b|garden|kitchen|household|furniture/.test(n)) return "Home";
   if (/\bsport|fitness/.test(n)) return "Sports";
   if (/\bjewel/.test(n)) return "Jewelry";
   if (/\bshoe|sneaker|\bboot/.test(n)) return "Shoes";

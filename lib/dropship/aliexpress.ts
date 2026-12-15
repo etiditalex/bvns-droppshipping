@@ -5,6 +5,7 @@ import { PUBLIC_COLUMNS, mapProductRow, type Product } from "@/lib/dropship/cata
 import {
   affiliateSearchExtras,
   departmentFromIntent,
+  isFurnitureAddonListing,
   matchesDevice,
   searchIntent,
   searchKeywords,
@@ -555,13 +556,24 @@ export async function pullAliExpressIntoCatalog(
   }
 
   const drafts = toDrafts(fetched.products, category, intent).slice(0, pageSize);
+  if (intent === "furniture") {
+    const addonRows = await admin.from("products").select("id,name").eq("source", "aliexpress").limit(1000);
+    const staleAddons = ((addonRows.data ?? []) as { id: number; name?: string }[])
+      .filter((row) => isFurnitureAddonListing(String(row.name ?? "")))
+      .map((row) => row.id);
+    if (staleAddons.length > 0) {
+      await admin.from("products").delete().in("id", staleAddons);
+    }
+  }
   if (drafts.length === 0) {
     const hint =
       intent === "phone"
         ? "No real phones matched. Cases, chargers, and headphones are skipped — try “android smartphone 128GB” or a brand like Infinix."
         : intent === "computer"
           ? "No real laptops or computers matched. Bags, stands, and mice are skipped — try “15.6 inch laptop 8GB”."
-          : "No products matched that search.";
+          : intent === "furniture"
+            ? "No desks, chairs, or cabinets matched. Covers, cushions, and chair socks are skipped — try “office desk” or “office chair”."
+            : "No products matched that search.";
     return { configured: true, products: [], status: "empty", warning: hint };
   }
 
