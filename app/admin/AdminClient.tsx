@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import type { Session } from "@supabase/supabase-js";
 import { Download, ExternalLink, LayoutGrid, Package, Pencil, Plus, RefreshCw, Search, ShoppingBag, Trash2, Upload, X } from "lucide-react";
 import { browserClient } from "@/lib/supabase/browser";
 import { FULFILMENT_STATUSES } from "@/lib/fulfilment";
 import { dropshipDepartmentMarkup, shopSellingPrice } from "@/lib/dropship/catalog";
 import { SHOP_DEPARTMENTS } from "@/lib/dropship/shop-search";
-import { SITE_NAME } from "@/lib/site";
 
 type ProductRow = {
   id: number;
@@ -153,13 +153,19 @@ function Pill({ tone, children }: { tone: string; children: React.ReactNode }) {
   return <span className={`inline-flex rounded-lg px-2 py-0.5 text-xs font-semibold ${pillClass(tone)}`}>{children}</span>;
 }
 
-function Mark({ light = false }: { light?: boolean }) {
-  return (
-    <span className={`relative grid h-9 w-9 shrink-0 place-items-center rounded-lg text-base font-bold ${light ? "bg-white text-[#083D22]" : "bg-forest text-white"}`}>
-      B
-      {light ? null : <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-brand ring-2 ring-white" />}
-    </span>
+function Logo({ onDark = false, compact = false }: { onDark?: boolean; compact?: boolean }) {
+  const image = (
+    <Image
+      src="/brand/bvns-logo.jpg"
+      alt="BVNS Shop Without Borders"
+      width={compact ? 128 : 176}
+      height={compact ? 45 : 62}
+      className={`${compact ? "h-8" : "h-12"} w-auto mix-blend-multiply`}
+      priority
+    />
   );
+  if (!onDark) return image;
+  return <span className="inline-flex rounded-xl bg-white px-3 py-2">{image}</span>;
 }
 
 export default function AdminClient() {
@@ -297,29 +303,15 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
   };
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[minmax(0,620px)_1fr]">
-      <section className="flex flex-col justify-between bg-[#083D22] px-8 py-10 text-white sm:px-12 sm:py-14">
-        <div className="max-w-xl">
-          <div className="flex items-center gap-3">
-            <Mark light />
-            <p className="text-base font-semibold">{SITE_NAME}</p>
-          </div>
-          <h1 className="mt-10 text-4xl font-bold leading-tight sm:text-[40px]">Run the shop from one desk.</h1>
-          <p className="mt-4 max-w-md text-base leading-6 text-[#E7F6EE]">
-            Customers pay through Paystack. The catalog is pulled from AliExpress. You fulfil what is already paid.
-          </p>
-        </div>
-        <ul className="mt-10 space-y-2 text-sm font-medium">
-          <li>Paystack payments in KSh</li>
-          <li>AliExpress listings, not a local warehouse</li>
-          <li>Fulfilment moves from new to delivered</li>
-        </ul>
-      </section>
-      <section className="flex items-center justify-center bg-[#F3F7F4] px-6 py-12">
-        <form onSubmit={submit} className="w-full max-w-[420px] rounded-2xl border border-[#E4E7EF] bg-white p-8 shadow-[0_8px_24px_rgba(20,40,30,0.06)]">
-          <h2 className="text-2xl font-semibold text-ink">Sign in</h2>
-          <p className="mt-2 text-[13px] leading-5 text-ink-muted">
-            {note ?? "Only emails listed in BVNS_ADMIN_EMAILS can open this desk."}
+    <main className="grid min-h-dvh place-items-center bg-white px-6 py-10 text-[#202826] sm:px-10">
+      <div className="grid w-full max-w-[1180px] items-center gap-10 md:grid-cols-[1.35fr_1fr] lg:gap-24">
+        <Image src="/brand/admin-login.svg" unoptimized width={640} height={600} priority alt="" className="hidden w-full md:block" />
+        <section className="mx-auto w-full max-w-[360px] md:mx-0">
+        <form onSubmit={submit} className="w-full">
+          <Image src="/brand/bvns-logo.jpg" alt="BVNS Shop Without Borders" width={190} height={67} priority className="mb-8 h-auto w-44" />
+          <h1 className="text-[38px] font-semibold leading-tight tracking-tight">{step === "code" ? "Verify your email" : "Login"}</h1>
+          <p role="status" className="mt-3 text-[15px] leading-6 text-[#56635e]">
+            {disabled ? "Admin sign-in is unavailable. Please contact your administrator." : note ?? (step === "code" ? "Enter your six-digit verification code." : "Welcome back! Sign in to your BVNS admin account.")}
           </p>
           <label className="mt-5 block text-[13px] font-medium text-ink" htmlFor="admin-email">
             Email
@@ -332,7 +324,7 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
             disabled={disabled || busy || step === "code"}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest disabled:bg-[#F3F7F4]"
+            className="mt-1.5 w-full rounded-md border border-[#cdd6d2] px-3 py-3 text-base outline-none focus:border-[#087549] focus:ring-2 focus:ring-green-100 disabled:bg-[#F3F7F4]"
           />
           <label className="mt-4 block text-[13px] font-medium text-ink" htmlFor="admin-password">
             Password
@@ -345,7 +337,7 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
             disabled={disabled || busy || step === "code"}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest disabled:bg-[#F3F7F4]"
+            className="mt-1.5 w-full rounded-md border border-[#cdd6d2] px-3 py-3 text-base outline-none focus:border-[#087549] focus:ring-2 focus:ring-green-100 disabled:bg-[#F3F7F4]"
           />
           {step === "code" ? (
             <>
@@ -367,11 +359,11 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
               <p className="mt-2 text-[13px] leading-5 text-ink-muted">Sent to {email}. It expires in 10 minutes.</p>
             </>
           ) : null}
-          {error ? <p className="mt-3 text-sm text-brand">{error}</p> : null}
+          {error ? <p role="alert" className="mt-3 text-sm text-brand">{error}</p> : null}
           <button
             type="submit"
             disabled={disabled || busy || working}
-            className="mt-5 w-full rounded-lg bg-forest px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
+            className="mt-7 min-h-12 w-full rounded-md bg-[#087549] px-4 py-3 font-semibold text-white hover:bg-[#065f3b] disabled:opacity-60"
           >
             {busy ? "Checking session…" : working ? (step === "code" ? "Checking…" : "Signing in…") : step === "code" ? "Confirm code" : "Sign in"}
           </button>
@@ -381,8 +373,10 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
             </button>
           ) : null}
         </form>
-      </section>
-    </div>
+        <a href="/" className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-[#087549] hover:underline">Back to store</a>
+        </section>
+      </div>
+    </main>
   );
 }
 
@@ -457,12 +451,9 @@ function Desk({
   return (
     <div className="flex min-h-screen bg-[#F3F7F4] text-ink">
       <aside className="hidden w-[248px] shrink-0 flex-col border-r border-[#E4E7EF] bg-white px-4 py-6 md:flex">
-        <div className="flex items-center gap-3 px-2">
-          <Mark />
-          <div>
-            <p className="text-base font-bold leading-5">BVNS</p>
-            <p className="text-xs text-ink-muted">Admin</p>
-          </div>
+        <div className="px-2">
+          <Logo />
+          <p className="mt-1 text-xs font-medium text-ink-muted">Admin</p>
         </div>
         <nav className="mt-6 space-y-1">
           {NAV.map((item) => {
@@ -498,6 +489,9 @@ function Desk({
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-4 border-b border-[#E4E7EF] bg-white px-4 py-3.5 md:px-6">
+          <span className="md:hidden">
+            <Logo compact />
+          </span>
           <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg bg-[#F3F7F4] px-3 py-2 text-ink-muted">
             <Search className="h-4 w-4 shrink-0" />
             <input
