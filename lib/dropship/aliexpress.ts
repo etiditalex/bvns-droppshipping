@@ -367,12 +367,20 @@ function productTitle(product: RawProduct): string {
   return String(productField(product, ["product_title", "productTitle", "title", "product_name"]) ?? "");
 }
 
+function isShopDepartment(category: string): boolean {
+  const key = category.trim().toLowerCase();
+  return SHOP_DEPARTMENTS.some((department) => department.id.toLowerCase() === key || department.slug === key);
+}
+
 function productQualifies(product: RawProduct, category: string, tokens: string[], intent: DeviceIntent): boolean {
   const title = productTitle(product);
   const sale = firstMoney(product, SALE_PRICE_FIELDS);
   if (!title || sale == null) return false;
   if (intent) return matchesDevice(title, intent, sale);
   if (!matchesDepartment(title, category, sale)) return false;
+  // A department pull already asked AliExpress for that group. Keep those results,
+  // the same way the CMF shop did. Free-text search still has to match the words.
+  if (isShopDepartment(category)) return true;
   if (!titleMatchesQuery(title, tokens)) return false;
   return !rejectedAccessory(title, tokens);
 }

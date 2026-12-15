@@ -3,24 +3,41 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import JsonLd from "@/components/JsonLd";
 import ProductCard from "@/components/shop/ProductCard";
-import { loadActiveProducts, type Product } from "@/lib/dropship/catalog";
+import { aliexpressConfigured, pullAliExpressIntoCatalog } from "@/lib/dropship/aliexpress";
+import { loadActiveProducts, supplierSearchForDepartment, type Product } from "@/lib/dropship/catalog";
 import { getShopDepartments } from "@/lib/dropship/departments-server";
 import { productPath, shopDepartmentByCategory, shopDepartmentPath, shopDepartmentUrl, type ShopDepartment } from "@/lib/dropship/shop-search";
+import { adminClient } from "@/lib/supabase/admin";
 import { publicClient } from "@/lib/supabase/public";
 import { pageMetadata } from "@/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const revalidate = 300;
 
-async function loadDepartmentProducts(department: ShopDepartment): Promise<Product[]> {
+async function readDepartmentProducts(department: ShopDepartment): Promise<Product[]> {
   const supabase = publicClient();
   if (!supabase) return [];
   try {
-    const items = await loadActiveProducts(supabase, 1000);
+    const items = await loadActiveProducts(supabase, 48, department.id);
     return items.filter((item) => shopDepartmentByCategory(item.category)?.slug === department.slug && item.inStock);
   } catch {
     return [];
   }
+}
+
+async function loadDepartmentProducts(department: ShopDepartment): Promise<Product[]> {
+  const saved = await readDepartmentProducts(department);
+  if (saved.length >= 4) return saved;
+  const supplier = supplierSearchForDepartment(department.id);
+  const admin = adminClient();
+  if (!supplier || !admin || !aliexpressConfigured()) return saved;
+  try {
+    await pullAliExpressIntoCatalog(admin, { query: supplier.query, category: supplier.id, pageSize: 20 });
+  } catch {
+    return saved;
+  }
+  const refreshed = await readDepartmentProducts(department);
+  return refreshed.length > 0 ? refreshed : saved;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {

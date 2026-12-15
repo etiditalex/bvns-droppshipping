@@ -36,6 +36,13 @@ export const SUPPLIER_DEPARTMENTS = [
   { id: "Watches", query: "wrist watch" },
 ] as const;
 
+/** AliExpress search phrase for a shop department. These are the queries the CMF shop used. */
+export function supplierSearchForDepartment(id: string): { id: string; query: string } | null {
+  const key = id.trim().toLowerCase();
+  const match = SUPPLIER_DEPARTMENTS.find((item) => item.id.toLowerCase() === key);
+  return match ? { id: match.id, query: match.query } : null;
+}
+
 /** Extra shillings added to dropshipping prices, on top of the supplier conversion. */
 export const DROPSHIP_DEPARTMENT_MARKUP_KES: Record<string, number> = {
   fashion: 300,
