@@ -10,7 +10,7 @@ export const EMAIL_LOGO_CID = "bvns-logo";
 const logoPath = path.join(process.cwd(), "public", "brand", "bvns-logo.jpg");
 
 export function resendFrom(): string {
-  return process.env.RESEND_FROM?.trim() || "BVNS <security@mail.bvns.co.ke>";
+  return process.env.RESEND_FROM?.trim() || "BVNS <noreply@bvns.co.ke>";
 }
 
 export async function deliverEmail(input: {
