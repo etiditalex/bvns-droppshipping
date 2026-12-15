@@ -1315,6 +1315,8 @@ function Catalog({
   );
 }
 
+const IMPORT_PAGE_SIZE = 20;
+
 function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported: () => void; onOpenCatalog: () => void }) {
   const [supplierQuery, setSupplierQuery] = useState("");
   const [department, setDepartment] = useState("");
@@ -1322,6 +1324,17 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
   const [note, setNote] = useState<string | null>(null);
   const [noteTone, setNoteTone] = useState<"ok" | "bad">("ok");
   const [results, setResults] = useState<PulledProduct[]>([]);
+  const [page, setPage] = useState(1);
+  const pages = Math.ceil(results.length / IMPORT_PAGE_SIZE);
+  const offset = (page - 1) * IMPORT_PAGE_SIZE;
+  const visible = results.slice(offset, offset + IMPORT_PAGE_SIZE);
+
+  function goToPage(next: number) {
+    setPage(next);
+    const heading = document.getElementById("import-results");
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: "start" });
+  }
 
   const pull = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -1331,6 +1344,7 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
       setNote("Enter a keyword or an AliExpress product link.");
       return;
     }
+    setPage(1);
     setResults([]);
     setImporting(true);
     setNote(null);
@@ -1404,30 +1418,50 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
         </p>
       ) : null}
       {results.length > 0 ? (
-        <div className="mt-4 grid gap-4 md:grid-cols-3">
-          {results.map((product) => (
-            <article key={product.id} className="rounded-2xl border border-[#E4E7EF] bg-white p-4 shadow-[0_8px_24px_rgba(20,40,30,0.06)]">
-              {product.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={product.image} alt="" className="h-[72px] w-[72px] rounded-lg bg-[#E7F6EE] object-cover" referrerPolicy="no-referrer" />
-              ) : (
-                <span className="grid h-[72px] w-[72px] place-items-center rounded-lg bg-[#E7F6EE] text-sm font-bold text-forest">AE</span>
-              )}
-              <h2 className="mt-3 text-base font-semibold">{product.name}</h2>
-              <p className="mt-1 text-xs text-ink-muted">{product.category}</p>
-              <p className="mt-2 text-lg font-bold">{kes(product.price)}</p>
-              {product.originalPrice != null && product.originalPrice > product.price ? (
-                <p className="text-xs text-ink-muted line-through">{kes(product.originalPrice)}</p>
-              ) : null}
-              <div className="mt-3">
-                <Pill tone="live">In catalog</Pill>
-              </div>
-              <button type="button" onClick={onOpenCatalog} className="mt-3 rounded-lg border border-[#E4E7EF] px-4 py-2.5 text-sm font-semibold">
-                In catalog
-              </button>
-            </article>
-          ))}
-        </div>
+        <section aria-label="Imported products" className="mt-5 overflow-hidden rounded-xl border border-[#E4E7EF] bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+            <h2 id="import-results" tabIndex={-1} className="scroll-mt-24 text-base font-semibold">Imported products</h2>
+            <span aria-live="polite" className="text-sm text-ink-muted">
+              Showing {offset + 1}–{offset + visible.length} of {results.length}
+            </span>
+          </div>
+          <ol start={offset + 1} className="divide-y divide-[#E4E7EF]">
+            {visible.map((product, index) => (
+              <li key={product.id} className="flex items-start gap-3 px-3 py-4 hover:bg-[#F8FBF9] sm:items-center sm:px-4">
+                <span className="hidden w-7 shrink-0 text-sm tabular-nums text-ink-muted sm:block">{offset + index + 1}</span>
+                {product.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={product.image} alt="" loading="lazy" className="size-14 shrink-0 rounded-lg border object-contain" referrerPolicy="no-referrer" />
+                ) : (
+                  <span className="grid size-14 shrink-0 place-items-center rounded-lg bg-[#E7F6EE] text-sm font-bold text-forest">AE</span>
+                )}
+                <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">
+                  <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    <h3 className="text-sm font-semibold leading-5">{product.name}</h3>
+                    <p className="mt-1 text-xs text-ink-muted">{product.category}</p>
+                  </div>
+                  <div className="flex flex-wrap items-baseline gap-2 sm:block sm:text-right">
+                    <p className="text-sm font-bold tabular-nums">{kes(product.price)}</p>
+                    {product.originalPrice != null && product.originalPrice > product.price && (
+                      <del className="text-xs text-ink-muted">{kes(product.originalPrice)}</del>
+                    )}
+                  </div>
+                  <div className="self-start sm:self-center"><Pill tone="live">In catalog</Pill></div>
+                </div>
+              </li>
+            ))}
+          </ol>
+          {pages > 1 && (
+            <nav aria-label="Import results pages" className="flex flex-wrap items-center justify-center gap-2 border-t p-3 text-sm sm:justify-end">
+              <button type="button" disabled={page === 1} onClick={() => goToPage(page - 1)} className="min-h-11 rounded-lg border px-3 font-semibold disabled:opacity-40">Previous</button>
+              <span className="tabular-nums" aria-live="polite">Page {page} of {pages}</span>
+              <button type="button" disabled={page === pages} onClick={() => goToPage(page + 1)} className="min-h-11 rounded-lg bg-forest px-4 font-semibold text-white disabled:opacity-40">Next</button>
+            </nav>
+          )}
+          <button type="button" onClick={onOpenCatalog} className="min-h-11 w-full border-t text-sm font-semibold text-forest hover:bg-mint">
+            Open catalog
+          </button>
+        </section>
       ) : null}
     </div>
   );
