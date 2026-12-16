@@ -5,11 +5,11 @@ import { canOptimizeRemoteImage } from "@/lib/image-hosts";
 import { discountPercent, formatKes, type Product } from "@/lib/dropship/catalog";
 import { productPath } from "@/lib/dropship/shop-search";
 
-export default function ProductCard({ product }: { product: Product }) {
+export default function ProductCard({ product, action }: { product: Product; action?: React.ReactNode }) {
   const discount = discountPercent(product.price, product.originalPrice);
 
   return (
-    <article className="h-full min-w-0">
+    <article className="relative h-full min-w-0">
       <Link
         href={productPath(product.id)}
         className="group flex h-full min-w-0 flex-col rounded-lg bg-white font-normal text-ink outline-offset-[-2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
@@ -38,7 +38,7 @@ export default function ProductCard({ product }: { product: Product }) {
           <h3 className="line-clamp-2 text-[13px] font-normal leading-5 text-[#303632] group-hover:text-forest sm:text-sm">
             {product.name}
           </h3>
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <div className={`flex flex-wrap items-baseline gap-x-2 gap-y-0.5 ${action ? "pr-11 min-h-8" : ""}`}>
             <span className="text-[15px] font-medium text-forest sm:text-base">{formatKes(product.price)}</span>
             {discount && product.originalPrice != null && (
               <del className="text-xs text-gray-500">{formatKes(product.originalPrice)}</del>
@@ -58,6 +58,7 @@ export default function ProductCard({ product }: { product: Product }) {
           )}
         </div>
       </Link>
+      {action}
     </article>
   );
 }

@@ -2,20 +2,22 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ShoppingBag,
-  Zap,
+  ShieldCheck,
+  ShoppingCart,
+  Check,
+  CreditCard,
+  Truck,
   ChevronRight,
-  MapPin,
+  LockKeyhole,
   SlidersHorizontal,
 } from "lucide-react";
 import Link from "next/link";
-import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { catalogMatcher } from "@/lib/dropship/search-match";
+import { useCart } from "@/contexts/CartContext";
+import { productPath } from "@/lib/dropship/shop-search";
 import ProductCard from "@/components/shop/ProductCard";
-import { canOptimizeRemoteImage } from "@/lib/image-hosts";
 import { discountPercent, type Product } from "@/lib/dropship/catalog";
-import { pickCategoryCover } from "@/lib/dropship/home-visual";
 import {
   departmentForProduct,
   shopDepartmentPath,
@@ -25,18 +27,50 @@ import {
 type SortKey = "featured" | "price-asc" | "price-desc" | "rating" | "discount";
 type PriceBand = "all" | "under" | "mid" | "over";
 
-function Photo({ item }: { item?: Product }) {
-  return item?.image ? (
-    <Image
-      src={item.image}
-      fill
-      alt={item.name}
-      sizes="(max-width:768px) 45vw, 23vw"
-      unoptimized={!canOptimizeRemoteImage(item.image)}
-      referrerPolicy="no-referrer"
-      className="object-contain object-center p-2 transition-transform duration-300 group-hover:scale-105"
-    />
-  ) : null;
+function CartAction({ item }: { item: Product }) {
+  const { cart, addToCart } = useCart();
+  const { id, name, price, image, category } = item;
+  const key = id + "::::";
+  if (item.colors?.length || item.sizes?.length)
+    return (
+      <Link
+        className="quick-cart"
+        href={productPath(id)}
+        aria-label={"Choose options for " + name}
+      >
+        <ShoppingCart size={17} />
+      </Link>
+    );
+  if (cart.some((line) => line.key === key))
+    return (
+      <Link
+        className="quick-cart"
+        href="/cart"
+        aria-label={"View " + name + " in cart"}
+      >
+        <Check size={17} />
+      </Link>
+    );
+  return (
+    <button
+      className="quick-cart"
+      aria-label={"Add " + name + " to cart"}
+      onClick={() =>
+        addToCart({
+          id,
+          key,
+          name,
+          price,
+          image,
+          category,
+          size: null,
+          color: null,
+        })
+      }
+    >
+      <ShoppingCart size={17} />
+    </button>
+  );
 }
 
 export default function ShopClient({
@@ -52,7 +86,16 @@ export default function ShopClient({
   const [priceBand, setPriceBand] = useState<PriceBand>("all");
   const [inStockOnly, setInStockOnly] = useState(false);
   const [saleOnly, setSaleOnly] = useState(false);
-  const [collection, choose] = useState("All items");
+  const view = useSearchParams().get("view") ?? "";
+  const collection =
+    (
+      {
+        best: "Best sellers",
+        rated: "Top rated",
+        deals: "Top deals",
+        budget: "Under KSh 1,000",
+      } as Record<string, string>
+    )[view] || "All items";
   const [limit, expand] = useState(24);
   const [pulling, setPulling] = useState(false);
   const [supplierNote, setSupplierNote] = useState<string | null>(null);
@@ -223,7 +266,7 @@ export default function ShopClient({
         (discountPercent(b.price, b.originalPrice) ?? 0) -
         (discountPercent(a.price, a.originalPrice) ?? 0),
     );
-  const offers = deals.length ? deals : stocked;
+
   const best = stocked
     .filter((p) => p.orders > 0)
     .sort((a, b) => b.orders - a.orders);
@@ -236,7 +279,9 @@ export default function ShopClient({
       .filter((p) => p.rating > 0)
       .sort((a, b) => b.rating - a.rating),
   };
-  const current = collections[collection]?.length ? collection : "All items";
+  const current = Object.hasOwn(collections, collection)
+    ? collection
+    : "All items";
   const feed = collections[current];
   const maxOff = deals.length
     ? discountPercent(deals[0].price, deals[0].originalPrice)
@@ -259,114 +304,124 @@ export default function ShopClient({
 
       {browsing ? (
         <div className="market-home">
-          {offers.length > 0 && (
-            <div className="promo">
-              <div className="market-wrap">
-                <div>
-                  <strong>
-                    BVNS &nbsp; / &nbsp; {maxOff ? "TOP DEALS" : "NEW FINDS"}
-                  </strong>
-                  <h1>
-                    {maxOff ? "Up to " + maxOff + "% off" : "Shop the edit"}
-                  </h1>
-                  <a href="#trending">
-                    {maxOff ? "Shop deals" : "Shop now"}{" "}
-                    <ChevronRight size={17} />
-                  </a>
-                </div>
-                <div className="promo-art" aria-hidden="true">
-                  {offers.slice(0, 2).map((item) => (
-                    <span key={item.id}>
-                      <Photo item={item} />
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
           <div className="market-wrap">
-            <a className="guide-bar" href="#faq">
-              <MapPin size={16} /> Kenya &nbsp; • &nbsp; Prices in KSh &nbsp; •
-              &nbsp; Shopping guide <ChevronRight size={15} />
-            </a>
-            <nav
-              id="categories"
-              aria-label="Shop by category"
-              className="market-cats"
-            >
-              {departments.map((d) => {
-                const item = pickCategoryCover(stocked, d.slug);
-                return (
-                  <Link key={d.slug} href={shopDepartmentPath(d)}>
-                    <span>
-                      {item ? <Photo item={item} /> : <ShoppingBag size={26} />}
-                    </span>
-                    {d.title.replace(" in Kenya", "")}
+            <section className="promo" id="trending">
+              <div>
+                <h1>
+                  {maxOff ? "Save more with BVNS" : "Shop without borders"}
+                </h1>
+                <div className="tickets">
+                  <Link href="/?view=deals#best">
+                    {maxOff ? "Up to " + maxOff + "% off" : "Top deals"}
+                    <small>{maxOff ? "Selected items" : "Browse offers"}</small>
                   </Link>
-                );
-              })}
-              <Link href="/?catalog=1">
-                <span>
-                  <ChevronRight />
-                </span>
-                View all
+                  <Link href="/?view=budget#best">
+                    Under KSh 1,000<small>Budget picks</small>
+                  </Link>
+                  <Link href="/?view=rated#best">
+                    Top rated<small>Customer favourites</small>
+                  </Link>
+                </div>
+              </div>
+              <div className="promo-side">
+                <strong>
+                  From global stores
+                  <br />
+                  to Kenya
+                </strong>
+                <Link href="/?catalog=1">
+                  Shop all <ChevronRight size={16} />
+                </Link>
+              </div>
+            </section>
+            <div className="guide-bar">
+              <Link href="/#faq">
+                <ShieldCheck />
+                BVNS shopping guide
               </Link>
-            </nav>
-            {offers.length > 0 && (
-              <section id="trending">
-                <div className="market-title">
-                  <h2>
-                    <Zap fill="currentColor" size={22} />
-                    {maxOff ? "Top deals" : "Featured picks"}
-                  </h2>
-                  {offers.length > 6 && (
-                    <button
-                      onClick={() => {
-                        choose(maxOff ? "Top deals" : "All items");
-                        expand(24);
-                        document.getElementById("best")?.scrollIntoView();
-                      }}
-                    >
-                      View all ›
-                    </button>
-                  )}
-                </div>
-                <div className="market-strip">
-                  {offers.slice(0, 12).map((product) => (
-                    <ProductCard key={product.id} product={product} />
-                  ))}
-                </div>
-              </section>
-            )}
+              <Link href="/terms">
+                <LockKeyhole />
+                Privacy
+              </Link>
+              <Link href="/#faq">
+                <CreditCard />
+                Payments
+              </Link>
+              <Link href="/#faq">
+                <Truck />
+                Delivery <ChevronRight />
+              </Link>
+            </div>
             <section id="best">
-              <div className="market-title">
-                <h2>Explore your picks</h2>
-                <Link href="/?catalog=1">View all ›</Link>
-              </div>
-              <div className="market-tabs">
-                {Object.keys(collections)
-                  .filter((key) => collections[key].length)
-                  .map((key) => (
-                    <button
-                      key={key}
-                      aria-pressed={key === current}
-                      onClick={() => {
-                        choose(key);
-                        expand(24);
-                      }}
-                    >
-                      {key}
-                    </button>
+              <h2>Explore your interests</h2>
+              <div className="pill-row">
+                <nav
+                  className="market-tabs"
+                  id="categories"
+                  aria-label="Shop by category"
+                >
+                  <Link
+                    href="/#best"
+                    aria-current={current === "All items" ? "page" : undefined}
+                  >
+                    Recommended
+                  </Link>
+                  <Link href="/?catalog=1">All</Link>
+                  {departments.map((d) => (
+                    <Link key={d.slug} href={shopDepartmentPath(d)}>
+                      {d.title.replace(" in Kenya", "")}
+                    </Link>
                   ))}
+                  {Object.entries({
+                    deals: "Top deals",
+                    best: "Best sellers",
+                    rated: "Top rated",
+                    budget: "Under KSh 1,000",
+                  }).map(([key, label]) => (
+                    <Link
+                      key={key}
+                      aria-current={current === label ? "page" : undefined}
+                      href={"/?view=" + key + "#best"}
+                    >
+                      {label}
+                    </Link>
+                  ))}
+                </nav>
+                <button
+                  aria-label="More categories"
+                  onClick={() => {
+                    const n = document.getElementById("categories");
+                    if (n)
+                      n.scrollTo({
+                        left:
+                          n.scrollLeft + n.clientWidth >= n.scrollWidth - 2
+                            ? 0
+                            : n.scrollLeft + n.clientWidth * 0.7,
+                        behavior: "smooth",
+                      });
+                  }}
+                >
+                  <ChevronRight size={18} />
+                </button>
               </div>
+              {current !== "All items" && (
+                <h3 className="mb-4 font-bold">{current}</h3>
+              )}
               <div className="market-grid">
                 {feed.slice(0, limit).map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    action={<CartAction item={product} />}
+                  />
                 ))}
               </div>
               {!feed.length && (
                 <p role="status">
-                  No products are available right now. Please check back soon.
+                  No products are available here right now.{" "}
+                  <Link className="underline" href="/?catalog=1">
+                    Browse all products
+                  </Link>
                 </p>
               )}
               {limit < feed.length && (
@@ -374,7 +429,7 @@ export default function ShopClient({
                   className="market-more"
                   onClick={() => expand(limit + 24)}
                 >
-                  Show more
+                  View more
                 </button>
               )}
             </section>

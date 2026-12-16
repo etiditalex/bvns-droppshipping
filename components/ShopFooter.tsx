@@ -72,7 +72,7 @@ export default function ShopFooter() {
   };
 
   return (
-    <footer className="bg-mint">
+    <footer className="market-footer">
       <div className="mx-auto flex w-full max-w-[1440px] flex-col items-center gap-8 px-4 pb-8 pt-12 md:px-12 lg:px-20">
         <div className="order-2 flex w-full flex-col items-center gap-3 text-center">
           <div>
@@ -106,7 +106,7 @@ export default function ShopFooter() {
         <div className="order-1 grid w-full grid-cols-2 gap-6 md:gap-4 lg:gap-8 md:grid-cols-[1fr_1fr_1.5fr_1fr_1fr]">
           <Column heading="Shop" links={SHOP_LINKS} />
           <Column heading="Company" links={COMPANY_LINKS} />
-          <Link href="/" className="col-span-2 mx-auto self-center md:col-span-1"><Image src="/brand/bvns-logo.jpg" alt="BVNS" width={175} height={54} className="mix-blend-multiply"/></Link>
+          <Link href="/" className="col-span-2 mx-auto self-center md:col-span-1"><Image src="/brand/bvns-logo.jpg" alt="BVNS" width={175} height={54} className="rounded bg-white p-2"/></Link>
           <Column heading="Support" links={SUPPORT_LINKS.slice(0,3)} />
           <Column heading="Legal" links={[{href:"/terms",label:"Terms"},SUPPORT_LINKS[3]]} />
         </div>
