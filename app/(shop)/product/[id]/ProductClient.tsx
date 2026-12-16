@@ -12,7 +12,7 @@ import { MAX_LINE_QUANTITY } from "@/lib/dropship/limits";
 import { canOptimizeRemoteImage } from "@/lib/image-hosts";
 import { discountPercent, type Product } from "@/lib/dropship/catalog";
 import { SHOP_SHIPPING_KES } from "@/lib/dropship/shipping";
-import { shopDepartmentByCategory, shopDepartmentPath } from "@/lib/dropship/shop-search";
+import { departmentForProduct, shopDepartmentPath } from "@/lib/dropship/shop-search";
 
 export default function ProductClient({ product }: { product: Product }) {
   const router = useRouter();
@@ -31,7 +31,7 @@ export default function ProductClient({ product }: { product: Product }) {
   const off = discountPercent(product.price, product.originalPrice);
   const optionsReady =
     (product.sizes.length === 0 || Boolean(variant.size)) && (product.colors.length === 0 || Boolean(variant.color));
-  const department = shopDepartmentByCategory(product.category);
+  const department = departmentForProduct(product.category, product.name);
 
   useEffect(() => {
     if (!lightboxOpen) return;

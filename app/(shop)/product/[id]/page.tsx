@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import JsonLd from "@/components/JsonLd";
 import ProductClient from "./ProductClient";
 import { formatKes, loadProductById } from "@/lib/dropship/catalog";
-import { productPath, shopDepartmentByCategory, shopDepartmentUrl } from "@/lib/dropship/shop-search";
+import { departmentForProduct, productPath, shopDepartmentUrl } from "@/lib/dropship/shop-search";
 import { publicClient } from "@/lib/supabase/public";
 import { kenyaOffer, pageMetadata } from "@/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const product = await fetchProductById(id);
   if (!product) return { title: "Product" };
 
-  const department = shopDepartmentByCategory(product.category);
+  const department = departmentForProduct(product.category, product.name);
   const title = `${product.name} in Kenya | ${SITE_NAME}`;
   const description = `${product.name} in Kenya${department ? `. ${department.title}` : ""}. ${formatKes(product.price)}. ${
     product.inStock ? "In stock" : "Out of stock"
@@ -59,7 +59,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const product = await fetchProductById(id);
   if (!product) notFound();
 
-  const department = shopDepartmentByCategory(product.category);
+  const department = departmentForProduct(product.category, product.name);
   const url = `${SITE_URL}${productPath(product.id)}`;
   const jsonLd = {
     "@context": "https://schema.org",

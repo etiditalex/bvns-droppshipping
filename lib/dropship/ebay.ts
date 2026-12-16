@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PUBLIC_COLUMNS, mapProductRow, type Product } from "./catalog";
 import { detectImportCategory } from "./import-category";
-import { mapSupplierCategory, normalizeShopDepartment } from "./shop-search";
+import { departmentForProduct, mapSupplierCategory, normalizeShopDepartment } from "./shop-search";
 import { catalogMatcher, matchesTerms, searchTerms } from "./search-match";
 import { matchesDevice, searchIntent } from "./device-match";
 
@@ -190,7 +190,7 @@ export async function pullEbayIntoCatalog(admin: SupabaseClient, input: Input): 
       if (!matchesDevice(name, searchIntent(legacy ? "" : q, filed), cost)) return [];
       seen.add(key);
       const leaf = path.split(/[>/|:]+/).map((part) => part.trim()).filter(Boolean).at(-1) || path;
-      const category = normalizeShopDepartment(leaf, filed);
+      const category = filed ? normalizeShopDepartment(leaf, filed) : (departmentForProduct(leaf, name)?.id ?? normalizeShopDepartment(leaf));
       return [
         {
           name,

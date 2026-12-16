@@ -11,7 +11,7 @@ import {
 } from "@/lib/dropship/device-match";
 import { matchesTerms, searchTerms } from "./search-match";
 import { detectImportCategory } from "@/lib/dropship/import-category";
-import { normalizeShopDepartment, mapSupplierCategory } from "@/lib/dropship/shop-search";
+import { departmentForProduct, normalizeShopDepartment, mapSupplierCategory } from "@/lib/dropship/shop-search";
 
 type RawProduct = Record<string, unknown>;
 
@@ -371,7 +371,9 @@ function toDrafts(products: RawProduct[], categoryLabel: string, intent: DeviceI
     const supplierCategory = String(
       productField(product, ["second_level_category_name", "secondLevelCategoryName", "first_level_category_name", "firstLevelCategoryName"]) ?? ""
     );
-    const category = normalizeShopDepartment(supplierCategory, categoryLabel || undefined);
+    const category = categoryLabel
+      ? normalizeShopDepartment(supplierCategory, categoryLabel)
+      : (departmentForProduct(supplierCategory, title)?.id ?? normalizeShopDepartment(supplierCategory));
     drafts.push({
       name: title,
       price_kes: sale,

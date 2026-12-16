@@ -10,7 +10,7 @@ import ProductCard from "@/components/shop/ProductCard";
 import { canOptimizeRemoteImage } from "@/lib/image-hosts";
 import { formatKes, discountPercent, type Product } from "@/lib/dropship/catalog";
 import { HOME_CATEGORIES, pickCategoryCover } from "@/lib/dropship/home-visual";
-import { productPath, shopDepartmentByCategory, type ShopDepartment } from "@/lib/dropship/shop-search";
+import { departmentForProduct, productPath, type ShopDepartment } from "@/lib/dropship/shop-search";
 
 type SortKey = "featured" | "price-asc" | "price-desc" | "rating" | "discount";
 type PriceBand = "all" | "under" | "mid" | "over";
@@ -260,7 +260,7 @@ export default function ShopClient({
       const matchesCategory =
         selectedCategory === "All" ||
         item.category === selectedCategory ||
-        shopDepartmentByCategory(item.category)?.id === selectedCategory;
+        departmentForProduct(item.category, item.name)?.id === selectedCategory;
       const matchesQuery = matchesSearch || (/^(?:https?:|\d{8,}$)/i.test(q) && focusIds.includes(item.id));
       const matchesStock = !inStockOnly || item.inStock;
       const matchesSale = !saleOnly || discountPercent(item.price, item.originalPrice) != null;
@@ -322,7 +322,7 @@ export default function ShopClient({
             <SectionHeader title="Start exploring now" href="/?catalog=1"/>
             <div className="bv-rail mt-6 flex gap-3 overflow-x-auto pb-2">
               {departments.map(d => {
-                const item = pickCategoryCover(stocked,d.slug) ?? stocked.find(p => shopDepartmentByCategory(p.category)?.slug === d.slug);
+                const item = pickCategoryCover(stocked,d.slug) ?? stocked.find(p => departmentForProduct(p.category, p.name)?.slug === d.slug);
                 return <Link key={d.slug} href={"/department/"+d.slug} className="group w-[38%] shrink-0 rounded-lg border p-2 text-center text-xs sm:w-[23%] sm:text-sm lg:w-[17%] [overflow-wrap:anywhere]">
                   <span className="relative grid aspect-square place-items-center overflow-hidden">{item ? <Photo item={item}/> : <ShoppingBag className="text-forest" size={40}/>}</span>
                   {d.title.replace(" in Kenya","")}

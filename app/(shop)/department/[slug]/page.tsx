@@ -3,9 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import JsonLd from "@/components/JsonLd";
 import ProductCard from "@/components/shop/ProductCard";
-import { loadActiveProducts, type Product } from "@/lib/dropship/catalog";
+import { mapProductRow, PUBLIC_COLUMNS, type Product } from "@/lib/dropship/catalog";
 import { getShopDepartments } from "@/lib/dropship/departments-server";
-import { productPath, shopDepartmentByCategory, shopDepartmentPath, shopDepartmentUrl, type ShopDepartment } from "@/lib/dropship/shop-search";
+import { departmentForProduct, productPath, shopDepartmentPath, shopDepartmentUrl, type ShopDepartment } from "@/lib/dropship/shop-search";
 import { publicClient } from "@/lib/supabase/public";
 import { pageMetadata } from "@/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -15,12 +15,34 @@ export const revalidate = 300;
 async function readDepartmentProducts(department: ShopDepartment): Promise<Product[]> {
   const supabase = publicClient();
   if (!supabase) return [];
+  const matched: Product[] = [];
+  let lastId = 0;
   try {
-    const items = await loadActiveProducts(supabase, 48, department.id);
-    return items.filter((item) => shopDepartmentByCategory(item.category)?.slug === department.slug && item.inStock);
+    for (let page = 0; page < 30 && matched.length < 48; page += 1) {
+      const { data, error } = await supabase
+        .from("products")
+        .select(PUBLIC_COLUMNS)
+        .eq("is_active", true)
+        .gt("id", lastId)
+        .order("id")
+        .limit(200);
+      if (error || !data?.length) break;
+      for (const row of data) {
+        const product = mapProductRow(row as Record<string, unknown>);
+        if (product.inStock && departmentForProduct(product.category, product.name)?.slug === department.slug) {
+          matched.push(product);
+        }
+        if (matched.length >= 48) break;
+      }
+      const nextId = Number(data[data.length - 1].id);
+      if (!Number.isInteger(nextId) || nextId <= lastId) break;
+      lastId = nextId;
+      if (data.length < 200) break;
+    }
   } catch {
-    return [];
+    return matched;
   }
+  return matched;
 }
 
 async function loadDepartmentProducts(department: ShopDepartment): Promise<Product[]> {

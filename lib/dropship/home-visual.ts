@@ -1,5 +1,5 @@
 import type { Product } from "./catalog";
-import { shopDepartmentByCategory } from "./shop-search";
+import { departmentForProduct } from "./shop-search";
 
 export const HOME_CATEGORIES = [
   { label: "Clothing", slug: "fashion", department: "Fashion", query: "fashion clothes dress shirt jacket hoodie" },
@@ -49,7 +49,7 @@ export function visualScore(product: Product, slug: string): number {
   const haystack = `${product.name} ${product.category}`;
   if (look.exclude.test(haystack)) return 0;
   let score = 0;
-  if (shopDepartmentByCategory(product.category)?.slug === slug) score += 4;
+  if (departmentForProduct(product.category, product.name)?.slug === slug) score += 4;
   if (look.include.test(product.name)) score += 8;
   if (look.include.test(product.category)) score += 2;
   if (!score) return 0;
@@ -69,13 +69,13 @@ export function pickCategoryCover(products: Product[], slug: string): Product | 
     }
   }
   if (best) return best;
-  return products.find((product) => product.image && shopDepartmentByCategory(product.category)?.slug === slug);
+  return products.find((product) => product.image && departmentForProduct(product.category, product.name)?.slug === slug);
 }
 
 export function categoryNeedsFill(products: Product[], slug: string): boolean {
   const matches = products.filter((product) => {
     if (visualScore(product, slug) >= 5) return true;
-    return Boolean(product.image && shopDepartmentByCategory(product.category)?.slug === slug);
+    return Boolean(product.image && departmentForProduct(product.category, product.name)?.slug === slug);
   });
   return matches.length < 4;
 }

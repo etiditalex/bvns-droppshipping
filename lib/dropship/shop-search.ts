@@ -137,6 +137,15 @@ export function categoryForImportQuery(query: string, stored: readonly string[] 
   return storedHit ? canonicalCategory(storedHit) : null;
 }
 
+/** The department a saved product belongs on. The product name wins over a broad supplier label. */
+export function departmentForProduct(category: string, name = ""): ShopDepartment | null {
+  const fromName = name.trim().length >= 2 ? categoryForImportQuery(name) : null;
+  const fromCategory = category.trim() ? categoryForImportQuery(category) : null;
+  const id = fromName || fromCategory;
+  if (id) return shopDepartmentByCategory(id);
+  return shopDepartmentByCategory(category);
+}
+
 /** Use a preferred category when the supplier name is exactly one of them. Otherwise keep the supplier name. */
 export function mapSupplierCategory(raw: string): string | null {
   const known = shopDepartmentBySlug(categorySlug(raw)) ?? SHOP_DEPARTMENTS.find((department) => department.id.toLowerCase() === raw.trim().toLowerCase());

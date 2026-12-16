@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { SHOP_DEPARTMENTS, categoryForImportQuery } from "./shop-search";
+import { departmentForProduct, categoryForImportQuery } from "./shop-search";
 
 async function storedCategories(admin: SupabaseClient): Promise<string[]> {
   const found = new Set<string>();
@@ -30,7 +30,6 @@ export async function detectImportCategory(admin: SupabaseClient, query: string,
 
 /** Move products saved under a supplier label into the department that label or name matches. */
 export async function refileStoredProducts(admin: SupabaseClient): Promise<{ updated: number; kept: number }> {
-  const preferred = new Set(SHOP_DEPARTMENTS.map((department) => department.id.toLowerCase()));
   let updated = 0;
   let kept = 0;
   let lastId = 0;
@@ -43,11 +42,7 @@ export async function refileStoredProducts(admin: SupabaseClient): Promise<{ upd
       const current = String(row.category ?? "").trim();
       const id = Number(row.id);
       if (!Number.isInteger(id) || id <= 0) continue;
-      if (preferred.has(current.toLowerCase())) {
-        kept += 1;
-        continue;
-      }
-      const next = categoryForImportQuery(current) || categoryForImportQuery(String(row.name ?? ""));
+      const next = departmentForProduct(current, String(row.name ?? ""))?.id ?? "";
       if (!next || next.toLowerCase() === current.toLowerCase()) {
         kept += 1;
         continue;
