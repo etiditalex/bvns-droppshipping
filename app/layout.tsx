@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import JsonLd from "@/components/JsonLd";
 import { CartProvider } from "@/contexts/CartContext";
 import { OG_IMAGE, SITE_DESCRIPTION, SITE_KEYWORDS, SITE_TITLE, siteGraph } from "@/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"] });
+const inter = localFont({ src: "./inter-latin.woff2", weight: "400 700", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

@@ -1,72 +1,29 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ShoppingBag, ArrowLeft, ArrowRight, Shirt, Glasses, Lamp, Flower2, Headphones, SlidersHorizontal } from "lucide-react";
+import {
+  ShoppingBag,
+  Zap,
+  ChevronRight,
+  MapPin,
+  SlidersHorizontal,
+} from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { catalogMatcher } from "@/lib/dropship/search-match";
 import ProductCard from "@/components/shop/ProductCard";
 import { canOptimizeRemoteImage } from "@/lib/image-hosts";
-import { formatKes, discountPercent, type Product } from "@/lib/dropship/catalog";
-import { HOME_CATEGORIES, pickCategoryCover } from "@/lib/dropship/home-visual";
-import { departmentForProduct, productPath, type ShopDepartment } from "@/lib/dropship/shop-search";
+import { discountPercent, type Product } from "@/lib/dropship/catalog";
+import { pickCategoryCover } from "@/lib/dropship/home-visual";
+import {
+  departmentForProduct,
+  shopDepartmentPath,
+  type ShopDepartment,
+} from "@/lib/dropship/shop-search";
 
 type SortKey = "featured" | "price-asc" | "price-desc" | "rating" | "discount";
 type PriceBand = "all" | "under" | "mid" | "over";
-
-const categoryIcons = { fashion: Shirt, accessories: Glasses, home: Lamp, beauty: Flower2, electronics: Headphones };
-
-const REVIEWS = [
-  {
-    name: "Amina K.",
-    quote: "Quality finds and fair Kenya prices. Delivery was smooth.",
-    photo: "/brand/home/avatar-1.png",
-  },
-  {
-    name: "Brian O.",
-    quote: "The jacket matched the photo. Checkout in KSh was easy.",
-    photo: "/brand/home/avatar-2.png",
-  },
-  {
-    name: "Njeri W.",
-    quote: "Finally a shop that feels local and still has unique pieces.",
-    photo: "/brand/home/avatar-3.png",
-  },
-] as const;
-
-function SectionHeader({ title, href }: { title: string; href: string }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="text-[22px] font-bold text-ink">{title}</h2>
-      <Link href={href} className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-gray-300 px-3 sm:px-4 py-2 text-xs font-bold text-ink">
-        View All
-      </Link>
-    </div>
-  );
-}
-
-function ProductRow({ title, href, items, loading }: { title: string; href: string; items: Product[]; loading: boolean }) {
-
-  return (
-    <section className="bv-block">
-      <SectionHeader title={title} href={href} />
-      {loading && !items.length ? <ShelfLoading/> : !items.length ? <EmptyShelf /> : <div className="bv-rail mt-5 grid auto-cols-[calc((100%_-_0.75rem)/2)] grid-flow-col gap-3 overflow-x-auto pb-3 sm:auto-cols-[calc((100%_-_1.5rem)/3)] lg:auto-cols-[calc((100%_-_2.25rem)/4)]">
-        {items.map((item) => (
-          <ProductCard key={item.id} product={item} />
-        ))}
-      </div>}
-    </section>
-  );
-}
-
-function ShelfLoading() {
-  return <div role="status" className="my-6 grid grid-cols-2 gap-4 md:grid-cols-4"><span className="sr-only">Loading products</span>{[0,1,2,3].map(i => <div key={i} className="aspect-[3/4] rounded-xl bg-gray-100 motion-safe:animate-pulse"/>)}</div>;
-}
-
-function EmptyShelf() {
-  return <div className="bv-empty"><p>No offers available right now.</p><Link href="/#categories" className="bv-pill">Shop by category</Link></div>;
-}
 
 function Photo({ item }: { item?: Product }) {
   return item?.image ? (
@@ -82,90 +39,6 @@ function Photo({ item }: { item?: Product }) {
   ) : null;
 }
 
-function Showcase({ stock, discount }: { stock: Product[]; discount: number | null }) {
-  const [slide, setSlide] = useState(0);
-  const covers = HOME_CATEGORIES.map((c) => pickCategoryCover(stock, c.slug));
-
-  const banners = [
-    ["Discover the Latest Deals", discount ? `Up to ${discount}% Off` : "Shop Without Borders", "/?catalog=1"],
-    ["Explore the collection", "Shop the catalog", "/?catalog=1"],
-    ["Shop by category", "Browse departments", "/#categories"],
-  ] as const;
-  const count = covers[4] ? banners.length : 2;
-  useEffect(() => {
-    if (count < 2) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => setSlide((current) => (current + 1) % count), 5000);
-    return () => window.clearInterval(timer);
-  }, [count]);
-  const activeSlide = slide % count;
-  const banner = banners[activeSlide];
-  const slideProduct = activeSlide === 2 ? covers[4] : activeSlide === 1 ? covers[0] : undefined;
-  const picks = stock.slice(0, 4);
-  return (
-    <>
-    <section aria-label="Featured collections" className="bv-banner">
-      {slideProduct ? (
-        <div className="absolute inset-y-0 right-0 w-[56%] bg-white">
-          <Photo item={slideProduct} />
-        </div>
-      ) : (
-        <Image src="/brand/home/hero.png" fill sizes="100vw" priority alt="" className="object-cover object-center" />
-      )}
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,#023439_0%,#023439_33%,rgba(2,52,57,.78)_49%,rgba(2,52,57,.08)_89%)]"/>
-      <div className="bv-hero-copy relative ml-[14.5%] max-w-[68%] text-white" aria-live="polite">
-        <p className="text-[clamp(14px,1.95vw,30px)]">{banner[0]}</p>
-        <h1 className="mb-5 mt-2 text-[clamp(26px,3.3vw,54px)] font-bold leading-tight">{banner[1]}</h1>
-        <Link className="bv-pill" href={banner[2]}>Shop Now</Link>
-      </div>
-      {[-1,1].map(dir => <button key={dir} aria-label={dir < 0 ? "Previous banner" : "Next banner"} className={`absolute top-[44%] grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white text-ink md:size-11 ${dir < 0 ? "left-1 sm:left-[3%]" : "right-1 sm:right-[3%]"}`} onClick={() => setSlide((slide + dir + count) % count)}>
-        {dir < 0 ? <ArrowLeft size={20}/> : <ArrowRight size={20}/>}
-      </button>)}
-    </section>
-    <div className="bv-panels" role="region" aria-label="Featured deals" tabIndex={0}>
-      <Link href="/?catalog=1" className="group relative flex flex-col">
-        <h2>Featured products</h2>
-        <div className="relative flex-1 overflow-hidden rounded-md bg-mint">
-          {covers[0] ? <Photo item={covers[0]}/> : <Image src="/brand/home/hero.png" alt="" fill sizes="32vw" className="object-cover object-left"/>}
-        </div>
-        <span className="bv-pill relative -mt-6 self-center">Shop Now</span>
-      </Link>
-      <div className="flex flex-col">
-        <h2 className="flex justify-between">Deals around you <Link href="/?catalog=1" className="text-xs text-forest">View all</Link></h2>
-        <div className="grid flex-1 grid-cols-2 grid-rows-2 gap-2">
-          {HOME_CATEGORIES.slice(1).map((c,i) => {
-            const item = picks[i] ?? covers[i+1];
-            const Icon = categoryIcons[c.slug];
-            return <Link key={c.slug} className="group relative flex flex-col border-b" href={item ? productPath(item.id) : "/?catalog=1"}>
-              <span className="relative grid flex-1 place-items-center overflow-hidden">{item ? <Photo item={item}/> : <Icon size={36} className="text-forest"/>}</span>
-              <span className="max-w-full truncate text-xs">{item ? formatKes(item.price) : c.label}</span>
-            </Link>;
-          })}
-        </div>
-      </div>
-      <div className="grid grid-cols-2 grid-rows-2 gap-3 !bg-transparent !p-0 !shadow-none">
-        {[4,1,2].map((k,i) => {
-          const c = HOME_CATEGORIES[k], Icon = categoryIcons[c.slug], item = stock[i+4] ?? covers[k];
-          return <Link key={k} href={item ? productPath(item.id) : "/?catalog=1"} className={`group relative grid place-items-center overflow-hidden rounded-lg bg-white shadow-sm ${i===2 ? "col-span-2 grid-cols-2" : ""}`}>
-            <span className={`relative grid h-full w-full place-items-center ${["bg-red-100","bg-indigo-100","bg-sky-100"][i]}`}>{item ? <Photo item={item}/> : <Icon size={46}/>}</span>
-            {i===2 && <span className="px-2 text-sm font-bold"><span className="line-clamp-2 [overflow-wrap:anywhere]">{item?.name ?? c.label}</span><span className="bv-pill mt-2 !px-4">Shop Now</span></span>}
-          </Link>;
-        })}
-      </div>
-    </div>
-    <div className="mx-auto grid w-[94%] max-w-[1440px] grid-cols-2 gap-3 md:grid-cols-4">
-      {HOME_CATEGORIES.slice(0,4).map((c,i) => {
-        const Icon=categoryIcons[c.slug];
-        return <Link key={c.slug} href="/?catalog=1" className="group relative grid aspect-[1.7] place-items-center overflow-hidden rounded-lg bg-mint">
-          {covers[i] ? <Photo item={covers[i]}/> : <Icon size={54} className="text-forest"/>}
-          <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent pt-8 pb-3 text-center text-sm font-semibold text-white">{c.label}</span>
-        </Link>;
-      })}
-    </div>
-    </>
-  );
-}
-
 export default function ShopClient({
   initialProducts,
   departments = [],
@@ -179,57 +52,77 @@ export default function ShopClient({
   const [priceBand, setPriceBand] = useState<PriceBand>("all");
   const [inStockOnly, setInStockOnly] = useState(false);
   const [saleOnly, setSaleOnly] = useState(false);
-  const [hydrating] = useState(false);
+  const [collection, choose] = useState("All items");
+  const [limit, expand] = useState(24);
   const [pulling, setPulling] = useState(false);
   const [supplierNote, setSupplierNote] = useState<string | null>(null);
-  const [focus, setFocus] = useState<{ query: string; ids: number[] }>({ query: "", ids: [] });
+  const [focus, setFocus] = useState<{ query: string; ids: number[] }>({
+    query: "",
+    ids: [],
+  });
   const [filtersOpen, setFiltersOpen] = useState(false);
   const urlQuery = useSearchParams().get("q") ?? "";
   const catalogView = useSearchParams().get("catalog") === "1";
   const searchQuery = urlQuery;
-  const focusIds = useMemo(() => focus.query === searchQuery.trim() ? focus.ids : [], [focus, searchQuery]);
+  const focusIds = useMemo(
+    () => (focus.query === searchQuery.trim() ? focus.ids : []),
+    [focus, searchQuery],
+  );
 
-  const pullSupplier = useCallback(async (query: string, signal: AbortSignal) => {
-    const q = query.trim();
-    if (q.length < 2) return;
-    setPulling(true);
-    setSupplierNote(null);
-    try {
-      const params = new URLSearchParams({ q });
-      const response = await fetch(`/api/dropship/search?${params.toString()}`, { cache: "no-store", signal });
-      const body = (await response.json()) as {
-        configured?: boolean;
-        products?: Product[];
-        warning?: string | null;
-      };
-      if (signal.aborted) return;
-      const incoming = Array.isArray(body.products) ? body.products : [];
-      if (incoming.length > 0) {
-        setProducts((prev) => {
-          const incomingIds = new Set(incoming.map((item) => item.id));
-          return [...incoming, ...prev.filter((item) => !incomingIds.has(item.id))];
-        });
-        setFocus({query: q, ids: incoming.map((item) => item.id)});
-        setPriceBand("all");
-        setInStockOnly(false);
-        setSaleOnly(false);
-        setSupplierNote(`${incoming.length} supplier product${incoming.length === 1 ? "" : "s"} added to the shop.`);
-      } else if (body.configured === false) {
-        setFocus({ query: q, ids: [] });
-        setSupplierNote("Supplier catalog is not connected yet. You are browsing this shop's own products.");
-      } else if (body.warning) {
-        setFocus({ query: q, ids: [] });
-        setSupplierNote(body.warning);
-      } else if (!response.ok) {
+  const pullSupplier = useCallback(
+    async (query: string, signal: AbortSignal) => {
+      const q = query.trim();
+      if (q.length < 2) return;
+      setPulling(true);
+      setSupplierNote(null);
+      try {
+        const params = new URLSearchParams({ q });
+        const response = await fetch(
+          `/api/dropship/search?${params.toString()}`,
+          { cache: "no-store", signal },
+        );
+        const body = (await response.json()) as {
+          configured?: boolean;
+          products?: Product[];
+          warning?: string | null;
+        };
+        if (signal.aborted) return;
+        const incoming = Array.isArray(body.products) ? body.products : [];
+        if (incoming.length > 0) {
+          setProducts((prev) => {
+            const incomingIds = new Set(incoming.map((item) => item.id));
+            return [
+              ...incoming,
+              ...prev.filter((item) => !incomingIds.has(item.id)),
+            ];
+          });
+          setFocus({ query: q, ids: incoming.map((item) => item.id) });
+          setPriceBand("all");
+          setInStockOnly(false);
+          setSaleOnly(false);
+          setSupplierNote(
+            `${incoming.length} supplier product${incoming.length === 1 ? "" : "s"} added to the shop.`,
+          );
+        } else if (body.configured === false) {
+          setFocus({ query: q, ids: [] });
+          setSupplierNote(
+            "Supplier catalog is not connected yet. You are browsing this shop's own products.",
+          );
+        } else if (body.warning) {
+          setFocus({ query: q, ids: [] });
+          setSupplierNote(body.warning);
+        } else if (!response.ok) {
+          setSupplierNote("Supplier search is unavailable right now.");
+        }
+      } catch {
+        if (signal.aborted) return;
         setSupplierNote("Supplier search is unavailable right now.");
+      } finally {
+        if (!signal.aborted) setPulling(false);
       }
-    } catch {
-      if (signal.aborted) return;
-      setSupplierNote("Supplier search is unavailable right now.");
-    } finally {
-      if (!signal.aborted) setPulling(false);
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     const q = searchQuery.trim();
@@ -239,7 +132,10 @@ export default function ShopClient({
       setSelectedCategory("All");
       void pullSupplier(q, controller.signal);
     }, 700);
-    return () => { window.clearTimeout(timer); controller.abort(); };
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [searchQuery, pullSupplier]);
 
   const browsing =
@@ -261,104 +157,229 @@ export default function ShopClient({
         selectedCategory === "All" ||
         item.category === selectedCategory ||
         departmentForProduct(item.category, item.name)?.id === selectedCategory;
-      const matchesQuery = matchesSearch || (/^(?:https?:|\d{8,}$)/i.test(q) && focusIds.includes(item.id));
+      const matchesQuery =
+        matchesSearch ||
+        (/^(?:https?:|\d{8,}$)/i.test(q) && focusIds.includes(item.id));
       const matchesStock = !inStockOnly || item.inStock;
-      const matchesSale = !saleOnly || discountPercent(item.price, item.originalPrice) != null;
+      const matchesSale =
+        !saleOnly || discountPercent(item.price, item.originalPrice) != null;
       const matchesPrice =
         priceBand === "all" ||
         (priceBand === "under" && item.price < 2000) ||
         (priceBand === "mid" && item.price >= 2000 && item.price <= 5000) ||
         (priceBand === "over" && item.price > 5000);
-      return matchesCategory && matchesQuery && matchesStock && matchesSale && matchesPrice;
+      return (
+        matchesCategory &&
+        matchesQuery &&
+        matchesStock &&
+        matchesSale &&
+        matchesPrice
+      );
     });
     const sorted = [...list];
     if (sort === "price-asc") sorted.sort((a, b) => a.price - b.price);
     else if (sort === "price-desc") sorted.sort((a, b) => b.price - a.price);
-    else if (sort === "rating") sorted.sort((a, b) => b.rating - a.rating || b.orders - a.orders);
+    else if (sort === "rating")
+      sorted.sort((a, b) => b.rating - a.rating || b.orders - a.orders);
     else if (sort === "discount") {
       sorted.sort(
-        (a, b) => (discountPercent(b.price, b.originalPrice) ?? 0) - (discountPercent(a.price, a.originalPrice) ?? 0)
+        (a, b) =>
+          (discountPercent(b.price, b.originalPrice) ?? 0) -
+          (discountPercent(a.price, a.originalPrice) ?? 0),
       );
     }
     if (focusing && sort === "featured") {
       const rank = new Map(focusIds.map((id, index) => [id, index]));
-      sorted.sort((a, b) => (rank.get(a.id) ?? 1000) - (rank.get(b.id) ?? 1000));
+      sorted.sort(
+        (a, b) => (rank.get(a.id) ?? 1000) - (rank.get(b.id) ?? 1000),
+      );
     }
     return sorted;
-  }, [products, selectedCategory, searchQuery, focusIds, inStockOnly, saleOnly, priceBand, sort]);
+  }, [
+    products,
+    selectedCategory,
+    searchQuery,
+    focusIds,
+    inStockOnly,
+    saleOnly,
+    priceBand,
+    sort,
+  ]);
 
-  const available = products.filter(item => item.image && item.inStock && item.price > 0);
-  const stocked = [...new Map([...available.filter(p => p.source !== "catalog"), ...available].map(p => [p.id, p])).values()];
-  const trending = stocked.slice(0, 3);
-  const loading = hydrating && !stocked.length;
+  const available = products.filter(
+    (item) => item.image && item.inStock && item.price > 0,
+  );
+  const stocked = [
+    ...new Map(
+      [...available.filter((p) => p.source !== "catalog"), ...available].map(
+        (p) => [p.id, p],
+      ),
+    ).values(),
+  ];
   const deals = [...stocked]
     .filter((item) => discountPercent(item.price, item.originalPrice))
-    .sort((a, b) => (discountPercent(b.price, b.originalPrice) ?? 0) - (discountPercent(a.price, a.originalPrice) ?? 0));
-  const best = [...stocked].sort((a, b) => b.orders - a.orders).slice(0, 6);
-  const limited = deals.slice(0, 10);
-  const maxOff = deals.length ? discountPercent(deals[0].price, deals[0].originalPrice) : null;
-  const activeFilterCount = (priceBand !== "all" ? 1 : 0) + (inStockOnly ? 1 : 0) + (saleOnly ? 1 : 0);
+    .sort(
+      (a, b) =>
+        (discountPercent(b.price, b.originalPrice) ?? 0) -
+        (discountPercent(a.price, a.originalPrice) ?? 0),
+    );
+  const offers = deals.length ? deals : stocked;
+  const best = stocked
+    .filter((p) => p.orders > 0)
+    .sort((a, b) => b.orders - a.orders);
+  const collections: Record<string, Product[]> = {
+    "All items": stocked,
+    "Top deals": deals,
+    "Best sellers": best,
+    "Under KSh 1,000": stocked.filter((p) => p.price < 1000),
+    "Top rated": stocked
+      .filter((p) => p.rating > 0)
+      .sort((a, b) => b.rating - a.rating),
+  };
+  const current = collections[collection]?.length ? collection : "All items";
+  const feed = collections[current];
+  const maxOff = deals.length
+    ? discountPercent(deals[0].price, deals[0].originalPrice)
+    : null;
+  const activeFilterCount =
+    (priceBand !== "all" ? 1 : 0) + (inStockOnly ? 1 : 0) + (saleOnly ? 1 : 0);
 
   return (
     <div className="shop-market overflow-x-hidden bg-white">
-      {searchQuery && supplierNote ? <p className="px-4 pt-3 text-sm text-ink-muted md:px-12 lg:px-20">{supplierNote}</p> : null}
-      {pulling && searchQuery.trim().length >= 2 && !browsing ? <p className="px-4 pt-3 text-sm text-ink-muted md:px-12 lg:px-20">Searching the supplier catalog.</p> : null}
+      {searchQuery && supplierNote ? (
+        <p className="px-4 pt-3 text-sm text-ink-muted md:px-12 lg:px-20">
+          {supplierNote}
+        </p>
+      ) : null}
+      {pulling && searchQuery.trim().length >= 2 && !browsing ? (
+        <p className="px-4 pt-3 text-sm text-ink-muted md:px-12 lg:px-20">
+          Searching the supplier catalog.
+        </p>
+      ) : null}
 
       {browsing ? (
-        <>
-          <Showcase stock={stocked} discount={maxOff}/>
-          <div className="mx-auto max-w-[1440px]">
-          <div id="trending" className="bv-block">
-            <SectionHeader title="Trending Product" href="/?catalog=1" />
-            {trending.length ? <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-[1fr_1fr_1fr_1.35fr]">
-              {trending.map(item => <ProductCard key={item.id} product={item}/>)}
-              {stocked.length > 3 && <div className="grid grid-cols-2 gap-2 rounded-xl p-2 shadow-sm">
-                <h3 className="col-span-2 font-semibold">More to explore</h3>
-                {stocked.slice(3,7).map(item => <Link key={item.id} href={productPath(item.id)} className="group relative min-h-24 overflow-hidden"><Photo item={item}/></Link>)}
-              </div>}
-            </div> : loading ? <ShelfLoading/> : <p role="status" className="py-6 text-ink-muted">No products are available right now. Please check back soon.</p>}
-          </div>
-          {departments.length > 0 ? <section id="categories" className="bv-block">
-            <SectionHeader title="Start exploring now" href="/?catalog=1"/>
-            <div className="bv-rail mt-6 flex gap-3 overflow-x-auto pb-2">
-              {departments.map(d => {
-                const item = pickCategoryCover(stocked,d.slug) ?? stocked.find(p => departmentForProduct(p.category, p.name)?.slug === d.slug);
-                return <Link key={d.slug} href={"/department/"+d.slug} className="group w-[38%] shrink-0 rounded-lg border p-2 text-center text-xs sm:w-[23%] sm:text-sm lg:w-[17%] [overflow-wrap:anywhere]">
-                  <span className="relative grid aspect-square place-items-center overflow-hidden">{item ? <Photo item={item}/> : <ShoppingBag className="text-forest" size={40}/>}</span>
-                  {d.title.replace(" in Kenya","")}
-                </Link>;
+        <div className="market-home">
+          {offers.length > 0 && (
+            <div className="promo">
+              <div className="market-wrap">
+                <div>
+                  <strong>
+                    BVNS &nbsp; / &nbsp; {maxOff ? "TOP DEALS" : "NEW FINDS"}
+                  </strong>
+                  <h1>
+                    {maxOff ? "Up to " + maxOff + "% off" : "Shop the edit"}
+                  </h1>
+                  <a href="#trending">
+                    {maxOff ? "Shop deals" : "Shop now"}{" "}
+                    <ChevronRight size={17} />
+                  </a>
+                </div>
+                <div className="promo-art" aria-hidden="true">
+                  {offers.slice(0, 2).map((item) => (
+                    <span key={item.id}>
+                      <Photo item={item} />
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+          <div className="market-wrap">
+            <a className="guide-bar" href="#faq">
+              <MapPin size={16} /> Kenya &nbsp; • &nbsp; Prices in KSh &nbsp; •
+              &nbsp; Shopping guide <ChevronRight size={15} />
+            </a>
+            <nav
+              id="categories"
+              aria-label="Shop by category"
+              className="market-cats"
+            >
+              {departments.map((d) => {
+                const item = pickCategoryCover(stocked, d.slug);
+                return (
+                  <Link key={d.slug} href={shopDepartmentPath(d)}>
+                    <span>
+                      {item ? <Photo item={item} /> : <ShoppingBag size={26} />}
+                    </span>
+                    {d.title.replace(" in Kenya", "")}
+                  </Link>
+                );
               })}
-            </div>
-          </section> : null}
-          <section id="best" className="bv-block">
-            <SectionHeader title="Best selling product" href="/?catalog=1"/>
-            {loading ? <ShelfLoading/> : !best.length ? <EmptyShelf/> : <div className={best.length === 6 ? "bv-mosaic" : "bv-mosaic bv-small"}>
-              {best.map(item => <Link key={item.id} className="group relative overflow-hidden rounded-lg bg-gray-50" href={productPath(item.id)}>
-                <Photo item={item}/><span className="absolute bottom-2 left-1/2 max-w-[90%] -translate-x-1/2 truncate rounded-full bg-white px-3 py-1 text-xs shadow">{formatKes(item.price)}</span>
-              </Link>)}
-            </div>}
-          </section>
-          <ProductRow title="Limited Time Deal" href="/?catalog=1" items={limited} loading={hydrating} />
-
-          <section className="bv-block pb-12 text-center">
-            <h2 className="text-2xl font-bold text-forest">Our Happy Customers</h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">What shoppers say about their orders, from checkout to delivery.</p>
-            <div className="my-8 grid items-center gap-5 text-left md:grid-cols-[1fr_1.15fr_1fr]">
-              {REVIEWS.map(review => <article key={review.name} className="min-w-0 rounded-xl border p-4 lg:p-5 shadow-sm even:bg-[#eaf8e7] md:even:py-9">
-                <div className="mb-3 flex flex-wrap items-center gap-2"><Image src={review.photo} alt="" width={40} height={40} className="rounded-md object-cover"/><strong>{review.name}</strong><span className="text-amber-400" aria-label="5 stars">★★★★★</span></div>
-                <p className="text-sm">{review.quote}</p>
-              </article>)}
-            </div>
-            <div className="bv-rail mb-8 flex gap-4 overflow-x-auto">
-              {stocked.filter(p => p.reviews > 0 && p.rating > 0).slice(0,8).map(p => <Link key={p.id} href={productPath(p.id)} className="flex min-w-0 basis-[78%] shrink-0 items-center gap-3 rounded-xl border p-4 text-left md:basis-[29%]">
-                <span className="relative size-16 shrink-0"><Photo item={p}/></span>
-                <span className="min-w-0 text-sm"><span className="line-clamp-2">{p.name}</span><span className="text-amber-600">★ {p.rating.toFixed(1)}</span> · {p.reviews} reviews</span>
-              </Link>)}
-            </div>
-            <Link href="/contact" className="bv-pill !bg-[#023439] !text-white">Get in touch</Link>
-          </section>
+              <Link href="/?catalog=1">
+                <span>
+                  <ChevronRight />
+                </span>
+                View all
+              </Link>
+            </nav>
+            {offers.length > 0 && (
+              <section id="trending">
+                <div className="market-title">
+                  <h2>
+                    <Zap fill="currentColor" size={22} />
+                    {maxOff ? "Top deals" : "Featured picks"}
+                  </h2>
+                  {offers.length > 6 && (
+                    <button
+                      onClick={() => {
+                        choose(maxOff ? "Top deals" : "All items");
+                        expand(24);
+                        document.getElementById("best")?.scrollIntoView();
+                      }}
+                    >
+                      View all ›
+                    </button>
+                  )}
+                </div>
+                <div className="market-strip">
+                  {offers.slice(0, 12).map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
+                </div>
+              </section>
+            )}
+            <section id="best">
+              <div className="market-title">
+                <h2>Explore your picks</h2>
+                <Link href="/?catalog=1">View all ›</Link>
+              </div>
+              <div className="market-tabs">
+                {Object.keys(collections)
+                  .filter((key) => collections[key].length)
+                  .map((key) => (
+                    <button
+                      key={key}
+                      aria-pressed={key === current}
+                      onClick={() => {
+                        choose(key);
+                        expand(24);
+                      }}
+                    >
+                      {key}
+                    </button>
+                  ))}
+              </div>
+              <div className="market-grid">
+                {feed.slice(0, limit).map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+              {!feed.length && (
+                <p role="status">
+                  No products are available right now. Please check back soon.
+                </p>
+              )}
+              {limit < feed.length && (
+                <button
+                  className="market-more"
+                  onClick={() => expand(limit + 24)}
+                >
+                  Show more
+                </button>
+              )}
+            </section>
           </div>
-        </>
+        </div>
       ) : (
         <div className="mx-auto w-full max-w-[1440px] px-4 pt-5 md:px-12 lg:px-20">
           <h1 className="mb-4 text-[22px] font-bold text-ink">
@@ -375,7 +396,9 @@ export default function ShopClient({
                 <SlidersHorizontal className="h-4 w-4 text-ink-muted" />
                 Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
               </button>
-              <p className="ml-auto text-xs font-semibold text-ink-muted">{filteredProducts.length}</p>
+              <p className="ml-auto text-xs font-semibold text-ink-muted">
+                {filteredProducts.length}
+              </p>
               <select
                 value={sort}
                 onChange={(event) => setSort(event.target.value as SortKey)}
@@ -389,7 +412,9 @@ export default function ShopClient({
                 <option value="discount">Biggest discount</option>
               </select>
             </div>
-            <div className={`${filtersOpen ? "mt-3 flex" : "hidden"} flex-wrap items-center gap-2 text-sm sm:mt-0 sm:flex`}>
+            <div
+              className={`${filtersOpen ? "mt-3 flex" : "hidden"} flex-wrap items-center gap-2 text-sm sm:mt-0 sm:flex`}
+            >
               {(
                 [
                   ["all", "Any price"],
@@ -403,7 +428,9 @@ export default function ShopClient({
                   type="button"
                   onClick={() => setPriceBand(id)}
                   className={`min-h-10 rounded-full px-3 py-2 text-xs font-semibold ${
-                    priceBand === id ? "bg-forest/10 text-forest" : "text-ink-muted hover:bg-mint"
+                    priceBand === id
+                      ? "bg-forest/10 text-forest"
+                      : "text-ink-muted hover:bg-mint"
                   }`}
                 >
                   {label}

@@ -1,3 +1,4 @@
+import "../market.css";
 import { Suspense } from "react";
 import MarketHeader from "@/components/MarketHeader";
 import MobileDock from "@/components/MobileDock";
