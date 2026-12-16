@@ -21,7 +21,7 @@ function load(filename) {
   return module.exports;
 }
 const crypto=require("node:crypto");
-const env={EBAY_ENVIRONMENT:"production",EBAY_CLIENT_ID:"test",EBAY_CLIENT_SECRET:"test",
+const env={EBAY_ENVIRONMENT:"sandbox",EBAY_CLIENT_ID:"test",EBAY_CLIENT_SECRET:"test",
  EBAY_NOTIFICATION_ENDPOINT:"https://bvns.co.ke/api/ebay/notifications",EBAY_VERIFICATION_TOKEN:"z".repeat(64)};
 const {privateKey,publicKey}=crypto.generateKeyPairSync("ec",{namedCurve:"prime256v1"});
 let calls=0;
@@ -42,7 +42,9 @@ const post=(payload,auth)=>POST(new Request(endpoint,{method:"POST",body:payload
 (async()=>{
  const challenge=new Request(endpoint+"?challenge_code=check%2B12");
  assert.equal(GET(new Request(endpoint)).status,400);
- assert.deepEqual(await GET(challenge).json(),{challengeResponse:crypto.createHash("sha256").update("check+12"+env.EBAY_VERIFICATION_TOKEN+endpoint).digest("hex")});
+ const expected=crypto.createHash("sha256").update("check+12"+env.EBAY_VERIFICATION_TOKEN+endpoint).digest("hex");
+ assert.deepEqual(await GET(challenge).json(),{challengeResponse:expected});
+ assert.deepEqual(await GET(new Request(endpoint+"?challenge_code=check+12")).json(),{challengeResponse:expected});
  env.EBAY_VERIFICATION_TOKEN="short";
  assert.equal(GET(challenge).status,503);
  assert.equal((await post(body,"")).status,412);

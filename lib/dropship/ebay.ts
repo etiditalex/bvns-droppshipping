@@ -33,6 +33,8 @@ type Result = {
 type Input = { query: string; category?: string; pageSize?: number; automatic?: boolean };
 const sandbox = process.env.EBAY_ENVIRONMENT !== "production";
 const origin = sandbox ? "https://api.sandbox.ebay.com" : "https://api.ebay.com";
+// Account-deletion notices are signed by the production Notification API, even while Browse stays in sandbox.
+const notificationOrigin = "https://api.ebay.com";
 const id = process.env.EBAY_CLIENT_ID?.trim();
 const secret = process.env.EBAY_CLIENT_SECRET?.trim();
 export const ebayMode = sandbox ? "sandbox" : "production";
@@ -42,9 +44,11 @@ export const ebayPublic = () =>
 
 let cached: { value: string; expiry: number } | undefined;
 let pending: Promise<string> | undefined;
+let notificationCached: { value: string; expiry: number } | undefined;
+let notificationPending: Promise<string> | undefined;
 
-async function issueToken() {
-  const res = await fetch(origin + "/identity/v1/oauth2/token", {
+async function issueToken(host: string) {
+  const res = await fetch(host + "/identity/v1/oauth2/token", {
     method: "POST",
     cache: "no-store",
     signal: AbortSignal.timeout(8000),
@@ -60,15 +64,28 @@ async function issueToken() {
   if (!res.ok) throw Object.assign(new Error("auth"), { httpStatus: res.status });
   const json = await res.json();
   if (!json.access_token) throw new Error("auth");
-  cached = { value: json.access_token, expiry: Date.now() + (Number(json.expires_in) - 90) * 1000 };
-  return cached.value;
+  return { value: json.access_token as string, expiry: Date.now() + (Number(json.expires_in) - 90) * 1000 };
 }
 
 async function applicationToken() {
   return cached && cached.expiry > Date.now()
     ? cached.value
-    : await (pending ??= issueToken().finally(() => {
+    : await (pending ??= issueToken(origin).then((token) => {
+        cached = token;
+        return token.value;
+      }).finally(() => {
         pending = undefined;
+      }));
+}
+
+async function notificationToken() {
+  return notificationCached && notificationCached.expiry > Date.now()
+    ? notificationCached.value
+    : await (notificationPending ??= issueToken(notificationOrigin).then((token) => {
+        notificationCached = token;
+        return token.value;
+      }).finally(() => {
+        notificationPending = undefined;
       }));
 }
 
@@ -255,14 +272,14 @@ export async function ebayOrderAvailable(key: string, quantity: number, basePric
 export async function notificationKey(kid: string): Promise<{ key: string; digest: string }> {
   if (!ebayConfigured()) throw new Error("Missing eBay credentials");
   for (let attempt = 0; attempt < 2; attempt++) {
-    const token = await applicationToken();
-    const response = await fetch(origin + "/commerce/notification/v1/public_key/" + encodeURIComponent(kid), {
+    const token = await notificationToken();
+    const response = await fetch(notificationOrigin + "/commerce/notification/v1/public_key/" + encodeURIComponent(kid), {
       headers: { Authorization: "Bearer " + token },
       cache: "no-store",
       signal: AbortSignal.timeout(5000),
     });
     if (response.status === 401 && !attempt) {
-      if (cached?.value === token) cached = undefined;
+      if (notificationCached?.value === token) notificationCached = undefined;
       continue;
     }
     if (!response.ok) throw Object.assign(new Error("eBay public key unavailable"), { httpStatus: response.status });

@@ -20,7 +20,7 @@ Documentation: https://developer.ebay.com/api-docs/buy/buy-requirements.html
 
 ## Marketplace account deletion endpoint
 
-Use the production eBay app credentials for a production subscription. In Vercel, set EBAY_ENVIRONMENT=production, EBAY_CLIENT_ID, EBAY_CLIENT_SECRET and both fields below in Production. Keep EBAY_STOREFRONT_ENABLED=false until approved for live searches.
+Use the production App ID and Cert ID for EBAY_CLIENT_ID and EBAY_CLIENT_SECRET. The deletion notice is signed by eBay production, so the signing-key lookup always calls api.ebay.com. Leave EBAY_ENVIRONMENT=sandbox if admin imports should stay previews, and keep EBAY_STOREFRONT_ENABLED=false until approved for live searches.
 
 - EBAY_NOTIFICATION_ENDPOINT=https://bvns.co.ke/api/ebay/notifications
 - EBAY_VERIFICATION_TOKEN is the private 64-character value in the local .env.local file. Use this same value on eBay. Never commit it or put it in a NEXT_PUBLIC variable.

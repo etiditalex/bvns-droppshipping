@@ -7,8 +7,19 @@ export const dynamic = "force-dynamic";
 const keys = new Map<string, { key: KeyObject; digest: string; until: number }>();
 const headers = { "Cache-Control": "no-store" };
 
+function challengeCode(url: string): string {
+  const query = url.split("?")[1]?.split("#")[0] ?? "";
+  for (const part of query.split("&")) {
+    const index = part.indexOf("=");
+    if (index < 0 || decodeURIComponent(part.slice(0, index)) !== "challenge_code") continue;
+    // Keep a literal "+" . URLSearchParams would turn it into a space and eBay would reject the hash.
+    return decodeURIComponent(part.slice(index + 1).replace(/\+/g, "%2B"));
+  }
+  return "";
+}
+
 export function GET(request: Request) {
-  const challenge = new URL(request.url).searchParams.get("challenge_code");
+  const challenge = challengeCode(request.url);
   const token = process.env.EBAY_VERIFICATION_TOKEN;
   const endpoint = process.env.EBAY_NOTIFICATION_ENDPOINT;
   if (!challenge || challenge.length > 2048) return new Response(null, { status: 400, headers });
