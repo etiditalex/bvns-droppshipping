@@ -18,6 +18,27 @@ export async function GET(req: Request) {
   return NextResponse.json({ products: data ?? [] });
 }
 
+export async function DELETE(req: Request) {
+  const auth = await requireAdmin(req);
+  if ("error" in auth) return auth.error;
+  const body = (await req.json().catch(() => null)) as { confirm?: string } | null;
+  if (body?.confirm !== "DELETE") {
+    return NextResponse.json({ error: "Confirmation missing." }, { status: 400 });
+  }
+  let deleted = 0;
+  for (;;) {
+    const { data, error: readError } = await auth.admin.from("products").select("id").order("id").limit(200);
+    if (readError) return NextResponse.json({ error: readError.message }, { status: 500 });
+    const ids = (data ?? []).map((row) => row.id).filter((id): id is number => typeof id === "number");
+    if (ids.length === 0) break;
+    const { error } = await auth.admin.from("products").delete().in("id", ids);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    deleted += ids.length;
+    if (ids.length < 200) break;
+  }
+  return NextResponse.json({ deleted });
+}
+
 export async function POST(req: Request) {
   const auth = await requireAdmin(req);
   if ("error" in auth) return auth.error;

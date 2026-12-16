@@ -1,9 +1,9 @@
 import { cache } from "react";
 import { publicClient } from "@/lib/supabase/public";
-import { SHOP_DEPARTMENTS, shopDepartmentByCategory } from "./shop-search";
+import { shopDepartmentByCategory, type ShopDepartment } from "./shop-search";
 
 export const getShopDepartments = cache(async () => {
-  const departments = new Map(SHOP_DEPARTMENTS.map((d) => [d.slug, d]));
+  const departments = new Map<string, ShopDepartment>();
   const db = publicClient();
   if (db) {
     let lastId = 0;

@@ -9,8 +9,8 @@ import { catalogMatcher } from "@/lib/dropship/search-match";
 import ProductCard from "@/components/shop/ProductCard";
 import { canOptimizeRemoteImage } from "@/lib/image-hosts";
 import { formatKes, discountPercent, type Product } from "@/lib/dropship/catalog";
-import { categoryNeedsFill, HOME_CATEGORIES, HOME_FILL, pickCategoryCover } from "@/lib/dropship/home-visual";
-import { productPath, shopDepartmentByCategory, SHOP_DEPARTMENTS } from "@/lib/dropship/shop-search";
+import { HOME_CATEGORIES, pickCategoryCover } from "@/lib/dropship/home-visual";
+import { productPath, shopDepartmentByCategory, type ShopDepartment } from "@/lib/dropship/shop-search";
 
 type SortKey = "featured" | "price-asc" | "price-desc" | "rating" | "discount";
 type PriceBand = "all" | "under" | "mid" | "over";
@@ -88,8 +88,8 @@ function Showcase({ stock, discount }: { stock: Product[]; discount: number | nu
 
   const banners = [
     ["Discover the Latest Deals", discount ? `Up to ${discount}% Off` : "Shop Without Borders", "/?catalog=1"],
-    ["Explore the collection", "Shop Fashion", "/department/fashion"],
-    ["Shop by department", "Electronics", "/department/electronics"],
+    ["Explore the collection", "Shop the catalog", "/?catalog=1"],
+    ["Shop by category", "Browse departments", "/#categories"],
   ] as const;
   const count = covers[4] ? banners.length : 2;
   useEffect(() => {
@@ -123,8 +123,8 @@ function Showcase({ stock, discount }: { stock: Product[]; discount: number | nu
       </button>)}
     </section>
     <div className="bv-panels" role="region" aria-label="Featured deals" tabIndex={0}>
-      <Link href="/department/fashion" className="group relative flex flex-col">
-        <h2>Featured fashion</h2>
+      <Link href="/?catalog=1" className="group relative flex flex-col">
+        <h2>Featured products</h2>
         <div className="relative flex-1 overflow-hidden rounded-md bg-mint">
           {covers[0] ? <Photo item={covers[0]}/> : <Image src="/brand/home/hero.png" alt="" fill sizes="32vw" className="object-cover object-left"/>}
         </div>
@@ -136,7 +136,7 @@ function Showcase({ stock, discount }: { stock: Product[]; discount: number | nu
           {HOME_CATEGORIES.slice(1).map((c,i) => {
             const item = picks[i] ?? covers[i+1];
             const Icon = categoryIcons[c.slug];
-            return <Link key={c.slug} className="group relative flex flex-col border-b" href={item ? productPath(item.id) : "/department/"+c.slug}>
+            return <Link key={c.slug} className="group relative flex flex-col border-b" href={item ? productPath(item.id) : "/?catalog=1"}>
               <span className="relative grid flex-1 place-items-center overflow-hidden">{item ? <Photo item={item}/> : <Icon size={36} className="text-forest"/>}</span>
               <span className="max-w-full truncate text-xs">{item ? formatKes(item.price) : c.label}</span>
             </Link>;
@@ -146,7 +146,7 @@ function Showcase({ stock, discount }: { stock: Product[]; discount: number | nu
       <div className="grid grid-cols-2 grid-rows-2 gap-3 !bg-transparent !p-0 !shadow-none">
         {[4,1,2].map((k,i) => {
           const c = HOME_CATEGORIES[k], Icon = categoryIcons[c.slug], item = stock[i+4] ?? covers[k];
-          return <Link key={k} href={item ? productPath(item.id) : "/department/"+c.slug} className={`group relative grid place-items-center overflow-hidden rounded-lg bg-white shadow-sm ${i===2 ? "col-span-2 grid-cols-2" : ""}`}>
+          return <Link key={k} href={item ? productPath(item.id) : "/?catalog=1"} className={`group relative grid place-items-center overflow-hidden rounded-lg bg-white shadow-sm ${i===2 ? "col-span-2 grid-cols-2" : ""}`}>
             <span className={`relative grid h-full w-full place-items-center ${["bg-red-100","bg-indigo-100","bg-sky-100"][i]}`}>{item ? <Photo item={item}/> : <Icon size={46}/>}</span>
             {i===2 && <span className="px-2 text-sm font-bold"><span className="line-clamp-2 [overflow-wrap:anywhere]">{item?.name ?? c.label}</span><span className="bv-pill mt-2 !px-4">Shop Now</span></span>}
           </Link>;
@@ -156,7 +156,7 @@ function Showcase({ stock, discount }: { stock: Product[]; discount: number | nu
     <div className="mx-auto grid w-[94%] max-w-[1440px] grid-cols-2 gap-3 md:grid-cols-4">
       {HOME_CATEGORIES.slice(0,4).map((c,i) => {
         const Icon=categoryIcons[c.slug];
-        return <Link key={c.slug} href={"/department/"+c.slug} className="group relative grid aspect-[1.7] place-items-center overflow-hidden rounded-lg bg-mint">
+        return <Link key={c.slug} href="/?catalog=1" className="group relative grid aspect-[1.7] place-items-center overflow-hidden rounded-lg bg-mint">
           {covers[i] ? <Photo item={covers[i]}/> : <Icon size={54} className="text-forest"/>}
           <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent pt-8 pb-3 text-center text-sm font-semibold text-white">{c.label}</span>
         </Link>;
@@ -168,8 +168,9 @@ function Showcase({ stock, discount }: { stock: Product[]; discount: number | nu
 
 export default function ShopClient({
   initialProducts,
+  departments = [],
 }: {
-  departments?: unknown;
+  departments?: ShopDepartment[];
   initialProducts: Product[];
 }) {
   const [products, setProducts] = useState<Product[]>(initialProducts);
@@ -178,7 +179,7 @@ export default function ShopClient({
   const [priceBand, setPriceBand] = useState<PriceBand>("all");
   const [inStockOnly, setInStockOnly] = useState(false);
   const [saleOnly, setSaleOnly] = useState(false);
-  const [hydrating, setHydrating] = useState(true);
+  const [hydrating] = useState(false);
   const [pulling, setPulling] = useState(false);
   const [supplierNote, setSupplierNote] = useState<string | null>(null);
   const [focus, setFocus] = useState<{ query: string; ids: number[] }>({ query: "", ids: [] });
@@ -229,54 +230,6 @@ export default function ShopClient({
       if (!signal.aborted) setPulling(false);
     }
   }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (searchQuery.trim() || catalogView) return;
-    const hydrate = async () => {
-      let configured = false;
-      try {
-        const response = await fetch("/api/dropship/search", { cache: "no-store" });
-        const body = (await response.json()) as { configured?: boolean };
-        configured = Boolean(body.configured);
-      } catch {
-        return;
-      }
-      if (!configured || cancelled) return;
-
-      const merge = (incoming: Product[]) => {
-        if (incoming.length === 0) return;
-        setProducts((prev) => {
-          const incomingIds = new Set(incoming.map((item) => item.id));
-          return [...incoming, ...prev.filter((item) => !incomingIds.has(item.id))];
-        });
-      };
-
-      let catalog = initialProducts;
-      for (const category of HOME_FILL) {
-        if (cancelled) return;
-        if (!categoryNeedsFill(catalog, category.slug)) continue;
-        const params = new URLSearchParams({ q: category.query, category: category.department, fill: "1" });
-        try {
-          const response = await fetch(`/api/dropship/search?${params.toString()}`, { cache: "no-store" });
-          const body = (await response.json()) as { products?: Product[] };
-          const incoming = Array.isArray(body.products) ? body.products : [];
-          if (cancelled) return;
-          merge(incoming);
-          if (incoming.length > 0) {
-            const incomingIds = new Set(incoming.map((item) => item.id));
-            catalog = [...incoming, ...catalog.filter((item) => !incomingIds.has(item.id))];
-          }
-        } catch {
-          /* keep filling remaining departments */
-        }
-      }
-    };
-    void hydrate().finally(() => { if (!cancelled) setHydrating(false); });
-    return () => {
-      cancelled = true;
-    };
-  }, [initialProducts, searchQuery, catalogView]);
 
   useEffect(() => {
     const q = searchQuery.trim();
@@ -365,10 +318,10 @@ export default function ShopClient({
               </div>}
             </div> : loading ? <ShelfLoading/> : <p role="status" className="py-6 text-ink-muted">No products are available right now. Please check back soon.</p>}
           </div>
-          <section id="categories" className="bv-block">
+          {departments.length > 0 ? <section id="categories" className="bv-block">
             <SectionHeader title="Start exploring now" href="/?catalog=1"/>
             <div className="bv-rail mt-6 grid auto-cols-[38%] grid-flow-col gap-3 overflow-x-auto sm:auto-cols-[23%] lg:auto-cols-[17%]">
-              {SHOP_DEPARTMENTS.map(d => {
+              {departments.map(d => {
                 const item = pickCategoryCover(stocked,d.slug) ?? stocked.find(p => shopDepartmentByCategory(p.category)?.slug === d.slug);
                 return <Link key={d.slug} href={"/department/"+d.slug} className="group min-w-0 rounded-lg border p-2 text-center text-xs sm:text-sm [overflow-wrap:anywhere]">
                   <span className="relative grid aspect-square place-items-center overflow-hidden">{item ? <Photo item={item}/> : <ShoppingBag className="text-forest" size={40}/>}</span>
@@ -376,7 +329,7 @@ export default function ShopClient({
                 </Link>;
               })}
             </div>
-          </section>
+          </section> : null}
           <section id="best" className="bv-block">
             <SectionHeader title="Best selling product" href="/?catalog=1"/>
             {loading ? <ShelfLoading/> : !best.length ? <EmptyShelf/> : <div className={best.length === 6 ? "bv-mosaic" : "bv-mosaic bv-small"}>
@@ -409,7 +362,7 @@ export default function ShopClient({
       ) : (
         <div className="mx-auto w-full max-w-[1440px] px-4 pt-5 md:px-12 lg:px-20">
           <h1 className="mb-4 text-[22px] font-bold text-ink">
-            {selectedCategory === "All" ? "Shop results" : selectedCategory === "Phone" ? "Phones" : selectedCategory}
+            {selectedCategory === "All" ? "Shop results" : selectedCategory}
           </h1>
           <div className="mb-3 rounded-2xl bg-white px-3 py-2 shadow-sm">
             <div className="flex items-center gap-2 sm:hidden">

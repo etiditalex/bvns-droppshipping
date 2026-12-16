@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PUBLIC_COLUMNS, mapProductRow, type Product } from "./catalog";
-import { mapSupplierCategory, normalizeShopDepartment } from "./shop-search";
+import { SHOP_DEPARTMENTS, mapSupplierCategory, normalizeShopDepartment } from "./shop-search";
 import { catalogMatcher, matchesTerms, searchTerms } from "./search-match";
 import { matchesDevice, searchIntent } from "./device-match";
 
@@ -168,6 +168,10 @@ export async function pullEbayIntoCatalog(admin: SupabaseClient, input: Input): 
       legacy ? "item/get_item_by_legacy_id?legacy_item_id=" + legacy : "item_summary/search?" + params,
     );
     const items = legacy ? [response] : (response.itemSummaries ?? []);
+    const filed =
+      input.category?.trim() ||
+      SHOP_DEPARTMENTS.find((department) => department.id.toLowerCase() === q.toLowerCase())?.id ||
+      "";
     const matches = catalogMatcher(q);
     const seen = new Set<string>();
     const drafts = items.flatMap((item) => {
@@ -187,7 +191,8 @@ export async function pullEbayIntoCatalog(admin: SupabaseClient, input: Input): 
         return [];
       if (!matchesDevice(name, searchIntent(legacy ? "" : q, input.category ?? ""), cost)) return [];
       seen.add(key);
-      const category = normalizeShopDepartment(path, input.category);
+      const leaf = path.split(/[>/|:]+/).map((part) => part.trim()).filter(Boolean).at(-1) || path;
+      const category = normalizeShopDepartment(leaf, filed);
       return [
         {
           name,

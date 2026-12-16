@@ -34,17 +34,17 @@ export function searchIntent(query: string, category: string): DeviceIntent {
   const q = query.toLowerCase().replace(/\biphone(?=\d)/g, "iphone ");
   const cat = category.trim().toLowerCase();
   if (ACCESSORY.test(q) || FURNITURE_ADDON.test(q) || /\b(?:desk|table)\s+(?:lamps?|lights?)\b/.test(q)) return null;
-  if (cat === "phone" || /\b(?:galaxy\s+[asmz]\d+|pixel\s+\d+|redmi\s+(?:note\s+)?\d+)\b/.test(q) || /\b(phones?|smartphones?|iphones?)\b/.test(q)) return "phone";
+  if (cat === "phone" || cat.includes("cell phone") || /\b(?:galaxy\s+[asmz]\d+|pixel\s+\d+|redmi\s+(?:note\s+)?\d+)\b/.test(q) || /\b(phones?|smartphones?|iphones?)\b/.test(q)) return "phone";
   if (wantsFurniture(q)) return "furniture";
-  if (cat === "computers" || /\b(laptops?|notebooks?|macbooks?|ultrabooks?|chromebooks?|computers?|desktops?|mini\s*pcs?)\b/.test(q)) {
+  if (cat === "computers" || cat.includes("computer") || cat.includes("tablet") || /\b(laptops?|notebooks?|macbooks?|ultrabooks?|chromebooks?|computers?|desktops?|mini\s*pcs?)\b/.test(q)) {
     return "computer";
   }
   return null;
 }
 
 export function departmentFromIntent(intent: DeviceIntent): string {
-  if (intent === "phone") return "Phone";
-  if (intent === "computer") return "Computers";
+  if (intent === "phone") return "Cell Phones & Accessories";
+  if (intent === "computer") return "Computers/Tablets & Networking";
   return "";
 }
 

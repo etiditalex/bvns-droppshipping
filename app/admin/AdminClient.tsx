@@ -1018,6 +1018,7 @@ function Catalog({
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [clearing, setClearing] = useState(false);
 
   const visible = products.filter((product) => {
     if (!query) return true;
@@ -1089,6 +1090,24 @@ function Catalog({
     }
   };
 
+  const clearCatalog = async () => {
+    if (products.length === 0 || clearing) return;
+    const ok = confirm(`Delete all ${products.length} products from the shop? Past orders stay. This cannot be undone.`);
+    if (!ok) return;
+    if (prompt("Type DELETE to remove every product.") !== "DELETE") return;
+    setClearing(true);
+    setFormError(null);
+    try {
+      await api("/api/admin/products", { method: "DELETE", body: JSON.stringify({ confirm: "DELETE" }) });
+      resetForm();
+      onChanged();
+    } catch (cause: unknown) {
+      setFormError(cause instanceof Error ? cause.message : "Could not delete the catalog");
+    } finally {
+      setClearing(false);
+    }
+  };
+
   const remove = async (row: ProductRow) => {
     if (!confirm(`Delete “${row.name}”? This removes it from the storefront.`)) return;
     setDeletingId(row.id);
@@ -1121,6 +1140,14 @@ function Catalog({
         </button>
         <button type="button" onClick={onChanged} className="rounded-lg border border-[#E4E7EF] bg-white px-4 py-2.5 text-sm font-semibold">
           Refresh
+        </button>
+        <button
+          type="button"
+          disabled={clearing || products.length === 0}
+          onClick={() => void clearCatalog()}
+          className="rounded-lg border border-[#E10600] bg-white px-4 py-2.5 text-sm font-semibold text-brand disabled:opacity-50"
+        >
+          {clearing ? "Deleting…" : "Delete all products"}
         </button>
         <button
           type="button"
@@ -1379,7 +1406,7 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
     <div>
       <PageTitle
         title="Import products"
-        lede="Type what you want, then pick the department. Phones, computers, and furniture keep the real item — cases, chargers, covers, cushions, and chair socks are dropped."
+        lede="Search AliExpress or eBay, then pick a category. That category is saved on the products and shows on the shop. Leave it on Match from supplier to keep the supplier's own category."
       />
       <form onSubmit={pull} className="flex flex-col items-stretch gap-3 xl:flex-row xl:items-end">
         <label className="block text-[13px] font-medium">Supplier
@@ -1395,7 +1422,7 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
             disabled={importing}
             value={supplierQuery}
             onChange={(event) => setSupplierQuery(event.target.value)}
-            placeholder={supplier === "ebay" ? "Search eBay US or paste an ebay.com/itm link" : department === "Phone" ? "android smartphone 128GB" : department === "Computers" ? "15.6 inch laptop 8GB" : "phones, laptop, or a product link"}
+            placeholder={supplier === "ebay" ? "TVs, or paste an ebay.com/itm link" : "TVs, phones, or a product link"}
             className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] bg-white px-3 py-3 text-sm outline-none focus:border-forest"
           />
         </label>
@@ -1410,7 +1437,7 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
             <option value="">Match from supplier</option>
             {SHOP_DEPARTMENTS.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.id}
+                {item.title}
               </option>
             ))}
           </select>

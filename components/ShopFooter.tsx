@@ -6,11 +6,8 @@ import { FormEvent, useState } from "react";
 import { SITE_NAME } from "@/lib/site";
 
 const SHOP_LINKS = [
-  { href: "/department/fashion", label: "Clothing" },
-  { href: "/department/accessories", label: "Accessories" },
-  { href: "/department/home", label: "Home & Living" },
-  { href: "/department/beauty", label: "Beauty" },
-  { href: "/department/electronics", label: "Electronics" },
+  { href: "/?catalog=1", label: "All products" },
+  { href: "/#categories", label: "Categories" },
 ];
 
 const COMPANY_LINKS = [

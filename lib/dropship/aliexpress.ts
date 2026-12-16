@@ -368,9 +368,9 @@ function toDrafts(products: RawProduct[], categoryLabel: string, intent: DeviceI
     const original = firstMoney(product, ORIGINAL_PRICE_FIELDS);
     const gallery = smallList.map(httpsUrl).filter((url): url is string => Boolean(url && url !== image)).slice(0, 6);
     const supplierCategory = String(
-      productField(product, ["first_level_category_name", "firstLevelCategoryName", "second_level_category_name", "secondLevelCategoryName"]) ?? ""
+      productField(product, ["second_level_category_name", "secondLevelCategoryName", "first_level_category_name", "firstLevelCategoryName"]) ?? ""
     );
-    const category = normalizeShopDepartment(supplierCategory, categoryLabel || supplierDepartment(product) || undefined);
+    const category = normalizeShopDepartment(supplierCategory, categoryLabel || undefined);
     drafts.push({
       name: title,
       price_kes: sale,
@@ -472,7 +472,10 @@ export async function pullAliExpressIntoCatalog(
   const pageSize = Math.max(1, Math.min(40, Math.trunc(input.pageSize ?? 20)));
   const requestedCategory = String(input.category ?? "").trim().slice(0, 80);
   const intent = productIdsFromQuery(query).length ? null : searchIntent(query, requestedCategory);
-  const category = requestedCategory || departmentFromIntent(intent);
+  const named = SHOP_DEPARTMENTS.find(
+    (department) => department.id.toLowerCase() === query.toLowerCase() || department.slug === query.toLowerCase()
+  )?.id;
+  const category = requestedCategory || named || departmentFromIntent(intent);
 
   let fetched: { products: RawProduct[]; status: NonNullable<SupplierPullResult["status"]>; detail?: string };
   try {
@@ -503,23 +506,6 @@ export async function pullAliExpressIntoCatalog(
   const drafts = toDrafts(fetched.products, category, intent).slice(0, pageSize);
   if (drafts.length === 0) {
     return { configured: true, products: [], status: "empty", warning: "No matching products found. Check the model, spelling or selected department." };
-  }
-
-  const sourceIds = drafts.map((draft) => draft.source_product_id);
-  const existing = await admin
-    .from("products")
-    .select("source_product_id,category")
-    .eq("source", "aliexpress")
-    .in("source_product_id", sourceIds);
-  const knownDepartments = new Set(SHOP_DEPARTMENTS.map((department) => department.id));
-  const existingCategory = new Map(
-    ((existing.data ?? []) as { source_product_id: string; category: string }[]).map((row) => [row.source_product_id, row.category])
-  );
-  if (!category) {
-    for (const draft of drafts) {
-      const previous = existingCategory.get(draft.source_product_id);
-      if (previous && knownDepartments.has(previous)) draft.category = previous;
-    }
   }
 
   const { data, error } = await admin

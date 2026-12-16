@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { MapPin, Search, ShoppingCart, UserRound, Menu } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
-import { SHOP_DEPARTMENTS } from "@/lib/dropship/shop-search";
+import { shopDepartmentPath, type ShopDepartment } from "@/lib/dropship/shop-search";
 
-export default function MarketHeader() {
+export default function MarketHeader({ departments = [] }: { departments?: ShopDepartment[] }) {
   const query = useSearchParams().get("q") ?? "";
   const count = useCart().getTotalItems();
   return (
@@ -31,7 +31,7 @@ export default function MarketHeader() {
         <Link href="/#faq">Help</Link><Link href="/contact">Contact</Link>
       </nav>
       <nav aria-label="Departments" className="flex justify-between gap-5 overflow-x-auto whitespace-nowrap py-1 text-xs [scrollbar-width:none] lg:text-sm">
-        {SHOP_DEPARTMENTS.map(d => <Link key={d.slug} className="shrink-0 hover:text-forest" href={`/department/${d.slug}`}>{d.title.replace(" in Kenya","")}</Link>)}
+        {departments.map(d => <Link key={d.slug} className="shrink-0 hover:text-forest" href={shopDepartmentPath(d)}>{d.title}</Link>)}
       </nav>
     </header>
   );

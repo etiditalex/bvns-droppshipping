@@ -3,11 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import JsonLd from "@/components/JsonLd";
 import ProductCard from "@/components/shop/ProductCard";
-import { suppliers, pullStorefront } from "@/lib/dropship/suppliers";
-import { loadActiveProducts, supplierSearchForDepartment, type Product } from "@/lib/dropship/catalog";
+import { loadActiveProducts, type Product } from "@/lib/dropship/catalog";
 import { getShopDepartments } from "@/lib/dropship/departments-server";
 import { productPath, shopDepartmentByCategory, shopDepartmentPath, shopDepartmentUrl, type ShopDepartment } from "@/lib/dropship/shop-search";
-import { adminClient } from "@/lib/supabase/admin";
 import { publicClient } from "@/lib/supabase/public";
 import { pageMetadata } from "@/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -26,18 +24,7 @@ async function readDepartmentProducts(department: ShopDepartment): Promise<Produ
 }
 
 async function loadDepartmentProducts(department: ShopDepartment): Promise<Product[]> {
-  const saved = await readDepartmentProducts(department);
-  if (saved.length >= 4) return saved;
-  const supplier = supplierSearchForDepartment(department.id);
-  const admin = adminClient();
-  if (!supplier || !admin || (!suppliers().aliexpress && !suppliers().ebayPublic)) return saved;
-  try {
-    await pullStorefront(admin, { query: supplier.query, category: supplier.id, automatic: true, pageSize: 20 });
-  } catch {
-    return saved;
-  }
-  const refreshed = await readDepartmentProducts(department);
-  return refreshed.length > 0 ? refreshed : saved;
+  return readDepartmentProducts(department);
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {

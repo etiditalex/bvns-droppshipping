@@ -33,16 +33,20 @@ export default async function ShopDropshipGuide() {
           still apply on supplier shipments, so ask us before you order if you need that confirmed.
         </p>
 
-        <h3>Departments you can shop</h3>
-        <p>
-          {departments.map((department, index) => (
-            <span key={department.slug}>
-              {index > 0 ? ", " : null}
-              <Link href={shopDepartmentPath(department)}>{department.title.replace(" in Kenya", "")}</Link>
-            </span>
-          ))}
-          . Open a department to see the products already saved in that group, with prices in shillings.
-        </p>
+        {departments.length > 0 ? (
+          <>
+            <h3>Departments you can shop</h3>
+            <p>
+              {departments.map((department, index) => (
+                <span key={department.slug}>
+                  {index > 0 ? ", " : null}
+                  <Link href={shopDepartmentPath(department)}>{department.title.replace(" in Kenya", "")}</Link>
+                </span>
+              ))}
+              . Open a department to see the products already saved in that group, with prices in shillings.
+            </p>
+          </>
+        ) : null}
 
         <h3>Delivery</h3>
         <p>
