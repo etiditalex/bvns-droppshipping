@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Body, Head, Html, Img, Preview } from "@react-email/components";
+import { SITE_URL } from "@/lib/site";
 
 const font = "Arial, Helvetica, sans-serif";
 
@@ -14,6 +15,8 @@ export default function AdminSignInCodeEmail({
   logoSrc?: string;
 }) {
   const digits = code.replace(/\s/g, "").split("");
+  const plainCode = digits.join("");
+  const copyHref = `${SITE_URL}/admin/code#${plainCode}`;
 
   return (
     <Html lang="en">
@@ -160,6 +163,42 @@ export default function AdminSignInCodeEmail({
                               </table>
                             </td>
                           ))}
+                        </tr>
+                      </tbody>
+                    </table>
+                    <p
+                      style={{
+                        margin: "18px 0 0",
+                        fontFamily: "Consolas, 'Courier New', monospace",
+                        fontSize: "20px",
+                        lineHeight: "28px",
+                        fontWeight: 700,
+                        letterSpacing: "0.28em",
+                        color: "#151321",
+                      }}
+                    >
+                      {plainCode}
+                    </p>
+                    <table role="presentation" cellPadding={0} cellSpacing={0} border={0} style={{ marginTop: "22px", borderCollapse: "collapse" }}>
+                      <tbody>
+                        <tr>
+                          <td align="center" style={{ borderRadius: "8px", backgroundColor: "#087549" }}>
+                            <a
+                              href={copyHref}
+                              style={{
+                                display: "inline-block",
+                                padding: "14px 28px",
+                                fontFamily: font,
+                                fontSize: "15px",
+                                lineHeight: "20px",
+                                fontWeight: 700,
+                                color: "#ffffff",
+                                textDecoration: "none",
+                              }}
+                            >
+                              Copy code
+                            </a>
+                          </td>
                         </tr>
                       </tbody>
                     </table>
