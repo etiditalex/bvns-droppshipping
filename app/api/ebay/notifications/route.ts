@@ -31,12 +31,19 @@ export function GET(request: Request) {
 async function signingKey(kid: string) {
   const cached = keys.get(kid);
   if (cached && cached.until > Date.now()) return cached;
-  const info = await notificationKey(kid);
-  const digest = info.digest.toLowerCase().replace("-", "");
+  const info = await notificationKey(kid).catch((error) => {
+    const stage = error?.message === "auth" ? "oauth" :
+      error?.message === "Missing eBay credentials" ? "configuration" : "key lookup";
+    console.error("[ebay-notifications]", stage, Number(error?.httpStatus) || "unavailable");
+    return null;
+  });
+  if (!info) return null;
+  const digest = info.digest.trim().toLowerCase().replace("-", "");
   if (!["sha1", "sha256"].includes(digest)) throw new Error("Unexpected eBay digest");
-  const key = info.key.includes("BEGIN PUBLIC KEY")
-    ? createPublicKey(info.key)
-    : createPublicKey({ key: Buffer.from(info.key, "base64"), format: "der", type: "spki" });
+  // Accept compact PEM, escaped line breaks and raw base64 SPKI.
+  const encoded = info.key.replace(/-----(?:BEGIN|END) PUBLIC KEY-----/g, "")
+    .replace(/\\[rn]|\s/g, "");
+  const key = createPublicKey({ key: Buffer.from(encoded, "base64"), format: "der", type: "spki" });
   if (key.asymmetricKeyType !== "ec") throw new Error("Unexpected eBay key type");
   const entry = { key, digest, until: Date.now() + 3600000 };
   if (keys.size >= 16) keys.clear();
@@ -61,9 +68,12 @@ export async function POST(request: Request) {
     return new Response(null, { status: 412 });
   }
   try {
-    const { key, digest } = await signingKey(kid);
+    const entry = await signingKey(kid);
+    if (!entry) return new Response(null, { status: 503 });
+    const { key, digest } = entry;
     if (!verify(digest, raw, key, Buffer.from(signed, "base64"))) return new Response(null, { status: 412 });
   } catch {
+    console.error("[ebay-notifications] signing key or signature processing failed");
     return new Response(null, { status: 503 });
   }
   try {

@@ -57,7 +57,7 @@ async function issueToken() {
       scope: "https://api.ebay.com/oauth/api_scope",
     }),
   });
-  if (!res.ok) throw new Error("auth");
+  if (!res.ok) throw Object.assign(new Error("auth"), { httpStatus: res.status });
   const json = await res.json();
   if (!json.access_token) throw new Error("auth");
   cached = { value: json.access_token, expiry: Date.now() + (Number(json.expires_in) - 90) * 1000 };
@@ -265,7 +265,7 @@ export async function notificationKey(kid: string): Promise<{ key: string; diges
       if (cached?.value === token) cached = undefined;
       continue;
     }
-    if (!response.ok) throw new Error("eBay public key unavailable");
+    if (!response.ok) throw Object.assign(new Error("eBay public key unavailable"), { httpStatus: response.status });
     return response.json();
   }
   throw new Error("eBay authentication failed");
