@@ -130,9 +130,7 @@
 }
 .promo {
   margin: 26px 0;
-  background:
-    radial-gradient(ellipse at 70% 110%, #ffbe37, transparent 48%),
-    linear-gradient(108deg, #ff870c, #ff5004 64%, #f66d12);
+  background: #d52031;
   padding: clamp(18px, 2.1vw, 32px);
   color: white;
   border-radius: 10px;
@@ -147,7 +145,7 @@
   font-weight: 900;
   line-height: 1.1;
   margin-bottom: 18px;
-  text-shadow: 0 2px 1px #a74412;
+  text-shadow: 0 2px 1px #0002;
 }
 .tickets {
   gap: 12px;
@@ -158,21 +156,22 @@
   align-content: center;
   flex: 1;
   text-align: center;
-  background: linear-gradient(120deg, #fffdf4, #ffe0a5);
-  color: #773500;
+  background: white;
+  color: #097a4c;
   min-height: clamp(82px, 8.6vw, 129px);
   padding: 10px;
   border-radius: 9px;
-  box-shadow:
-    0 3px 0 #aa4807,
-    0 5px 12px #8c300747;
+  box-shadow: 0 4px 10px #0002;
   font-size: clamp(18px, 2vw, 32px);
   font-weight: 900;
   line-height: 1.05;
 }
 .tickets a:first-child {
-  background: linear-gradient(110deg, #462408, #803600);
-  color: #ffe1a2;
+  background: #097a4c;
+  color: white;
+}
+.tickets a:nth-child(2) {
+  color: #d52031;
 }
 .tickets small {
   font-size: 13px;
@@ -187,7 +186,7 @@
 }
 .promo-side a {
   background: white;
-  color: #672a08;
+  color: #097a4c;
   justify-content: center;
   margin-top: 16px;
   padding: 10px;
