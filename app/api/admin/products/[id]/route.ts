@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { ADMIN_PRODUCT_COLUMNS, parseProductInput } from "@/lib/product-input";
+import { refreshShop } from "@/lib/shop-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,7 @@ export async function PATCH(req: Request, { params }: Params) {
     .maybeSingle();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   if (!data) return NextResponse.json({ error: "Unknown product." }, { status: 404 });
+  refreshShop();
   return NextResponse.json({ product: data });
 }
 
@@ -39,5 +41,6 @@ export async function DELETE(req: Request, { params }: Params) {
 
   const { error } = await auth.admin.from("products").delete().eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  refreshShop();
   return NextResponse.json({ deleted: id });
 }

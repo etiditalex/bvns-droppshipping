@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { ADMIN_PRODUCT_COLUMNS, parseProductInput } from "@/lib/product-input";
+import { refreshShop } from "@/lib/shop-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -29,13 +30,17 @@ export async function DELETE(req: Request) {
   for (;;) {
     const { data, error: readError } = await auth.admin.from("products").select("id").order("id").limit(200);
     if (readError) return NextResponse.json({ error: readError.message }, { status: 500 });
-    const ids = (data ?? []).map((row) => row.id).filter((id): id is number => typeof id === "number");
+    const ids = (data ?? []).map((row) => Number(row.id)).filter((id) => Number.isInteger(id) && id > 0);
+    if ((data?.length ?? 0) > 0 && ids.length === 0) {
+      return NextResponse.json({ error: "Product ids could not be read." }, { status: 500 });
+    }
     if (ids.length === 0) break;
     const { error } = await auth.admin.from("products").delete().in("id", ids);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     deleted += ids.length;
     if (ids.length < 200) break;
   }
+  if (deleted > 0) refreshShop();
   return NextResponse.json({ deleted });
 }
 
@@ -52,5 +57,6 @@ export async function POST(req: Request) {
     .select(ADMIN_PRODUCT_COLUMNS)
     .single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  refreshShop();
   return NextResponse.json({ product: data });
 }

@@ -1,4 +1,5 @@
 import { HOME_FILL } from "@/lib/dropship/home-visual";
+import { refreshShop } from "@/lib/shop-cache";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { adminClient } from "@/lib/supabase/admin";
@@ -41,6 +42,7 @@ export async function GET(req: NextRequest) {
 
   const automatic = req.nextUrl.searchParams.get("fill") === "1" && HOME_FILL.some(c => c.department === category && c.query === query);
   const result = await pullStorefront(admin, { query, category: automatic ? category : undefined, automatic, pageSize: 20 });
+  if (result.products.length > 0) refreshShop();
   return NextResponse.json({
     configured: result.configured,
     products: result.products,
@@ -77,6 +79,7 @@ export async function POST(req: NextRequest) {
 
   if (body.supplier === "ebay") {
     const result = await pullEbayIntoCatalog(auth.admin, {query,category:typeof body.category === "string" ? body.category.trim().slice(0,80) : "",pageSize:body.pageSize ?? 30});
+    if (!result.preview && result.products.length > 0) refreshShop();
     return NextResponse.json({...result,pulled:result.preview ? 0 : result.products.length});
   }
   if (body.supplier && body.supplier !== "aliexpress") return NextResponse.json({error:"Unknown supplier."},{status:400});
@@ -97,6 +100,7 @@ export async function POST(req: NextRequest) {
     category: body.category,
     pageSize: body.pageSize ?? 30,
   });
+  if (result.products.length > 0) refreshShop();
 
   return NextResponse.json({
     configured: result.configured,

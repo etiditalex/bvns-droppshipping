@@ -1098,7 +1098,10 @@ function Catalog({
     setClearing(true);
     setFormError(null);
     try {
-      await api("/api/admin/products", { method: "DELETE", body: JSON.stringify({ confirm: "DELETE" }) });
+      const result = (await api("/api/admin/products", { method: "DELETE", body: JSON.stringify({ confirm: "DELETE" }) })) as {
+        deleted?: number;
+      };
+      if (!result.deleted) throw new Error("No products were removed.");
       resetForm();
       onChanged();
     } catch (cause: unknown) {
