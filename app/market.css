@@ -115,7 +115,7 @@
   font-weight: 400;
   font-size: 16px;
 }
-.market-nav button,
+.market-nav form button,
 .pill-row button {
   display: grid;
   place-items: center;
@@ -124,7 +124,7 @@
   height: 36px;
   flex: none;
 }
-.market-nav button {
+.market-nav form button {
   background: #171717;
   color: white;
 }
@@ -420,4 +420,155 @@
 }
 .market-grid article .text-forest {
   overflow-wrap: anywhere;
+}
+
+.account-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  color: #191919;
+  background: white;
+  width: min(620px, calc(100vw - 28px));
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.account-dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+.account-panel {
+  position: relative;
+  padding: clamp(48px, 6.5vh, 62px) 12% 30px;
+}
+.account-close {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.login-card {
+  text-align: center;
+  font-size: 15px;
+}
+.login-card h2 {
+  font-size: clamp(23px, 3vw, 28px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.login-protected {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 14px;
+  margin: 14px 0 clamp(22px, 5vh, 44px);
+}
+.login-card input.field {
+  border: 1px solid #c9c9c9;
+  border-radius: 0;
+  height: 56px;
+  font-size: 18px;
+  padding: 0 14px;
+  margin: 0;
+}
+.login-card input::placeholder {
+  color: #929292;
+}
+.login-card > button {
+  height: 56px;
+  border-radius: 0;
+  margin: 22px 0 16px;
+  font-weight: 600;
+  font-size: 21px;
+}
+.login-card > button:disabled {
+  background: #d2d2d2;
+  color: white;
+  opacity: 1;
+  cursor: default;
+}
+.login-card [role="alert"] {
+  margin-top: 10px;
+}
+.login-help,
+.login-note a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.login-help {
+  display: inline-block;
+  color: #707070;
+  margin: 4px auto;
+}
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: clamp(16px, 3.8vh, 32px) 0;
+  color: #737373;
+}
+.login-divider:before,
+.login-divider:after {
+  content: "";
+  height: 1px;
+  background: #d3d3d3;
+  flex: 1;
+}
+.login-methods {
+  display: flex;
+  justify-content: center;
+  gap: 18%;
+}
+.login-methods button {
+  display: grid;
+  justify-items: center;
+  grid-template-rows: 50px auto auto;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: default;
+}
+.login-methods small {
+  color: #737373;
+  font-weight: 400;
+  font-size: 12px;
+}
+.login-country {
+  font-size: 14px;
+  margin: 26px 0 10px;
+}
+.login-country strong {
+  font-weight: 600;
+}
+.login-note {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #707070;
+}
+@media (max-width: 550px) {
+  .account-panel {
+    padding: 54px 6% 24px;
+  }
+  .account-close {
+    top: 3px;
+    right: 3px;
+  }
+  .login-card input.field,
+  .login-card > button {
+    height: 50px;
+  }
+  .login-card > button {
+    font-size: 18px;
+    margin: 16px 0 10px;
+  }
+  .login-protected {
+    font-size: 13px;
+  }
 }
