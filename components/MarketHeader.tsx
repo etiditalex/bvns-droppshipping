@@ -30,7 +30,7 @@ export default function MarketHeader({ departments = [] }: { departments?: ShopD
         <Link className="ml-auto text-forest" href="/">Home</Link><Link href="/?catalog=1">Products</Link>
         <Link href="/#faq">Help</Link><Link href="/contact">Contact</Link>
       </nav>
-      <nav aria-label="Departments" className="flex justify-between gap-5 overflow-x-auto whitespace-nowrap py-1 text-xs [scrollbar-width:none] lg:text-sm">
+      <nav aria-label="Departments" className="bv-departments py-1 text-xs lg:text-sm">
         {departments.map(d => <Link key={d.slug} className="shrink-0 hover:text-forest" href={shopDepartmentPath(d)}>{d.title}</Link>)}
       </nav>
     </header>

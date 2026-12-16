@@ -1019,6 +1019,8 @@ function Catalog({
   const [formError, setFormError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const [sorting, setSorting] = useState(false);
+  const [sortNote, setSortNote] = useState<string | null>(null);
 
   const visible = products.filter((product) => {
     if (!query) return true;
@@ -1090,6 +1092,28 @@ function Catalog({
     }
   };
 
+  const sortDepartments = async () => {
+    if (products.length === 0 || sorting) return;
+    setSorting(true);
+    setFormError(null);
+    setSortNote(null);
+    try {
+      const result = (await api("/api/admin/products/refile", { method: "POST" })) as { updated?: number; kept?: number };
+      const updated = Number(result.updated ?? 0);
+      const kept = Number(result.kept ?? 0);
+      setSortNote(
+        updated > 0
+          ? `Moved ${updated} product${updated === 1 ? "" : "s"} into a matching department. ${kept} stayed as they were.`
+          : "Every product is already in a matching department, or its label could not be matched."
+      );
+      onChanged();
+    } catch (cause: unknown) {
+      setFormError(cause instanceof Error ? cause.message : "Could not sort the products");
+    } finally {
+      setSorting(false);
+    }
+  };
+
   const clearCatalog = async () => {
     if (products.length === 0 || clearing) return;
     const ok = confirm(`Delete all ${products.length} products from the shop? Past orders stay. This cannot be undone.`);
@@ -1146,6 +1170,14 @@ function Catalog({
         </button>
         <button
           type="button"
+          disabled={sorting || products.length === 0}
+          onClick={() => void sortDepartments()}
+          className="rounded-lg border border-[#E4E7EF] bg-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
+        >
+          {sorting ? "Sorting…" : "Sort into departments"}
+        </button>
+        <button
+          type="button"
           disabled={clearing || products.length === 0}
           onClick={() => void clearCatalog()}
           className="rounded-lg border border-[#E10600] bg-white px-4 py-2.5 text-sm font-semibold text-brand disabled:opacity-50"
@@ -1166,6 +1198,7 @@ function Catalog({
           <Plus className="h-4 w-4" /> Add product
         </button>
       </div>
+      {sortNote ? <p className="mb-4 rounded-lg border border-forest bg-[#E7F6EE] px-4 py-3 text-sm text-forest-dark">{sortNote}</p> : null}
       {formError ? <p className="mb-4 whitespace-pre-wrap rounded-lg bg-[#FDECEC] px-4 py-3 text-sm text-brand">{formError}</p> : null}
       {showForm ? (
         <form onSubmit={save} className="mb-4 space-y-4 rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-[0_8px_24px_rgba(20,40,30,0.06)]">
@@ -1387,9 +1420,10 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
         setNoteTone("ok");
         setNote("eBay sandbox preview. No products were saved.");
       } else if (pulled > 0) {
+        const filed = [...new Set(products.map((product) => product.category).filter(Boolean))];
         setNoteTone("ok");
         setNote(
-          `Found ${pulled} product${pulled === 1 ? "" : "s"} in ${department || "the catalog"}. Prices are in KSh.`
+          `Found ${pulled} product${pulled === 1 ? "" : "s"} in ${filed.join(", ") || department || "the catalog"}. Prices are in KSh.`
         );
         onImported();
       } else {
@@ -1409,7 +1443,7 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
     <div>
       <PageTitle
         title="Import products"
-        lede="Search AliExpress or eBay, then pick a category. That category is saved on the products and shows on the shop. Leave it on Match from supplier to keep the supplier's own category."
+        lede="Search AliExpress or eBay. Pick a department, or leave Match from supplier and the search is matched to a department already used by the shop. The products are saved in that department."
       />
       <form onSubmit={pull} className="flex flex-col items-stretch gap-3 xl:flex-row xl:items-end">
         <label className="block text-[13px] font-medium">Supplier
@@ -1429,13 +1463,14 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
             className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] bg-white px-3 py-3 text-sm outline-none focus:border-forest"
           />
         </label>
-        <label className="block w-full text-[13px] font-medium sm:w-48">
+        <label className="block w-full text-[13px] font-medium sm:w-80">
           Department
           <select
             disabled={importing}
+            size={8}
             value={department}
             onChange={(event) => setDepartment(event.target.value)}
-            className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] bg-white px-3 py-3 text-sm outline-none focus:border-forest"
+            className="mt-1.5 h-40 w-full overflow-y-auto rounded-lg border border-[#E4E7EF] bg-white px-2 py-1 text-sm outline-none focus:border-forest"
           >
             <option value="">Match from supplier</option>
             {SHOP_DEPARTMENTS.map((item) => (

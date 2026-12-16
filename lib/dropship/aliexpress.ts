@@ -10,7 +10,8 @@ import {
   type DeviceIntent,
 } from "@/lib/dropship/device-match";
 import { matchesTerms, searchTerms } from "./search-match";
-import { SHOP_DEPARTMENTS, normalizeShopDepartment, mapSupplierCategory } from "@/lib/dropship/shop-search";
+import { detectImportCategory } from "@/lib/dropship/import-category";
+import { normalizeShopDepartment, mapSupplierCategory } from "@/lib/dropship/shop-search";
 
 type RawProduct = Record<string, unknown>;
 
@@ -470,12 +471,9 @@ export async function pullAliExpressIntoCatalog(
 
   const page = Math.max(1, Math.min(20, Math.trunc(input.page ?? 1)));
   const pageSize = Math.max(1, Math.min(40, Math.trunc(input.pageSize ?? 20)));
-  const requestedCategory = String(input.category ?? "").trim().slice(0, 80);
+  const requestedCategory = await detectImportCategory(admin, query, input.category);
   const intent = productIdsFromQuery(query).length ? null : searchIntent(query, requestedCategory);
-  const named = SHOP_DEPARTMENTS.find(
-    (department) => department.id.toLowerCase() === query.toLowerCase() || department.slug === query.toLowerCase()
-  )?.id;
-  const category = requestedCategory || named || departmentFromIntent(intent);
+  const category = requestedCategory || departmentFromIntent(intent);
 
   let fetched: { products: RawProduct[]; status: NonNullable<SupplierPullResult["status"]>; detail?: string };
   try {

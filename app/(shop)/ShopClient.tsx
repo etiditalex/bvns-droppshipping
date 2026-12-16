@@ -320,10 +320,10 @@ export default function ShopClient({
           </div>
           {departments.length > 0 ? <section id="categories" className="bv-block">
             <SectionHeader title="Start exploring now" href="/?catalog=1"/>
-            <div className="bv-rail mt-6 grid auto-cols-[38%] grid-flow-col gap-3 overflow-x-auto sm:auto-cols-[23%] lg:auto-cols-[17%]">
+            <div className="bv-rail mt-6 flex gap-3 overflow-x-auto pb-2">
               {departments.map(d => {
                 const item = pickCategoryCover(stocked,d.slug) ?? stocked.find(p => shopDepartmentByCategory(p.category)?.slug === d.slug);
-                return <Link key={d.slug} href={"/department/"+d.slug} className="group min-w-0 rounded-lg border p-2 text-center text-xs sm:text-sm [overflow-wrap:anywhere]">
+                return <Link key={d.slug} href={"/department/"+d.slug} className="group w-[38%] shrink-0 rounded-lg border p-2 text-center text-xs sm:w-[23%] sm:text-sm lg:w-[17%] [overflow-wrap:anywhere]">
                   <span className="relative grid aspect-square place-items-center overflow-hidden">{item ? <Photo item={item}/> : <ShoppingBag className="text-forest" size={40}/>}</span>
                   {d.title.replace(" in Kenya","")}
                 </Link>;

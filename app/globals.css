@@ -396,6 +396,8 @@
   .bv-block { margin: 36px 16px; }
   .bv-mosaic { grid-template-columns:repeat(2,1fr); gap:8px; }
 }
+.bv-departments { display:flex; max-width:100%; gap:1.25rem; overflow-x:auto; overscroll-behavior-inline:contain; white-space:nowrap; scrollbar-width:thin; scrollbar-color:#c9e5cd transparent; }
+.bv-departments a { flex:0 0 auto; }
 .bv-rail { scroll-snap-type:x proximity; scrollbar-width:thin; scrollbar-color:#c9e5cd transparent; }
 .bv-rail > * { scroll-snap-align:start; }
 .bv-empty { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-top:1.25rem; padding:1.25rem; background:#f7faf8; border-radius:12px; color:#355453; font-size:.875rem; }
