@@ -1463,14 +1463,13 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
             className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] bg-white px-3 py-3 text-sm outline-none focus:border-forest"
           />
         </label>
-        <label className="block w-full text-[13px] font-medium sm:w-80">
+        <label className="block w-full text-[13px] font-medium sm:w-72">
           Department
           <select
             disabled={importing}
-            size={8}
             value={department}
             onChange={(event) => setDepartment(event.target.value)}
-            className="mt-1.5 h-40 w-full overflow-y-auto rounded-lg border border-[#E4E7EF] bg-white px-2 py-1 text-sm outline-none focus:border-forest"
+            className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] bg-white px-3 py-3 text-sm outline-none focus:border-forest"
           >
             <option value="">Match from supplier</option>
             {SHOP_DEPARTMENTS.map((item) => (
