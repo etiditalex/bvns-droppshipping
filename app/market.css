@@ -41,7 +41,7 @@
 }
 .market-info .market-wrap {
   min-height: 46px;
-  font-weight: 600;
+  font-weight: 500;
   font-size: 13px;
 }
 .market-info a:first-child {
@@ -56,7 +56,7 @@
 .market-nav {
   min-height: 76px;
   gap: clamp(12px, 1.5vw, 28px);
-  font-weight: 600;
+  font-weight: 500;
 }
 .market-nav nav {
   gap: 1.4vw;
@@ -140,12 +140,11 @@
   flex: 1;
 }
 .promo h1 {
-  font-size: clamp(24px, 2.8vw, 42px);
-  font-style: italic;
-  font-weight: 900;
+  font-size: clamp(24px, 2.55vw, 38px);
+  font-weight: 600;
   line-height: 1.1;
   margin-bottom: 18px;
-  text-shadow: 0 2px 1px #0002;
+  letter-spacing: -0.02em;
 }
 .tickets {
   gap: 12px;
@@ -162,9 +161,9 @@
   padding: 10px;
   border-radius: 9px;
   box-shadow: 0 4px 10px #0002;
-  font-size: clamp(18px, 2vw, 32px);
-  font-weight: 900;
-  line-height: 1.05;
+  font-size: clamp(18px, 1.85vw, 28px);
+  font-weight: 600;
+  line-height: 1.2;
 }
 .tickets a:first-child {
   background: #097a4c;
@@ -175,7 +174,7 @@
 }
 .tickets small {
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   margin-top: 8px;
 }
 .promo-side {
@@ -183,6 +182,9 @@
   border-left: 2px dashed #ffffff85;
   font-size: clamp(17px, 2vw, 30px);
   line-height: 1.15;
+}
+.promo-side strong {
+  font-weight: 500;
 }
 .promo-side a {
   background: white;
@@ -192,7 +194,7 @@
   padding: 10px;
   border-radius: 7px;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 500;
 }
 .guide-bar {
   background: #078710;
@@ -201,7 +203,7 @@
   border-radius: 8px;
 }
 .guide-bar a:first-child {
-  font-weight: 700;
+  font-weight: 500;
   margin-right: auto;
 }
 .guide-bar a + a {
@@ -217,9 +219,9 @@
 #best h2 {
   text-align: center;
   text-transform: uppercase;
-  font-weight: 900;
-  font-size: clamp(20px, 2.25vw, 34px);
-  letter-spacing: -0.035em;
+  font-weight: 600;
+  font-size: clamp(20px, 2vw, 30px);
+  letter-spacing: -0.015em;
   color: #101010;
 }
 .pill-row {
@@ -237,7 +239,7 @@
   border-radius: 50px;
   padding: 15px 26px;
   border: 1px solid #eee;
-  font-weight: 600;
+  font-weight: 500;
 }
 .market-tabs a:hover,
 .market-tabs [aria-current] {
@@ -260,7 +262,7 @@
 }
 .market-grid article .text-forest {
   color: #151515;
-  font-weight: 750;
+  font-weight: 600;
 }
 .market-grid article .rounded-lg {
   border-radius: 5px;
@@ -271,7 +273,7 @@
   background: #ec6800;
   border-radius: 50px;
   font-size: 16px;
-  font-weight: bold;
+  font-weight: 500;
   margin: 32px auto 0;
   padding: 14px 74px;
 }
