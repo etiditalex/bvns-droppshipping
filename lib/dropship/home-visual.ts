@@ -53,7 +53,7 @@ export function visualScore(product: Product, slug: string): number {
   if (look.include.test(product.name)) score += 8;
   if (look.include.test(product.category)) score += 2;
   if (!score) return 0;
-  if (product.source === "aliexpress") score += 1;
+  if (product.source !== "catalog") score += 1;
   if (product.inStock) score += 1;
   return score;
 }

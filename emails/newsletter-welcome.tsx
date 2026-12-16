@@ -11,7 +11,7 @@ export default function NewsletterWelcomeEmail({ logoSrc = "cid:bvns-logo" }: { 
         <meta name="color-scheme" content="light" />
         <meta name="supported-color-schemes" content="light" />
       </Head>
-      <Preview>You're on the BVNS list. New Kenya drops, priced in KSh.</Preview>
+      <Preview>You&apos;re on the BVNS list. New Kenya drops, priced in KSh.</Preview>
       <Body style={{ margin: 0, padding: 0, width: "100%", backgroundColor: "#ffffff" }}>
         <table
           role="presentation"
@@ -65,10 +65,10 @@ export default function NewsletterWelcomeEmail({ logoSrc = "cid:bvns-logo" }: { 
                       Newsletter
                     </p>
                     <h1 style={{ margin: "12px 0 0", fontFamily: font, fontSize: "32px", lineHeight: "38px", fontWeight: 700, color: "#151321" }}>
-                      You're on the list
+                      You&apos;re on the list
                     </h1>
                     <p style={{ margin: "16px 0 0", fontFamily: font, fontSize: "16px", lineHeight: "26px", color: "#3F3F4B" }}>
-                      We'll email you when new drops land, priced in Kenya shillings. You joined from bvns.co.ke.
+                      We&apos;ll email you when new drops land, priced in Kenya shillings. You joined from bvns.co.ke.
                     </p>
                   </td>
                 </Inset>

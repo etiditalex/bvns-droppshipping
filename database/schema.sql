@@ -18,7 +18,7 @@ create table if not exists public.products (
   sort_order integer not null default 0,
   available_sizes text[] not null default '{}',
   available_colors text[] not null default '{}',
-  source text not null default 'catalog' check (source in ('catalog', 'aliexpress')),
+  source text not null default 'catalog' check (source in ('catalog', 'aliexpress', 'ebay')),
   source_product_id text,
   source_url text,
   rating numeric(3, 1) not null default 0,

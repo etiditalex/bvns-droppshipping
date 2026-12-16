@@ -3,17 +3,20 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { adminClient } from "@/lib/supabase/admin";
 import { checkDropshipImportRateLimit, checkDropshipSearchRateLimit, getClientIp } from "@/lib/rate-limit";
+import { pullStorefront, suppliers } from "@/lib/dropship/suppliers";
+import { pullEbayIntoCatalog } from "@/lib/dropship/ebay";
 import { aliexpressConfigured, pullAliExpressIntoCatalog } from "@/lib/dropship/aliexpress";
 
 export const dynamic = "force-dynamic";
 
 /** Public shop search: pulls matching supplier products into the catalog. */
 export async function GET(req: NextRequest) {
-  const configured = aliexpressConfigured();
+  const sources = suppliers();
+  const configured = sources.aliexpress || sources.ebayPublic;
   const query = (req.nextUrl.searchParams.get("q") ?? "").trim();
   const category = (req.nextUrl.searchParams.get("category") ?? "").trim();
   if (!query) {
-    return NextResponse.json({ configured, products: [], pulled: 0 });
+    return NextResponse.json({ configured, sources, products: [], pulled: 0 });
   }
 
   const limit = checkDropshipSearchRateLimit(getClientIp(req));
@@ -37,7 +40,7 @@ export async function GET(req: NextRequest) {
   }
 
   const automatic = req.nextUrl.searchParams.get("fill") === "1" && HOME_FILL.some(c => c.department === category && c.query === query);
-  const result = await pullAliExpressIntoCatalog(admin, { query, category, automatic, pageSize: 20 });
+  const result = await pullStorefront(admin, { query, category: automatic ? category : undefined, automatic, pageSize: 20 });
   return NextResponse.json({
     configured: result.configured,
     products: result.products,
@@ -60,7 +63,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  let body: { query?: string; category?: string; pageSize?: number } = {};
+  let body: { supplier?: string; query?: string; category?: string; pageSize?: number } = {};
   try {
     body = (await req.json()) as typeof body;
   } catch {
@@ -69,9 +72,14 @@ export async function POST(req: NextRequest) {
 
   const query = String(body.query ?? "").trim();
   if (query.length < 2) {
-    return NextResponse.json({ error: "Enter a keyword or an AliExpress product link." }, { status: 400 });
+    return NextResponse.json({ error: "Enter a keyword or a supplier product link." }, { status: 400 });
   }
 
+  if (body.supplier === "ebay") {
+    const result = await pullEbayIntoCatalog(auth.admin, {query,category:typeof body.category === "string" ? body.category.trim().slice(0,80) : "",pageSize:body.pageSize ?? 30});
+    return NextResponse.json({...result,pulled:result.preview ? 0 : result.products.length});
+  }
+  if (body.supplier && body.supplier !== "aliexpress") return NextResponse.json({error:"Unknown supplier."},{status:400});
   if (!aliexpressConfigured()) {
     return NextResponse.json(
       {

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { activeAdminSession, beginAdminSession, idleKey, watchAdminActivity } from "./idle-session";
+import Link from "next/link";
 import Image from "next/image";
 import type { Session } from "@supabase/supabase-js";
 import { Download, ExternalLink, LayoutGrid, Package, Pencil, Plus, RefreshCw, Search, ShoppingBag, Trash2, Upload, X } from "lucide-react";
@@ -406,7 +407,7 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
             </button>
           ) : null}
         </form>
-        <a href="/" className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-[#087549] hover:underline">Back to store</a>
+        <Link href="/" className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-[#087549] hover:underline">Back to store</Link>
         </section>
       </div>
     </main>
@@ -433,17 +434,17 @@ function Desk({
   const [orderFilter, setOrderFilter] = useState("paid");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [supplierReady, setSupplierReady] = useState<boolean | null>(null);
+  const [supplierReady, setSupplierReady] = useState<{aliexpress:boolean;ebay:boolean;ebayMode:string} | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     fetch("/api/dropship/search")
       .then((res) => res.json())
-      .then((json: { configured?: boolean }) => {
-        if (!cancelled) setSupplierReady(Boolean(json.configured));
+      .then((json: { sources?: typeof supplierReady }) => {
+        if (!cancelled) setSupplierReady(json.sources ?? null);
       })
       .catch(() => {
-        if (!cancelled) setSupplierReady(false);
+        if (!cancelled) setSupplierReady(null);
       });
     return () => {
       cancelled = true;
@@ -452,7 +453,6 @@ function Desk({
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     Promise.all([api("/api/admin/orders"), api("/api/admin/products")])
       .then(([orderJson, productJson]) => {
         if (cancelled) return;
@@ -471,7 +471,7 @@ function Desk({
     };
   }, [api, reloadKey]);
 
-  const refresh = () => setReloadKey((key) => key + 1);
+  const refresh = () => { setLoading(true); setReloadKey((key) => key + 1); };
   const needle = query.trim().toLowerCase();
   const selected = orders.find((order) => order.id === selectedId) ?? null;
   const activeNav = view === "fulfilment" ? "orders" : view;
@@ -511,11 +511,9 @@ function Desk({
           })}
         </nav>
         <div className="mt-6 rounded-lg bg-[#E7F6EE] p-3">
-          <p className="text-[13px] font-semibold text-forest-dark">AliExpress API</p>
+          <p className="text-[13px] font-semibold text-forest-dark">Supplier settings</p>
           <p className="mt-1 text-xs leading-4 text-forest">
-            {supplierReady
-              ? "Connected. Listings pull into the catalog in KSh."
-              : "Not connected yet. Add the app key, secret, and tracking ID on the server."}
+            {supplierReady ? <>AliExpress · {supplierReady.aliexpress ? "Configured" : "Not configured"}<br/>eBay · {supplierReady.ebay ? supplierReady.ebayMode : "Not configured"}</> : "Checking suppliers…"}
           </p>
         </div>
       </aside>
@@ -530,7 +528,7 @@ function Desk({
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search orders, products, AliExpress IDs"
+              placeholder="Search orders, products, supplier IDs"
               className="w-full bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-muted"
             />
           </label>
@@ -579,6 +577,7 @@ function Desk({
           ) : null}
           {view === "fulfilment" && selected ? (
             <Fulfilment
+              key={JSON.stringify([selected.id,selected.fulfilment_status,selected.supplier_order_ref,selected.admin_note])}
               order={selected}
               api={api}
               onSaved={(next) => setOrders((current) => current.map((order) => (order.id === next.id ? { ...order, ...next } : order)))}
@@ -639,7 +638,7 @@ function Overview({
   const createdToday = orders.filter((order) => sameDay(new Date(order.created_at), now));
   const createdYesterday = orders.filter((order) => sameDay(new Date(order.created_at), yesterday));
   const awaiting = orders.filter((order) => order.status === "paid" && (order.fulfilment_status === "new" || order.fulfilment_status === "ordered"));
-  const supplierProducts = products.filter((product) => product.source === "aliexpress");
+  const supplierProducts = products.filter((product) => product.source === "aliexpress" || product.source === "ebay");
   const pulledToday = supplierProducts.filter((product) => product.created_at && sameDay(new Date(product.created_at), now)).length;
   const recent = orders
     .filter((order) => !query || `${order.reference} ${order.customer_name} ${order.delivery_town}`.toLowerCase().includes(query))
@@ -653,7 +652,7 @@ function Overview({
 
   return (
     <div>
-      <PageTitle title="Overview" lede="Today in the shop. Revenue is Paystack. The queue is what still needs an AliExpress order." />
+      <PageTitle title="Overview" lede="Today in the shop. Revenue is Paystack. The queue is what still needs a supplier order." />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Paid revenue" value={loading ? "—" : kes(revenueToday)} delta={revenueDelta} />
         <Stat label="Orders today" value={loading ? "—" : String(createdToday.length)} delta={`${createdToday.length - createdYesterday.length >= 0 ? "+" : ""}${createdToday.length - createdYesterday.length} vs yesterday`} />
@@ -662,7 +661,7 @@ function Overview({
           value={loading ? "—" : String(awaiting.length)}
           delta={`${awaiting.filter((order) => order.fulfilment_status === "ordered").length} ordered · ${awaiting.filter((order) => order.fulfilment_status === "new").length} new`}
         />
-        <Stat label="AliExpress listings" value={loading ? "—" : String(supplierProducts.length)} delta={pulledToday ? `+${pulledToday} pulled today` : "No new pulls today"} />
+        <Stat label="Supplier listings" value={loading ? "—" : String(supplierProducts.length)} delta={pulledToday ? `+${pulledToday} pulled today` : "No new pulls today"} />
       </div>
       <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(240px,1fr)]">
         <OrdersChart orders={orders} todayCount={createdToday.length} yesterdayCount={createdYesterday.length} />
@@ -847,7 +846,7 @@ function Orders({
     <div>
       <PageTitle
         title="Orders"
-        lede="Paid orders are ready to buy on AliExpress. Review means Paystack settled a different amount. Pending has not been paid."
+        lede="Paid orders are ready to buy from suppliers. Review means Paystack settled a different amount. Pending has not been paid."
       />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {filters.map(([value, label]) => (
@@ -878,12 +877,7 @@ function Fulfilment({ order, api, onSaved }: { order: OrderRow; api: Api; onSave
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    setFulfilment(order.fulfilment_status);
-    setSupplierRef(order.supplier_order_ref ?? "");
-    setNote(order.admin_note ?? "");
-    setMessage(null);
-  }, [order]);
+
 
   const save = async () => {
     setSaving(true);
@@ -904,7 +898,7 @@ function Fulfilment({ order, api, onSaved }: { order: OrderRow; api: Api; onSave
 
   return (
     <div>
-      <PageTitle title={shortRef(order.reference)} lede="Under process. Paystack has the money when the order is paid. The AliExpress order still needs a supplier reference." />
+      <PageTitle title={shortRef(order.reference)} lede="Under process. Paystack has the money when the order is paid. The supplier order still needs a supplier reference." />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(280px,2fr)]">
         <section className="rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-[0_8px_24px_rgba(20,40,30,0.06)]">
           <div className="flex gap-2">
@@ -948,7 +942,7 @@ function Fulfilment({ order, api, onSaved }: { order: OrderRow; api: Api; onSave
                     {item.quantity} × {kes(item.unit_price_kes)}
                     {item.size ? ` · ${item.size}` : ""}
                     {item.color ? ` · ${item.color}` : ""}
-                    {item.source_product_id ? ` · AliExpress ${item.source_product_id}` : ""}
+                    {item.source_product_id ? ` · ${item.source === "ebay" ? "eBay" : "AliExpress"} ${item.source_product_id}` : ""}
                   </p>
                   {item.source_url ? (
                     <a href={item.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-forest">
@@ -1116,14 +1110,14 @@ function Catalog({
     <div>
       <PageTitle
         title="Catalog"
-        lede="Every row was pulled through the AliExpress API, or added by the shop. Price, department, and whether it shows on the shop are yours. Supplier stock stays on AliExpress."
+        lede="Every row was pulled through a supplier API, or added by the shop. Price, department, and whether it shows on the shop are yours. "
       />
       <p className="mb-4 rounded-lg border border-forest bg-[#E7F6EE] px-4 py-3 text-[13px] leading-5 text-forest-dark">
-        Live catalog. Import adds listings. Editing a price here does not change the AliExpress price.
+        Live catalog. Import adds listings. Editing a price here does not change the supplier price.
       </p>
       <div className="mb-4 flex flex-wrap gap-2">
         <button type="button" onClick={onImport} className="rounded-lg bg-forest px-4 py-2.5 text-sm font-semibold text-white">
-          Import from AliExpress
+          Import products
         </button>
         <button type="button" onClick={onChanged} className="rounded-lg border border-[#E4E7EF] bg-white px-4 py-2.5 text-sm font-semibold">
           Refresh
@@ -1266,7 +1260,7 @@ function Catalog({
             <thead className="bg-[#F3F7F4] text-ink-muted">
               <tr>
                 <th className="px-4 py-3 font-medium">Product</th>
-                <th className="px-4 py-3 font-medium">AliExpress ID</th>
+                <th className="px-4 py-3 font-medium">Supplier ID</th>
                 <th className="px-4 py-3 font-medium">Department</th>
                 <th className="px-4 py-3 font-medium">Price</th>
                 <th className="px-4 py-3 font-medium">Shop</th>
@@ -1277,7 +1271,7 @@ function Catalog({
               {loading ? (
                 <tr><td className="px-4 py-8 text-ink-muted" colSpan={6}>Loading the catalog…</td></tr>
               ) : visible.length === 0 ? (
-                <tr><td className="px-4 py-8 text-ink-muted" colSpan={6}>No products yet. Import from AliExpress or add one.</td></tr>
+                <tr><td className="px-4 py-8 text-ink-muted" colSpan={6}>No products yet. Import products or add one.</td></tr>
               ) : (
                 visible.map((product) => (
                   <tr key={product.id} className="border-t border-[#E4E7EF]">
@@ -1292,7 +1286,7 @@ function Catalog({
                         <span className="font-semibold">{product.name}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3">{product.source === "aliexpress" ? product.source_product_id || "AliExpress" : "Own stock"}</td>
+                    <td className="px-4 py-3">{product.source === "ebay" ? "eBay · " + product.source_product_id : product.source === "aliexpress" ? "AliExpress · " + product.source_product_id : "Own stock"}</td>
                     <td className="px-4 py-3">{product.category}</td>
                     <td className="px-4 py-3">{kes(shopSellingPrice(product))}</td>
                     <td className="px-4 py-3"><Pill tone={product.is_active ? "live" : "paused"}>{product.is_active ? "Live" : "Paused"}</Pill></td>
@@ -1318,6 +1312,8 @@ function Catalog({
 const IMPORT_PAGE_SIZE = 20;
 
 function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported: () => void; onOpenCatalog: () => void }) {
+  const [supplier, setSupplier] = useState("aliexpress");
+  const [preview, setPreview] = useState(false);
   const [supplierQuery, setSupplierQuery] = useState("");
   const [department, setDepartment] = useState("");
   const [importing, setImporting] = useState(false);
@@ -1341,7 +1337,7 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
     const value = supplierQuery.trim();
     if (value.length < 2) {
       setNoteTone("bad");
-      setNote("Enter a keyword or an AliExpress product link.");
+      setNote("Enter a keyword or a supplier product link.");
       return;
     }
     setPage(1);
@@ -1351,15 +1347,19 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
     try {
       const body = await api("/api/dropship/search", {
         method: "POST",
-        body: JSON.stringify({ query: value, category: department || undefined, pageSize: 30 }),
+        body: JSON.stringify({ supplier, query: value, category: department || undefined, pageSize: 30 }),
       });
       const pulled = Number(body.pulled ?? 0);
       const products = (Array.isArray(body.products) ? body.products : []) as PulledProduct[];
       setResults(products);
-      if (pulled > 0) {
+      setPreview(Boolean(body.preview));
+      if (body.preview) {
+        setNoteTone("ok");
+        setNote("eBay sandbox preview. No products were saved.");
+      } else if (pulled > 0) {
         setNoteTone("ok");
         setNote(
-          `Saved ${pulled} product${pulled === 1 ? "" : "s"} into ${department || "the catalog"}. These are the same listings the shop pull uses, priced in KSh.`
+          `Found ${pulled} product${pulled === 1 ? "" : "s"} in ${department || "the catalog"}. Prices are in KSh.`
         );
         onImported();
       } else {
@@ -1378,17 +1378,24 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
   return (
     <div>
       <PageTitle
-        title="Import from AliExpress"
+        title="Import products"
         lede="Type what you want, then pick the department. Phones, computers, and furniture keep the real item — cases, chargers, covers, cushions, and chair socks are dropped."
       />
-      <form onSubmit={pull} className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end">
+      <form onSubmit={pull} className="flex flex-col items-stretch gap-3 xl:flex-row xl:items-end">
+        <label className="block text-[13px] font-medium">Supplier
+          <select disabled={importing} value={supplier} onChange={event=>{setSupplier(event.target.value);setResults([]);setNote(null);setPreview(false);}}
+            className="mt-1.5 block w-full rounded-lg border border-[#E4E7EF] bg-white px-3 py-3 text-sm xl:w-36">
+            <option value="aliexpress">AliExpress</option>
+            <option value="ebay">eBay US</option>
+          </select>
+        </label>
         <label className="block min-w-0 flex-1 text-[13px] font-medium">
-          Keyword or AliExpress link
+          {supplier === "ebay" ? "Keyword, item number or eBay link" : "Keyword or AliExpress link"}
           <input
             disabled={importing}
             value={supplierQuery}
             onChange={(event) => setSupplierQuery(event.target.value)}
-            placeholder={department === "Phone" ? "android smartphone 128GB" : department === "Computers" ? "15.6 inch laptop 8GB" : "phones, laptop, or a product link"}
+            placeholder={supplier === "ebay" ? "Search eBay US or paste an ebay.com/itm link" : department === "Phone" ? "android smartphone 128GB" : department === "Computers" ? "15.6 inch laptop 8GB" : "phones, laptop, or a product link"}
             className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] bg-white px-3 py-3 text-sm outline-none focus:border-forest"
           />
         </label>
@@ -1409,7 +1416,7 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
           </select>
         </label>
         <button type="submit" disabled={importing} className="rounded-lg bg-forest px-4 py-3 text-sm font-semibold text-white disabled:opacity-60">
-          {importing ? "Pulling…" : "Pull from AliExpress"}
+          {importing ? "Pulling…" : supplier === "ebay" ? "Pull from eBay" : "Pull from AliExpress"}
         </button>
       </form>
       {note ? (
@@ -1420,7 +1427,7 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
       {results.length > 0 ? (
         <section aria-label="Imported products" className="mt-5 overflow-hidden rounded-xl border border-[#E4E7EF] bg-white">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-            <h2 id="import-results" tabIndex={-1} className="scroll-mt-24 text-base font-semibold">Imported products</h2>
+            <h2 id="import-results" tabIndex={-1} className="scroll-mt-24 text-base font-semibold">{preview ? "Sandbox preview" : "Imported products"}</h2>
             <span aria-live="polite" className="text-sm text-ink-muted">
               Showing {offset + 1}–{offset + visible.length} of {results.length}
             </span>
@@ -1446,7 +1453,7 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
                       <del className="text-xs text-ink-muted">{kes(product.originalPrice)}</del>
                     )}
                   </div>
-                  <div className="self-start sm:self-center"><Pill tone="live">In catalog</Pill></div>
+                  <div className="self-start sm:self-center"><Pill tone="live">{preview ? "Preview" : "In catalog"}</Pill></div>
                 </div>
               </li>
             ))}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import JsonLd from "@/components/JsonLd";
 import ProductCard from "@/components/shop/ProductCard";
-import { aliexpressConfigured, pullAliExpressIntoCatalog } from "@/lib/dropship/aliexpress";
+import { suppliers, pullStorefront } from "@/lib/dropship/suppliers";
 import { loadActiveProducts, supplierSearchForDepartment, type Product } from "@/lib/dropship/catalog";
 import { getShopDepartments } from "@/lib/dropship/departments-server";
 import { productPath, shopDepartmentByCategory, shopDepartmentPath, shopDepartmentUrl, type ShopDepartment } from "@/lib/dropship/shop-search";
@@ -30,9 +30,9 @@ async function loadDepartmentProducts(department: ShopDepartment): Promise<Produ
   if (saved.length >= 4) return saved;
   const supplier = supplierSearchForDepartment(department.id);
   const admin = adminClient();
-  if (!supplier || !admin || !aliexpressConfigured()) return saved;
+  if (!supplier || !admin || (!suppliers().aliexpress && !suppliers().ebayPublic)) return saved;
   try {
-    await pullAliExpressIntoCatalog(admin, { query: supplier.query, category: supplier.id, automatic: true, pageSize: 20 });
+    await pullStorefront(admin, { query: supplier.query, category: supplier.id, automatic: true, pageSize: 20 });
   } catch {
     return saved;
   }

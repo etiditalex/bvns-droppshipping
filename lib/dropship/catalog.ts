@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export type ProductSource = "catalog" | "aliexpress";
+export type ProductSource = "catalog" | "aliexpress" | "ebay";
 
 export type Product = {
   id: number;
@@ -83,14 +83,14 @@ function asStringList(value: unknown): string[] {
 
 export function shopSellingPrice(row: { price_kes?: unknown; source?: unknown; category?: unknown }): number {
   const base = Number(row.price_kes ?? 0);
-  const extra = String(row.source ?? "") === "aliexpress" ? dropshipDepartmentMarkup(String(row.category ?? "")) : 0;
+  const extra = (row.source === "aliexpress" || row.source === "ebay") ? dropshipDepartmentMarkup(String(row.category ?? "")) : 0;
   return base + extra;
 }
 
 export function mapProductRow(row: Record<string, unknown>): Product {
-  const source: ProductSource = String(row.source ?? "catalog") === "aliexpress" ? "aliexpress" : "catalog";
+  const source: ProductSource = row.source === "ebay" || row.source === "aliexpress" ? row.source : "catalog";
   const category = String(row.category ?? "");
-  const markup = source === "aliexpress" ? dropshipDepartmentMarkup(category) : 0;
+  const markup = source !== "catalog" ? dropshipDepartmentMarkup(category) : 0;
   const ratingRaw = Number(row.rating ?? 0);
   const gallery = asStringList(row.gallery_urls).filter((url) => url.startsWith("https://"));
   const image = String(row.image_url ?? "");

@@ -237,7 +237,7 @@ export default function ProductClient({ product }: { product: Product }) {
               <li className="flex gap-2">
                 <Truck className="mt-0.5 h-4 w-4 shrink-0 text-forest" />
                 <span>
-                  {product.source === "aliexpress"
+                  {product.source === "ebay" ? "Supplier shipping to Kenya is included. Delivery time varies by seller." : product.source === "aliexpress"
                     ? "We place this order with the supplier after you pay. Estimated delivery to Kenya is usually 7–20 days."
                     : "This item ships from our own stock to addresses in Kenya."}
                 </span>

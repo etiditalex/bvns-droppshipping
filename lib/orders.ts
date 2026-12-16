@@ -1,4 +1,5 @@
 import "server-only";
+import { ebayOrderAvailable } from "./dropship/ebay";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mapProductRow } from "@/lib/dropship/catalog";
 import { MAX_LINE_QUANTITY } from "@/lib/dropship/limits";
@@ -58,6 +59,18 @@ export async function priceCart(admin: SupabaseClient, lines: CheckoutLine[]): P
   if (error) return { ok: false, error: "Products could not be checked. Please try again." };
 
   const rows = new Map(((data ?? []) as Record<string, unknown>[]).map((row) => [Number(row.id), row]));
+  const ebayRows = [...rows.values()].filter(row => row.source === "ebay");
+  for (let start = 0; start < ebayRows.length; start += 5) {
+    const confirmed = await Promise.all(ebayRows.slice(start, start + 5).map(async row => {
+      const quantity = lines.reduce((n, line) => line.id === Number(row.id) ? n + line.quantity : n, 0);
+      const ok = await ebayOrderAvailable(String(row.source_product_id), quantity, Number(row.price_kes));
+      return ok ? null : row;
+    }));
+    const row = confirmed.find(Boolean);
+    if (row) {
+      return {ok:false,error:"A supplier could not confirm the price or stock of " + row.name + ". Please remove it or try again later."};
+    }
+  }
   const items: OrderItem[] = [];
   let subtotal = 0;
 

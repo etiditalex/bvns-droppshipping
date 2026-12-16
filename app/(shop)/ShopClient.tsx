@@ -335,7 +335,7 @@ export default function ShopClient({
   }, [products, selectedCategory, searchQuery, focusIds, inStockOnly, saleOnly, priceBand, sort]);
 
   const available = products.filter(item => item.image && item.inStock && item.price > 0);
-  const stocked = [...new Map([...available.filter(p => p.source === "aliexpress"), ...available].map(p => [p.id, p])).values()];
+  const stocked = [...new Map([...available.filter(p => p.source !== "catalog"), ...available].map(p => [p.id, p])).values()];
   const trending = stocked.slice(0, 3);
   const loading = hydrating && !stocked.length;
   const deals = [...stocked]
