@@ -1,7 +1,17 @@
 "use client";
 
+import { useCustomer, VerifyEmail } from "@/components/CustomerAccount";
 import { useEffect, useState } from "react";
-import { ShoppingCart, Trash2, Plus, Minus, ArrowLeft, AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import {
+  ShoppingCart,
+  Trash2,
+  Plus,
+  Minus,
+  ArrowLeft,
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+} from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
@@ -9,7 +19,11 @@ import { useCart } from "@/contexts/CartContext";
 import { canOptimizeRemoteImage } from "@/lib/image-hosts";
 import { SHOP_SHIPPING_KES } from "@/lib/dropship/shipping";
 import { MAX_LINE_QUANTITY } from "@/lib/dropship/limits";
-import { GENERIC_PAYMENT_FAILURE, PaymentClientError, messageForPaymentFailure } from "@/lib/payment-user-message";
+import {
+  GENERIC_PAYMENT_FAILURE,
+  PaymentClientError,
+  messageForPaymentFailure,
+} from "@/lib/payment-user-message";
 import { WHATSAPP_NUMBER } from "@/lib/site";
 
 type OrderStatus = "pending" | "paid" | "failed" | "review";
@@ -21,11 +35,19 @@ export default function CartClient() {
   const rawRef = searchParams?.get("ref") ?? null;
   const ref = rawRef && REFERENCE_PATTERN.test(rawRef) ? rawRef : null;
 
-  const { cart, removeFromCart, updateQuantity, clearCart, getTotalPrice, getTotalItems } = useCart();
+  const {
+    cart,
+    removeFromCart,
+    updateQuantity,
+    clearCart,
+    getTotalPrice,
+    getTotalItems,
+  } = useCart();
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
+  const { email: accountEmail, setEmail, error: accountError } = useCustomer();
+  const email = accountEmail ?? "";
   const [phone, setPhone] = useState("");
   const [town, setTown] = useState("");
   const [address, setAddress] = useState("");
@@ -43,7 +65,10 @@ export default function CartClient() {
     const poll = async () => {
       attempts += 1;
       try {
-        const res = await fetch(`/api/checkout/status?ref=${encodeURIComponent(ref)}`, { cache: "no-store" });
+        const res = await fetch(
+          `/api/checkout/status?ref=${encodeURIComponent(ref)}`,
+          { cache: "no-store" },
+        );
         const json = (await res.json()) as { status?: OrderStatus };
         if (cancelled) return;
         if (json.status) setOrderStatus(json.status);
@@ -88,10 +113,23 @@ export default function CartClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customer: { firstName, lastName, email, phone, town, address, notes },
-          cart: cart.map((item) => ({ id: item.id, size: item.size ?? null, color: item.color ?? null, quantity: item.quantity })),
+          cart: cart.map((item) => ({
+            id: item.id,
+            size: item.size ?? null,
+            color: item.color ?? null,
+            quantity: item.quantity,
+          })),
         }),
       });
-      const json = (await res.json().catch(() => ({}))) as { authorization_url?: string; error?: string };
+      const json = (await res.json().catch(() => ({}))) as {
+        authorization_url?: string;
+        error?: string;
+      };
+      if (res.status === 401) {
+        setEmail("");
+        setSubmitting(false);
+        return;
+      }
       if (!res.ok) {
         throw res.status === 400 || res.status === 409 || res.status === 429
           ? new PaymentClientError(json.error || GENERIC_PAYMENT_FAILURE)
@@ -114,10 +152,10 @@ export default function CartClient() {
           cart
             .map(
               (item) =>
-                `• ${item.name}${item.size ? ` (Size: ${item.size})` : ""}${item.color ? ` (Color: ${item.color})` : ""}\n  Quantity: ${item.quantity}\n  Price: KSh ${item.price.toLocaleString("en-KE")} each\n`
+                `• ${item.name}${item.size ? ` (Size: ${item.size})` : ""}${item.color ? ` (Color: ${item.color})` : ""}\n  Quantity: ${item.quantity}\n  Price: KSh ${item.price.toLocaleString("en-KE")} each\n`,
             )
             .join("\n") +
-          `\nTotal: KSh ${total.toLocaleString("en-KE")}\n\nPlease confirm my order.`
+          `\nTotal: KSh ${total.toLocaleString("en-KE")}\n\nPlease confirm my order.`,
       )}`
     : null;
 
@@ -125,13 +163,19 @@ export default function CartClient() {
     <div className="min-h-screen bg-white py-8 md:py-12">
       <div className="container-custom max-w-6xl">
         <div className="mb-8">
-          <Link href="/" className="mb-4 inline-flex items-center gap-2 font-semibold text-forest hover:text-forest-dark">
+          <Link
+            href="/"
+            className="mb-4 inline-flex items-center gap-2 font-semibold text-forest hover:text-forest-dark"
+          >
             <ArrowLeft className="h-5 w-5" />
             <span>Continue shopping</span>
           </Link>
-          <h1 className="text-3xl font-bold text-[#151321] md:text-4xl">Shopping cart</h1>
+          <h1 className="text-3xl font-bold text-[#151321] md:text-4xl">
+            Shopping cart
+          </h1>
           <p className="mt-2 text-gray-600">
-            {getTotalItems()} {getTotalItems() === 1 ? "item" : "items"} in your cart
+            {getTotalItems()} {getTotalItems() === 1 ? "item" : "items"} in your
+            cart
           </p>
         </div>
 
@@ -141,13 +185,19 @@ export default function CartClient() {
               <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-5">
                 <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-700" />
                 <div>
-                  <p className="text-lg font-bold text-gray-900">Payment received. Thank you!</p>
+                  <p className="text-lg font-bold text-gray-900">
+                    Payment received. Thank you!
+                  </p>
                   <p className="mt-1 text-gray-700">
-                    We will place your order with the supplier and contact you with delivery updates. Paystack has emailed your
-                    payment receipt.
+                    We will place your order with the supplier and contact you
+                    with delivery updates. Paystack has emailed your payment
+                    receipt.
                   </p>
                   <p className="mt-2 text-sm text-gray-600">
-                    Order reference: <span className="font-mono">{ref.slice(-10).toUpperCase()}</span>
+                    Order reference:{" "}
+                    <span className="font-mono">
+                      {ref.slice(-10).toUpperCase()}
+                    </span>
                   </p>
                 </div>
               </div>
@@ -155,17 +205,25 @@ export default function CartClient() {
               <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4">
                 <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
                 <div>
-                  <p className="font-semibold text-gray-900">Payment not completed</p>
-                  <p className="mt-1 text-sm text-gray-700">Your cart is still saved. Try again or contact us if you need help.</p>
+                  <p className="font-semibold text-gray-900">
+                    Payment not completed
+                  </p>
+                  <p className="mt-1 text-sm text-gray-700">
+                    Your cart is still saved. Try again or contact us if you
+                    need help.
+                  </p>
                 </div>
               </div>
             ) : (
               <div className="flex items-start gap-3 rounded-xl border border-gray-200 bg-white p-4">
                 <Loader2 className="mt-0.5 h-5 w-5 shrink-0 animate-spin text-forest" />
                 <div>
-                  <p className="font-semibold text-gray-900">Confirming your payment</p>
+                  <p className="font-semibold text-gray-900">
+                    Confirming your payment
+                  </p>
                   <p className="mt-1 text-sm text-gray-700">
-                    This usually takes a few seconds. If you closed the payment page without paying, your cart is still saved.
+                    This usually takes a few seconds. If you closed the payment
+                    page without paying, your cart is still saved.
                   </p>
                 </div>
               </div>
@@ -176,8 +234,12 @@ export default function CartClient() {
         {cart.length === 0 ? (
           <div className="rounded-xl bg-white p-12 text-center shadow-sm">
             <ShoppingCart className="mx-auto mb-4 h-20 w-20 text-gray-300" />
-            <h2 className="mb-2 text-2xl font-bold text-gray-900">Your cart is empty</h2>
-            <p className="mb-6 text-gray-600">Add some items to your cart to get started.</p>
+            <h2 className="mb-2 text-2xl font-bold text-gray-900">
+              Your cart is empty
+            </h2>
+            <p className="mb-6 text-gray-600">
+              Add some items to your cart to get started.
+            </p>
             <Link href="/" className="btn-primary inline-block">
               Browse products
             </Link>
@@ -205,8 +267,12 @@ export default function CartClient() {
                   </div>
                   <div className="flex flex-1 flex-col justify-between">
                     <div>
-                      <h3 className="mb-1 text-base font-bold text-gray-900 sm:text-lg">{item.name}</h3>
-                      <p className="mb-1 text-sm text-gray-600">{item.category}</p>
+                      <h3 className="mb-1 text-base font-bold text-gray-900 sm:text-lg">
+                        {item.name}
+                      </h3>
+                      <p className="mb-1 text-sm text-gray-600">
+                        {item.category}
+                      </p>
                       {item.size || item.color ? (
                         <p className="mb-1 text-xs text-gray-500">
                           {item.size ? `Size: ${item.size}` : ""}
@@ -214,23 +280,31 @@ export default function CartClient() {
                           {item.color ? `Color: ${item.color}` : ""}
                         </p>
                       ) : null}
-                      <p className="text-xl font-bold text-ink">KSh {item.price.toLocaleString("en-KE")}</p>
+                      <p className="text-xl font-bold text-ink">
+                        KSh {item.price.toLocaleString("en-KE")}
+                      </p>
                     </div>
                     <div className="mt-3 flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <button
                           type="button"
-                          onClick={() => updateQuantity(item.key, item.quantity - 1)}
+                          onClick={() =>
+                            updateQuantity(item.key, item.quantity - 1)
+                          }
                           className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200"
                           aria-label="Decrease quantity"
                         >
                           <Minus className="h-4 w-4 text-gray-700" />
                         </button>
-                        <span className="w-8 text-center text-lg font-semibold text-gray-900">{item.quantity}</span>
+                        <span className="w-8 text-center text-lg font-semibold text-gray-900">
+                          {item.quantity}
+                        </span>
                         <button
                           type="button"
                           disabled={item.quantity >= MAX_LINE_QUANTITY}
-                          onClick={() => updateQuantity(item.key, item.quantity + 1)}
+                          onClick={() =>
+                            updateQuantity(item.key, item.quantity + 1)
+                          }
                           className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 disabled:opacity-40"
                           aria-label="Increase quantity"
                         >
@@ -249,140 +323,242 @@ export default function CartClient() {
                   </div>
                 </div>
               ))}
-              <button type="button" onClick={clearCart} className="font-semibold text-red-600 hover:text-red-700">
+              <button
+                type="button"
+                onClick={clearCart}
+                className="font-semibold text-red-600 hover:text-red-700"
+              >
                 Clear cart
               </button>
             </div>
 
             <div className="rounded-2xl border border-[#E4E7EF] bg-white p-4 sm:p-6">
-              <h2 className="mb-6 text-2xl font-bold text-gray-900">Checkout</h2>
-              <form onSubmit={onCheckout} className="space-y-4">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="cart-first-name" className="mb-2 block text-sm font-medium text-gray-700">
-                      First name
-                    </label>
-                    <input id="cart-first-name" className="field" value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" required maxLength={60} />
-                  </div>
-                  <div>
-                    <label htmlFor="cart-last-name" className="mb-2 block text-sm font-medium text-gray-700">
-                      Last name
-                    </label>
-                    <input id="cart-last-name" className="field" value={lastName} onChange={(e) => setLastName(e.target.value)} autoComplete="family-name" required maxLength={60} />
-                  </div>
-                </div>
-                <div>
-                  <label htmlFor="cart-email" className="mb-2 block text-sm font-medium text-gray-700">
-                    Email
-                  </label>
-                  <input id="cart-email" type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" required maxLength={120} />
-                </div>
-                <div>
-                  <label htmlFor="cart-phone" className="mb-2 block text-sm font-medium text-gray-700">
-                    Phone number
-                  </label>
-                  <input id="cart-phone" type="tel" className="field" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="07XXXXXXXX" required maxLength={20} />
-                </div>
-                <div>
-                  <label htmlFor="cart-town" className="mb-2 block text-sm font-medium text-gray-700">
-                    Town / county
-                  </label>
-                  <input id="cart-town" className="field" value={town} onChange={(e) => setTown(e.target.value)} autoComplete="address-level2" placeholder="e.g. Nairobi" required maxLength={80} />
-                </div>
-                <div>
-                  <label htmlFor="cart-address" className="mb-2 block text-sm font-medium text-gray-700">
-                    Delivery address
-                  </label>
-                  <textarea
-                    id="cart-address"
-                    className="field min-h-[80px]"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    autoComplete="street-address"
-                    placeholder="Street, building, apartment, landmark"
-                    required
-                    maxLength={300}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="cart-notes" className="mb-2 block text-sm font-medium text-gray-700">
-                    Order notes (optional)
-                  </label>
-                  <textarea id="cart-notes" className="field min-h-[60px]" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
-                </div>
+              <h2 className="mb-6 text-2xl font-bold text-gray-900">
+                Checkout
+              </h2>
+              {accountError ||
+                (accountEmail === null ? (
+                  "Checking your account..."
+                ) : !email ? (
+                  <VerifyEmail checkout onVerified={setEmail} />
+                ) : (
+                  <>
+                    <form onSubmit={onCheckout} className="space-y-4">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                          <label
+                            htmlFor="cart-first-name"
+                            className="mb-2 block text-sm font-medium text-gray-700"
+                          >
+                            First name
+                          </label>
+                          <input
+                            id="cart-first-name"
+                            className="field"
+                            value={firstName}
+                            onChange={(e) => setFirstName(e.target.value)}
+                            autoComplete="given-name"
+                            required
+                            maxLength={60}
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="cart-last-name"
+                            className="mb-2 block text-sm font-medium text-gray-700"
+                          >
+                            Last name
+                          </label>
+                          <input
+                            id="cart-last-name"
+                            className="field"
+                            value={lastName}
+                            onChange={(e) => setLastName(e.target.value)}
+                            autoComplete="family-name"
+                            required
+                            maxLength={60}
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="cart-email"
+                          className="mb-2 block text-sm font-medium text-gray-700"
+                        >
+                          Email
+                        </label>
+                        <input
+                          id="cart-email"
+                          type="email"
+                          className="field"
+                          value={email}
+                          readOnly
+                          autoComplete="email"
+                          placeholder="you@example.com"
+                          required
+                          maxLength={120}
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="cart-phone"
+                          className="mb-2 block text-sm font-medium text-gray-700"
+                        >
+                          Phone number
+                        </label>
+                        <input
+                          id="cart-phone"
+                          type="tel"
+                          className="field"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          autoComplete="tel"
+                          placeholder="07XXXXXXXX"
+                          required
+                          maxLength={20}
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="cart-town"
+                          className="mb-2 block text-sm font-medium text-gray-700"
+                        >
+                          Town / county
+                        </label>
+                        <input
+                          id="cart-town"
+                          className="field"
+                          value={town}
+                          onChange={(e) => setTown(e.target.value)}
+                          autoComplete="address-level2"
+                          placeholder="e.g. Nairobi"
+                          required
+                          maxLength={80}
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="cart-address"
+                          className="mb-2 block text-sm font-medium text-gray-700"
+                        >
+                          Delivery address
+                        </label>
+                        <textarea
+                          id="cart-address"
+                          className="field min-h-[80px]"
+                          value={address}
+                          onChange={(e) => setAddress(e.target.value)}
+                          autoComplete="street-address"
+                          placeholder="Street, building, apartment, landmark"
+                          required
+                          maxLength={300}
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="cart-notes"
+                          className="mb-2 block text-sm font-medium text-gray-700"
+                        >
+                          Order notes (optional)
+                        </label>
+                        <textarea
+                          id="cart-notes"
+                          className="field min-h-[60px]"
+                          value={notes}
+                          onChange={(e) => setNotes(e.target.value)}
+                          maxLength={500}
+                        />
+                      </div>
 
-                <p className="rounded-lg bg-gray-50 p-3 text-xs text-gray-600">
-                  You will pay securely on Paystack by card or mobile money, then return here.
-                </p>
+                      <p className="rounded-lg bg-gray-50 p-3 text-xs text-gray-600">
+                        You will pay securely on Paystack by card or mobile
+                        money, then return here.
+                      </p>
 
-                {error ? (
-                  <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-red-700">
-                    <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
-                    <span className="text-sm">{error}</span>
-                  </div>
-                ) : null}
+                      {error ? (
+                        <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-red-700">
+                          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+                          <span className="text-sm">{error}</span>
+                        </div>
+                      ) : null}
 
-                <div className="flex items-start gap-2">
-                  <input
-                    id="cart-terms"
-                    type="checkbox"
-                    checked={agreedToTerms}
-                    onChange={(e) => setAgreedToTerms(e.target.checked)}
-                    className="mt-1 h-4 w-4 rounded border-gray-300"
-                  />
-                  <label htmlFor="cart-terms" className="text-xs text-gray-700">
-                    I agree to the{" "}
-                    <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-forest underline">
-                      Terms and Conditions
-                    </a>
-                    .
-                  </label>
-                </div>
+                      <div className="flex items-start gap-2">
+                        <input
+                          id="cart-terms"
+                          type="checkbox"
+                          checked={agreedToTerms}
+                          onChange={(e) => setAgreedToTerms(e.target.checked)}
+                          className="mt-1 h-4 w-4 rounded border-gray-300"
+                        />
+                        <label
+                          htmlFor="cart-terms"
+                          className="text-xs text-gray-700"
+                        >
+                          I agree to the{" "}
+                          <a
+                            href="/terms"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-forest underline"
+                          >
+                            Terms and Conditions
+                          </a>
+                          .
+                        </label>
+                      </div>
 
-                <div className="space-y-3 border-t border-gray-200 pt-4">
-                  <div className="flex justify-between text-gray-600">
-                    <span>Subtotal ({getTotalItems()} items)</span>
-                    <span className="font-semibold">KSh {subtotal.toLocaleString("en-KE")}</span>
-                  </div>
-                  {SHOP_SHIPPING_KES > 0 ? (
-                    <div className="flex justify-between text-gray-600">
-                      <span>Delivery</span>
-                      <span className="font-semibold">KSh {SHOP_SHIPPING_KES.toLocaleString("en-KE")}</span>
-                    </div>
-                  ) : null}
-                  <div className="flex justify-between text-xl font-bold text-gray-900">
-                    <span>Total</span>
-                    <span>KSh {total.toLocaleString("en-KE")}</span>
-                  </div>
-                  <p className="text-xs text-gray-500">Prices are confirmed again when you check out.</p>
-                </div>
+                      <div className="space-y-3 border-t border-gray-200 pt-4">
+                        <div className="flex justify-between text-gray-600">
+                          <span>Subtotal ({getTotalItems()} items)</span>
+                          <span className="font-semibold">
+                            KSh {subtotal.toLocaleString("en-KE")}
+                          </span>
+                        </div>
+                        {SHOP_SHIPPING_KES > 0 ? (
+                          <div className="flex justify-between text-gray-600">
+                            <span>Delivery</span>
+                            <span className="font-semibold">
+                              KSh {SHOP_SHIPPING_KES.toLocaleString("en-KE")}
+                            </span>
+                          </div>
+                        ) : null}
+                        <div className="flex justify-between text-xl font-bold text-gray-900">
+                          <span>Total</span>
+                          <span>KSh {total.toLocaleString("en-KE")}</span>
+                        </div>
+                        <p className="text-xs text-gray-500">
+                          Prices are confirmed again when you check out.
+                        </p>
+                      </div>
 
-                <button
-                  type="submit"
-                  disabled={submitting || cart.length === 0}
-                  className="btn-primary flex w-full items-center justify-center gap-2 py-3 disabled:opacity-60"
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                      Starting payment…
-                    </>
-                  ) : (
-                    "Pay with Paystack"
-                  )}
-                </button>
-              </form>
+                      <button
+                        type="submit"
+                        disabled={submitting || cart.length === 0}
+                        className="btn-primary flex w-full items-center justify-center gap-2 py-3 disabled:opacity-60"
+                      >
+                        {submitting ? (
+                          <>
+                            <Loader2 className="h-5 w-5 animate-spin" />
+                            Starting payment…
+                          </>
+                        ) : (
+                          "Pay with Paystack"
+                        )}
+                      </button>
+                    </form>
 
-              {whatsappHref ? (
-                <a
-                  href={whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 block w-full py-2 text-center text-sm text-gray-600 hover:text-forest"
-                >
-                  Or order via WhatsApp
-                </a>
-              ) : null}
+                    {whatsappHref ? (
+                      <a
+                        href={whatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-4 block w-full py-2 text-center text-sm text-gray-600 hover:text-forest"
+                      >
+                        Or order via WhatsApp
+                      </a>
+                    ) : null}
+                  </>
+                ))}
             </div>
           </div>
         )}

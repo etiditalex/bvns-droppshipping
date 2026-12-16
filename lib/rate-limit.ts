@@ -75,3 +75,7 @@ export function getClientIp(request: Request): string {
   if (realIp) return realIp.trim();
   return "unknown";
 }
+
+export function checkCustomerRateLimit(ip:string,verify:boolean) {
+ return checkWindowedLimit(ip,verify?"customer-verify":"customer-send",verify?30:10,10*60*1000);
+}

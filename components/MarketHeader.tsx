@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import {
   Truck,
   Headset,
+  UserRound,
   ShoppingCart,
   Search,
   ChevronDown,
@@ -117,6 +118,10 @@ export default function MarketHeader({
             <Search size={20} />
           </button>
         </form>
+        <Link href="/account" aria-label="My account">
+          <UserRound size={22} />
+          <span className="hidden xl:inline">Account</span>
+        </Link>
         <Link href="/contact">
           <Headset size={23} />
           Support
