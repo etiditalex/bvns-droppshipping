@@ -718,3 +718,6 @@ html:has(.purchase-dialog[open]) {
     display: none;
   }
 }
+
+.market-home .promo.promo-compact { margin: 0 0 14px; padding: 12px 16px; }
+.market-home .promo-compact .promo-side strong { display: none; }

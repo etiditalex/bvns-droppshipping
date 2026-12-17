@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { catalogMatcher } from "@/lib/dropship/search-match";
+import DecemberBanners from "@/components/shop/DecemberBanners";
 import ProductCard from "@/components/shop/ProductCard";
 import { discountPercent, type Product } from "@/lib/dropship/catalog";
 import {
@@ -255,9 +256,10 @@ export default function ShopClient({
       {browsing ? (
         <div className="market-home">
           <div className="market-wrap">
-            <section className="promo" id="trending">
+            <div id="trending"><DecemberBanners /></div>
+            <section className="promo promo-compact">
               <div>
-                <h1>
+                <h1 className="sr-only">
                   {maxOff ? "Save more with BVNS" : "Shop without borders"}
                 </h1>
                 <div className="tickets">
