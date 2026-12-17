@@ -10,7 +10,13 @@ const path = "/api/admin/pricing";
 const field =
   "mt-2 block w-full rounded-lg border border-slate-200 bg-white p-3 text-base font-normal";
 export default function Pricing({ api, count }: { api: Api; count: number }) {
-  const [saved, setSaved] = useState<PricingRule>();
+  type Audit = {
+    source: string;
+    listings: number;
+    matched: number;
+    missing_cost: number;
+  }[];
+  const [saved, setSaved] = useState<PricingRule & { audit?: Audit }>();
   const [mode, setMode] = useState<PricingRule["mode"]>("tiers");
   const [rate, setRate] = useState("30");
   const [minimum, setMinimum] = useState("200");
@@ -86,6 +92,86 @@ export default function Pricing({ api, count }: { api: Api; count: number }) {
         Applies to {count.toLocaleString("en-KE")} AliExpress and eBay listings
         and all future imports. Own stock and existing orders keep their prices.
       </p>
+      {saved && (
+        <section className="rounded-2xl bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-semibold">
+            Saved pricing across all imports
+          </h2>
+          {saved.audit ? (
+            <div className="overflow-x-auto">
+              <table className="mt-3 w-full text-left text-sm whitespace-nowrap">
+                <thead>
+                  <tr>
+                    {[
+                      "Supplier",
+                      "Listings",
+                      "Match saved rule",
+                      "Need review",
+                      "Missing cost",
+                    ].map((h) => (
+                      <th className="p-2" key={h}>
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {["aliexpress", "ebay", "total"].map((source) => {
+                    const rows = saved.audit!.filter(
+                      (r) => source === "total" || r.source === source,
+                    );
+                    const sum = (
+                      field: "listings" | "matched" | "missing_cost",
+                    ) => rows.reduce((a, r) => a + Number(r[field]), 0);
+                    const review = sum("listings") - sum("matched");
+                    return (
+                      <tr
+                        className={
+                          "border-t border-slate-100 " +
+                          (source === "total" ? "font-semibold" : "")
+                        }
+                        key={source}
+                      >
+                        <td className="p-2">
+                          {source === "total"
+                            ? "Total"
+                            : source === "ebay"
+                              ? "eBay"
+                              : "AliExpress"}
+                        </td>
+                        {[
+                          sum("listings"),
+                          sum("matched"),
+                          review,
+                          sum("missing_cost"),
+                        ].map((v, i) => (
+                          <td
+                            key={i}
+                            className={
+                              "p-2 " + (i === 2 && v ? "text-amber-800" : "")
+                            }
+                          >
+                            {v.toLocaleString("en-KE")}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <p className="mt-2 text-xs text-slate-500">
+                Missing costs are included in listings needing review. This
+                checks prices against stored costs, not live supplier quotes.
+              </p>
+            </div>
+          ) : (
+            <p>
+              Pricing check unavailable. Check the latest database/pricing.sql
+              migration.
+            </p>
+          )}
+        </section>
+      )}
       {message && (
         <p role="status" className="rounded-xl bg-white p-4">
           {message}

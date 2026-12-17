@@ -38,8 +38,14 @@ async function pricing(req: Request) {
       { status: 503 },
     );
   if (req.method === "PUT") refreshShop();
-  return Response.json(data, {
-    headers: { "Cache-Control": "private, no-store" },
-  });
+  const { data: audit } = await auth.admin
+    .from("shop_pricing_audit")
+    .select("source,listings,matched,missing_cost");
+  return Response.json(
+    { ...data, audit },
+    {
+      headers: { "Cache-Control": "private, no-store" },
+    },
+  );
 }
 export { pricing as GET, pricing as PUT };

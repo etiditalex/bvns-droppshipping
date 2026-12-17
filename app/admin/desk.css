@@ -398,7 +398,7 @@
   text-align: center;
   text-transform: capitalize;
 }
-.desk-orders td:nth-child(6) {
+.desk-orders td:nth-last-child(2) {
   text-transform: capitalize;
 }
 .desk-person span {

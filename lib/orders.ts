@@ -11,6 +11,7 @@ export type OrderItem = {
   product_id: number;
   name: string;
   unit_price_kes: number;
+  supplier_unit_cost_kes: number | null;
   quantity: number;
   size: string | null;
   color: string | null;
@@ -94,6 +95,10 @@ export async function priceCart(admin: SupabaseClient, lines: CheckoutLine[]): P
       product_id: product.id,
       name: product.name,
       unit_price_kes: unit,
+      // Preserve the cost at checkout even if the supplier later changes prices.
+      supplier_unit_cost_kes:
+        (row.source === "aliexpress" || row.source === "ebay") && Number(row.price_kes) > 0
+          ? Number(row.price_kes) : null,
       quantity: line.quantity,
       size: product.sizes.length > 0 ? line.size : null,
       color: product.colors.length > 0 ? line.color : null,

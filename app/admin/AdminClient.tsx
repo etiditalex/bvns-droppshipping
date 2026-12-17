@@ -7,6 +7,7 @@ import Image from "next/image";
 import type { Session } from "@supabase/supabase-js";
 import "./desk.css";
 import { DashboardStats } from "./DashboardStats";
+import { OrderFigures, OrderBreakdown } from "./OrderBreakdown";
 import Pricing from "./Pricing";
 import SiteActivity from "./SiteActivity";
 import { Percent, Activity, Globe, Bell, Menu, LogOut, ChevronRight, Store, Truck, Download, ExternalLink, LayoutGrid, Package, Pencil, Plus, RefreshCw, Search, ShoppingBag, Trash2, Upload, X } from "lucide-react";
@@ -39,6 +40,7 @@ type OrderItem = {
   product_id: number;
   name: string;
   unit_price_kes: number;
+  supplier_unit_cost_kes?: number | null;
   quantity: number;
   size: string | null;
   color: string | null;
@@ -60,6 +62,7 @@ export type OrderRow = {
   delivery_address: string;
   customer_notes: string | null;
   items: OrderItem[];
+  shipping_kes: number;
   total_kes: number;
   paid_amount_kes: number | null;
   supplier_order_ref: string | null;
@@ -801,7 +804,7 @@ function OrderTable({
         <table>
           <thead>
             <tr>
-              {["Order ID", "Customer", "Date", "Amount", "Payment", "Status", "Actions"].map((h) => (
+              {["Order ID", "Customer", "Date", "Amount", "Supplier cost (est.)", "Gross profit (est.)", "Payment", "Status", "Actions"].map((h) => (
                 <th key={h}>{h}</th>
               ))}
             </tr>
@@ -809,7 +812,7 @@ function OrderTable({
           <tbody>
             {loading || !orders.length ? (
               <tr>
-                <td colSpan={7} className="text-center text-gray-500">
+                <td colSpan={9} className="text-center text-gray-500">
                   {loading ? "Loading orders..." : "No matching orders."}
                 </td>
               </tr>
@@ -837,6 +840,7 @@ function OrderTable({
                     })}
                   </td>
                   <td>{kes(o.total_kes)}</td>
+                  <OrderFigures order={o} />
                   <td>
                     <span className={"pay " + o.status}>{PAYMENT_LABEL[o.status]}</span>
                   </td>
@@ -968,7 +972,8 @@ function Fulfilment({ order, api, onSaved }: { order: OrderRow; api: Api; onSave
 
   return (
     <div>
-      <PageTitle title={shortRef(order.reference)} lede="Under process. Paystack has the money when the order is paid. The supplier order still needs a supplier reference." />
+      <PageTitle title={shortRef(order.reference)} lede="Check payment and supplier costs before placing the supplier order." />
+      <OrderBreakdown order={order} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(280px,2fr)]">
         <section className="rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-[0_8px_24px_rgba(20,40,30,0.06)]">
           <div className="flex gap-2">

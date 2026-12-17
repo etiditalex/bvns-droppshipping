@@ -61,5 +61,13 @@ drop trigger if exists bvns_reprice_all on public.shop_pricing;
 create trigger bvns_reprice_all after update on public.shop_pricing for each row execute function public.bvns_reprice_all();
 update public.shop_pricing set mode=mode where id=1;
 update public.products set shop_price=price_kes where source='catalog' and shop_original is distinct from original_price_kes;
+create or replace view public.shop_pricing_audit with (security_invoker=true) as
+ select p.source, count(*) as listings,
+ count(*) filter (where p.price_kes>0 and p.shop_price=public.bvns_retail(p.price_kes,r.mode,r.rate,r.minimum)) as matched,
+ count(*) filter (where p.price_kes<=0) as missing_cost
+ from public.products p cross join public.shop_pricing r
+ where p.source in ('aliexpress','ebay') and r.id=1 group by p.source;
+revoke all on public.shop_pricing_audit from public,anon,authenticated;
+grant select on public.shop_pricing_audit to service_role;
 notify pgrst,'reload schema';
 commit;

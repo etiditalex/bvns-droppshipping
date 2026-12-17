@@ -124,6 +124,8 @@ const modulePath = path.join(root, "lib/dropship/ebay");
   const order = await cart();
   assert.equal(order.subtotal, a.products[0].price);
   assert.equal(order.items[0].source, "ebay");
+  assert.equal(order.items[0].supplier_unit_cost_kes, 1560);
+  assert.equal(order.items[0].unit_price_kes - order.items[0].supplier_unit_cost_kes, 668);
   detail = { ...listing, estimatedAvailabilities: [{ estimatedAvailabilityStatus: "OUT_OF_STOCK" }] };
   assert.equal((await cart()).ok, false);
   env.EBAY_STOREFRONT_ENABLED = "true";
