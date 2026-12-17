@@ -1490,7 +1490,7 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
     setImporting(true);
     setNote(null);
     try {
-      const body = await api("/api/dropship/search", {
+      const body = await api("/api/admin/import", {
         method: "POST",
         body: JSON.stringify({ supplier, query: value, category: department || undefined, pageSize: 30 }),
       });
