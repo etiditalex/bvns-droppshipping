@@ -31,8 +31,8 @@ const sections = [
   [
     "choices",
     "Your cookie choices",
-    "Accept All allows analytics on this page. Reject All keeps essential storage active and asks your browser to remove the visit cookie. You can continue shopping either way.",
-    "Choose Customise Cookies to switch site analytics on or off, then select Save preferences. Each new page asks again. Changing your choice does not erase activity already recorded.",
+    "Accept All allows analytics for this visit. Reject All keeps essential storage active and asks your browser to remove the visit cookie. You can continue shopping either way.",
+    "Choose Customise Cookies to switch site analytics on or off, then select Save preferences. Your browser remembers your choice in session storage as you browse and refresh this tab. A new tab session asks again. To update your choice during a visit, select Change cookie settings below. Changing your choice does not erase activity already recorded.",
   ],
   [
     "browser",
