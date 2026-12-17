@@ -129,9 +129,8 @@ function quote(item: Item) {
     ...(item.shippingOptions ?? []).map((o) => usd(o.shippingCost)).filter(Number.isFinite),
   );
   const rate = Number(process.env.DROPSHIP_USD_TO_KES || 130);
-  const markup = Number(process.env.DROPSHIP_MARKUP_PERCENT || 0);
-  if (!(price > 0 && rate >= 50 && rate <= 400 && markup >= 0 && markup <= 300)) return null;
-  const kes = Math.ceil((price + freight) * rate * (1 + markup / 100));
+  if (!(price > 0 && rate >= 50 && rate <= 400)) return null;
+  const kes = Math.ceil((price + freight) * rate);
   return Number.isSafeInteger(kes) && kes <= 2147483647 ? kes : null;
 }
 

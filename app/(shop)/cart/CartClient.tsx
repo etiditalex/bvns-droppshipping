@@ -40,6 +40,7 @@ export default function CartClient() {
     cart,
     removeFromCart,
     updateQuantity,
+    refreshPrices,
     clearCart,
     getTotalPrice,
     getTotalItems,
@@ -117,6 +118,7 @@ export default function CartClient() {
           customer: { firstName, lastName, email, phone, town, address, notes },
           cart: cart.map((item) => ({
             id: item.id,
+            expectedPrice: item.price,
             size: item.size ?? null,
             color: item.color ?? null,
             quantity: item.quantity,
@@ -124,9 +126,11 @@ export default function CartClient() {
         }),
       });
       const json = (await res.json().catch(() => ({}))) as {
+        prices?: Record<string, number>;
         authorization_url?: string;
         error?: string;
       };
+      if (res.status === 409 && json.prices) refreshPrices(json.prices);
       if (res.status === 401) {
         setEmail("");
         setSignInOpen(true);

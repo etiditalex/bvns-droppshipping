@@ -117,6 +117,14 @@ export async function POST(req: Request) {
   if (!priced.ok)
     return NextResponse.json({ error: priced.error }, { status: 409 });
 
+  const submitted = body.cart as { expectedPrice?: number }[];
+  if (priced.items.some((item, i) => submitted[i]?.expectedPrice !== item.unit_price_kes)) {
+    return NextResponse.json({
+      error: "Prices have changed. Review the updated cart before paying.",
+      prices: Object.fromEntries(priced.items.map(item => [item.product_id, item.unit_price_kes])),
+    }, { status: 409 });
+  }
+
   const total = priced.subtotal + SHOP_SHIPPING_KES;
   const reference = `bvns-${crypto.randomUUID().replace(/-/g, "")}`;
 

@@ -184,7 +184,6 @@ function moneyToKes(amountRaw: unknown, currencyRaw: unknown): number | null {
   if (!Number.isFinite(amount) || amount < 0) return null;
   const currency = String(currencyRaw ?? "USD").trim().toUpperCase();
   const usdToKes = envNumber("DROPSHIP_USD_TO_KES", 130, 50, 400);
-  const markup = envNumber("DROPSHIP_MARKUP_PERCENT", 0, 0, 300);
   const usdPerUnit: Record<string, number> = {
     USD: 1,
     US: 1,
@@ -196,8 +195,7 @@ function moneyToKes(amountRaw: unknown, currencyRaw: unknown): number | null {
   };
   const usd = amount * (usdPerUnit[currency] ?? 1);
   const kes = usd * usdToKes;
-  const withMarkup = kes * (1 + markup / 100);
-  return Math.max(50, Math.round(withMarkup / 10) * 10);
+  return Math.max(50, Math.round(kes / 10) * 10);
 }
 
 const SALE_PRICE_FIELDS: [string, string][] = [

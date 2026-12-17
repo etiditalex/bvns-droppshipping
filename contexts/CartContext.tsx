@@ -22,6 +22,7 @@ interface CartContextType {
   removeFromCart: (key: string) => void;
   updateQuantity: (key: string, quantity: number) => void;
   clearCart: () => void;
+  refreshPrices: (prices: Record<string, number>) => void;
   getTotalPrice: () => number;
   getTotalItems: () => number;
 }
@@ -109,6 +110,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     );
   };
 
+  const refreshPrices = (prices: Record<string, number>) =>
+    setCart(items => items.map(item => ({ ...item, price: prices[item.id] ?? item.price })));
+
   const clearCart = () => setCart([]);
 
   const getTotalPrice = () => cart.reduce((total, item) => total + item.price * item.quantity, 0);
@@ -117,7 +121,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   return (
     <CartContext.Provider
-      value={{ cart, addToCart, removeFromCart, updateQuantity, clearCart, getTotalPrice, getTotalItems }}
+      value={{ cart, addToCart, removeFromCart, updateQuantity, refreshPrices, clearCart, getTotalPrice, getTotalItems }}
     >
       {children}
     </CartContext.Provider>

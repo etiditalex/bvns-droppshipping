@@ -1,5 +1,5 @@
 export const ADMIN_PRODUCT_COLUMNS =
-  "id,name,price_kes,original_price_kes,short_description,image_url,category,in_stock,is_active,sort_order,available_sizes,available_colors,source,source_product_id,source_url,created_at,updated_at";
+  "id,name,shop_price,price_kes,original_price_kes,short_description,image_url,category,in_stock,is_active,sort_order,available_sizes,available_colors,source,source_product_id,source_url,created_at,updated_at";
 
 export type ProductInput = {
   name: string;

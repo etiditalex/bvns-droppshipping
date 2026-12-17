@@ -7,16 +7,18 @@ import Image from "next/image";
 import type { Session } from "@supabase/supabase-js";
 import "./desk.css";
 import { DashboardStats } from "./DashboardStats";
+import Pricing from "./Pricing";
 import SiteActivity from "./SiteActivity";
-import { Activity, Globe, Bell, Menu, LogOut, ChevronRight, Store, Truck, Download, ExternalLink, LayoutGrid, Package, Pencil, Plus, RefreshCw, Search, ShoppingBag, Trash2, Upload, X } from "lucide-react";
+import { Percent, Activity, Globe, Bell, Menu, LogOut, ChevronRight, Store, Truck, Download, ExternalLink, LayoutGrid, Package, Pencil, Plus, RefreshCw, Search, ShoppingBag, Trash2, Upload, X } from "lucide-react";
 import { browserClient } from "@/lib/supabase/browser";
 import { FULFILMENT_STATUSES } from "@/lib/fulfilment";
-import { dropshipDepartmentMarkup, shopSellingPrice } from "@/lib/dropship/catalog";
+import { shopSellingPrice } from "@/lib/dropship/catalog";
 import { SHOP_DEPARTMENTS } from "@/lib/dropship/shop-search";
 
 type ProductRow = {
   id: number;
   name: string;
+  shop_price: number;
   price_kes: number;
   original_price_kes: number | null;
   short_description: string;
@@ -75,7 +77,7 @@ type PulledProduct = {
   category: string;
 };
 
-type View = "activity" | "ip" | "overview" | "orders" | "fulfilment" | "catalog" | "import";
+type View = "pricing" | "activity" | "ip" | "overview" | "orders" | "fulfilment" | "catalog" | "import";
 type Api = (path: string, init?: RequestInit) => Promise<Record<string, unknown>>;
 
 const NAV: { id: Exclude<View, "fulfilment">; label: string; icon: typeof LayoutGrid }[] = [
@@ -84,6 +86,7 @@ const NAV: { id: Exclude<View, "fulfilment">; label: string; icon: typeof Layout
   { id: "ip", label: "IP", icon: Globe },
   { id: "orders", label: "Orders", icon: ShoppingBag },
   { id: "catalog", label: "Catalog", icon: Package },
+  { id: "pricing", label: "Pricing & Profit", icon: Percent },
   { id: "import", label: "Import", icon: Download },
 ];
 
@@ -127,17 +130,6 @@ const PILL: Record<string, string> = {
 
 function kes(amount: number): string {
   return `KSh ${Math.round(amount).toLocaleString("en-KE")}`;
-}
-
-function dropshipMarkupNote(category: string, priceRaw: string) {
-  const extra = dropshipDepartmentMarkup(category);
-  const stored = Math.trunc(Number(priceRaw));
-  if (extra <= 0 || !Number.isFinite(stored)) return null;
-  return (
-    <p className="mt-1 text-xs text-ink-muted">
-      Shop customers see {kes(stored + extra)} in {category}.
-    </p>
-  );
 }
 
 function shortRef(reference: string): string {
@@ -672,6 +664,7 @@ function Desk({
               {error}
             </p>
           ) : null}
+          {view === "pricing" && !denied && <Pricing api={api} count={supplierCount} key={reloadKey} />}
           {(view==="activity"||view==="ip")&&!denied&&<SiteActivity key={view+reloadKey} api={api} ip={view==="ip"} />}
           {view === "overview" ? (
             <>
@@ -1084,6 +1077,7 @@ function Catalog({ totals, source,setSource,revision,
   onChanged: () => void;
   onImport: () => void;
 }) {
+  const [supplierEdit, setSupplierEdit] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -1137,6 +1131,7 @@ function Catalog({ totals, source,setSource,revision,
 
   const startEdit = (row: ProductRow) => {
     setShowForm(true);
+    setSupplierEdit(row.source === "ebay" || row.source === "aliexpress");
     setEditingId(row.id);
     setImageFile(null);
     setFilePreview(null);
@@ -1360,7 +1355,7 @@ function Catalog({ totals, source,setSource,revision,
               />
             </label>
             <label className="block text-[13px] font-medium">
-              Price (KSh)
+              {editingId && supplierEdit ? "Supplier cost (KSh)" : "Price (KSh)"}
               <input
                 required
                 type="number"
@@ -1369,7 +1364,7 @@ function Catalog({ totals, source,setSource,revision,
                 onChange={(event) => setForm((current) => ({ ...current, price_kes: event.target.value }))}
                 className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest"
               />
-              {dropshipMarkupNote(form.category, form.price_kes)}
+              {editingId && supplierEdit && <small>Pricing &amp; Profit determines the selling price.</small>}
             </label>
             <label className="block text-[13px] font-medium">
               Original price (optional)

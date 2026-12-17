@@ -44,28 +44,9 @@ export function supplierSearchForDepartment(id: string): { id: string; query: st
   return match ? { id: match.id, query: match.query } : null;
 }
 
-/** Extra shillings added to dropshipping prices, on top of the supplier conversion. */
-export const DROPSHIP_DEPARTMENT_MARKUP_KES: Record<string, number> = {
-  fashion: 300,
-  beauty: 100,
-  electronics: 500,
-  computers: 2500,
-  accessories: 250,
-  sports: 800,
-  shoes: 500,
-  bags: 500,
-  phone: 3000,
-  watches: 1000,
-};
-
-export function dropshipDepartmentMarkup(category: string): number {
-  const amount = DROPSHIP_DEPARTMENT_MARKUP_KES[category.trim().toLowerCase()];
-  return amount != null && amount > 0 ? amount : 0;
-}
-
 /** Storefront columns. Supplier links and IDs stay out of anything customers can load. */
 export const PUBLIC_COLUMNS =
-  "id,name,price_kes,original_price_kes,short_description,image_url,category,in_stock,available_sizes,available_colors,source,rating,review_count,orders_count,gallery_urls";
+  "id,name,shop_price,shop_original,short_description,image_url,category,in_stock,available_sizes,available_colors,source,rating,review_count,orders_count,gallery_urls";
 
 export function formatKes(amount: number): string {
   return `KSh ${Math.round(amount).toLocaleString("en-KE")}`;
@@ -82,26 +63,23 @@ function asStringList(value: unknown): string[] {
   return value.map((item) => String(item ?? "").trim()).filter(Boolean);
 }
 
-export function shopSellingPrice(row: { price_kes?: unknown; source?: unknown; category?: unknown }): number {
-  const base = Number(row.price_kes ?? 0);
-  const extra = (row.source === "aliexpress" || row.source === "ebay") ? dropshipDepartmentMarkup(String(row.category ?? "")) : 0;
-  return base + extra;
+export function shopSellingPrice(row: { shop_price?: unknown; price_kes?: unknown }): number {
+  return Number(row.shop_price ?? row.price_kes ?? 0);
 }
 
 export function mapProductRow(row: Record<string, unknown>): Product {
   const source: ProductSource = row.source === "ebay" || row.source === "aliexpress" ? row.source : "catalog";
   const category = String(row.category ?? "");
-  const markup = source !== "catalog" ? dropshipDepartmentMarkup(category) : 0;
   const ratingRaw = Number(row.rating ?? 0);
   const gallery = asStringList(row.gallery_urls).filter((url) => url.startsWith("https://"));
   const image = String(row.image_url ?? "");
   const price = shopSellingPrice(row);
-  const originalBase = row.original_price_kes == null ? null : Number(row.original_price_kes);
+  const originalBase = row.shop_original ?? row.original_price_kes;
   return {
     id: Number(row.id),
     name: String(row.name ?? ""),
     price,
-    originalPrice: originalBase == null ? null : originalBase + markup,
+    originalPrice: originalBase == null ? null : Number(originalBase),
     image,
     gallery: gallery.filter((url) => url !== image).slice(0, 6),
     category,

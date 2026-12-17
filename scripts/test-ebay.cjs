@@ -57,6 +57,7 @@ async function fakeFetch(url, opts) {
   return Response.json(detail);
 }
 const db = {
+  order() { return this; }, range() { return { data: [] }; },
   from() {
     return this;
   },
@@ -73,7 +74,7 @@ const db = {
     assert.equal(options.onConflict, "source,source_product_id");
     for (const row of rows)
       if (!saved.some((s) => s.source_product_id === row.source_product_id))
-        saved.push({ ...row, id: saved.length + 1, is_active: true });
+        saved.push({ ...row, shop_price: 2228, id: saved.length + 1, is_active: true });
     return {};
   },
 };
@@ -95,7 +96,8 @@ const modulePath = path.join(root, "lib/dropship/ebay");
   assert.equal(saved.length, 1);
   assert.equal(a.products[0].source, "ebay");
   assert.equal(saved[0].price_kes, 1560);
-  assert.equal(b.products[0].category, "Shoes");
+  assert.equal(a.products[0].price, 2228);
+  assert.equal(b.products[0].category, "Clothing, Shoes & Accessories");
   assert.ok(!("source_url" in a.products[0]));
   assert.equal((await pull("blue shoes")).products.length, 0);
   for (const patch of [

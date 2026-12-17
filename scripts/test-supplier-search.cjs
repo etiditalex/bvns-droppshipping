@@ -27,8 +27,9 @@ function load(filename) {
 const { pullAliExpressIntoCatalog } = load(path.join(root, "lib/dropship/aliexpress"));
 const { catalogMatcher } = load(path.join(root, "lib/dropship/search-match"));
 const admin = {
+  order() { return this; }, range() { return { data: [] }; },
   from() { return this; }, select() { return this; }, eq() { return this; }, in() { return { data: [] }; },
-  upsert(rows) { saved = rows; return { select: () => ({ data: rows.map((r,i) => ({...r,id:i+1})) }) }; }
+  upsert(rows) { saved = rows; return { select: () => ({ data: rows.map((r,i) => ({...r,shop_price:r.price_kes+123,id:i+1})) }) }; }
 };
 async function test(query, category, titles, expected, automatic = false) {
   records = titles.map((product_title,i) => ({
@@ -40,6 +41,7 @@ async function test(query, category, titles, expected, automatic = false) {
   assert.equal(sent.get("keywords") || sent.get("product_ids"),query);
   assert.deepEqual(saved.map(r => r.name), expected, query);
   assert.equal(result.products.length,expected.length);
+  result.products.forEach((p,i)=>assert.equal(p.price,saved[i].price_kes+123));
   if (!automatic && sent.has("keywords")) for (const title of expected) assert.ok(catalogMatcher(query)(title,65000),title);
 }
 (async () => {

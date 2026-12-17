@@ -26,7 +26,7 @@ export const MAX_CART_LINES = 30;
 export const ORDER_REFERENCE_PATTERN = /^bvns-[a-f0-9]{32}$/;
 
 const ORDER_PRODUCT_COLUMNS =
-  "id,name,price_kes,original_price_kes,image_url,category,in_stock,is_active,available_sizes,available_colors,source,source_product_id,source_url";
+  "id,name,price_kes,shop_price,shop_original,image_url,category,in_stock,is_active,available_sizes,available_colors,source,source_product_id,source_url";
 
 function cleanOption(raw: unknown): string | null {
   const text = typeof raw === "string" ? raw.trim().slice(0, 60) : "";
