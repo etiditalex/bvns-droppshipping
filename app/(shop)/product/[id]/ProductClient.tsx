@@ -9,9 +9,15 @@ import { ChevronRight, ShieldCheck, Star, Truck, X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import KesPrice from "@/components/KesPrice";
 
+import { SITE_URL } from "@/lib/site";
+import { productPath } from "@/lib/dropship/shop-search";
 import { MAX_LINE_QUANTITY } from "@/lib/dropship/limits";
-import { canOptimizeRemoteImage } from "@/lib/image-hosts";
-import { discountPercent, type Product } from "@/lib/dropship/catalog";
+
+import {
+  formatKes,
+  discountPercent,
+  type Product,
+} from "@/lib/dropship/catalog";
 import { DELIVERY_WINDOW, SHOP_SHIPPING_KES } from "@/lib/dropship/shipping";
 import {
   departmentForProduct,
@@ -25,7 +31,10 @@ export default function ProductClient({
   product: Product;
   related?: Product[];
 }) {
-  const photos = [product.image, ...product.gallery].filter(Boolean);
+  const photos = Array.from(
+    new Set([product.image, ...product.gallery].filter(Boolean)),
+  );
+  const [shareMessage, setShareMessage] = useState("");
   const [photo, setPhoto] = useState(photos[0] ?? "");
   const [qty, setQty] = useState(1);
   const [variant, setVariant] = useState<{ size: string; color: string }>({
@@ -71,13 +80,13 @@ export default function ProductClient({
         <div className="purchase-layout">
           <section
             aria-label="Product and purchase options"
-            className="purchase-panel grid min-w-0 gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+            className="purchase-panel product-overview grid min-w-0 gap-5 md:grid-cols-[minmax(0,35fr)_minmax(0,65fr)]"
           >
             <div className="min-w-0 overflow-hidden">
               <button
                 type="button"
                 onClick={() => photo && setLightboxOpen(true)}
-                className="relative block aspect-square w-full cursor-zoom-in bg-white"
+                className="relative mx-auto block aspect-square w-full max-w-[355px] cursor-zoom-in bg-white"
                 aria-label="Open product image"
               >
                 {photo ? (
@@ -86,46 +95,88 @@ export default function ProductClient({
                     alt={product.name}
                     fill
                     priority
-                    sizes="(min-width: 1024px) 30vw, (min-width: 768px) 40vw, 100vw"
+
                     referrerPolicy="no-referrer"
-                    unoptimized={!canOptimizeRemoteImage(photo)}
-                    className="object-contain object-center p-4"
+                    unoptimized
+                    className="object-scale-down object-center"
                   />
                 ) : null}
               </button>
               {photos.length > 1 ? (
-                <div className="flex gap-2 overflow-x-auto border-t border-[#E4E7EF] p-3">
-                  {photos.map((src) => (
+                <div className="flex gap-2 overflow-x-auto py-3 [justify-content:safe_center]">
+                  {photos.map((src, index) => (
                     <button
                       key={src}
                       type="button"
                       onClick={() => setPhoto(src)}
-                      className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border ${
+                      className={`relative h-14 w-14 shrink-0 overflow-hidden rounded border ${
                         src === photo ? "border-[#2CBD71]" : "border-[#E4E7EF]"
                       }`}
-                      aria-label="Show product photo"
+                      aria-label={"Show product photo " + (index + 1)}
+                      aria-pressed={src === photo}
                     >
                       <Image
                         src={src}
                         alt=""
                         fill
                         referrerPolicy="no-referrer"
-                        unoptimized={!canOptimizeRemoteImage(src)}
-                        className="object-contain object-center p-1"
+                        unoptimized
+                        className="object-scale-down object-center p-1"
                       />
                     </button>
                   ))}
                 </div>
               ) : null}
+              <div className="mt-3 border-t pt-4 text-sm">
+                <p className="mb-2 text-xs font-semibold uppercase">
+                  Share this product
+                </p>
+                <div className="flex flex-wrap gap-4 text-forest">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(
+                          window.location.href,
+                        );
+                        setShareMessage("Link copied");
+                      } catch {
+                        setShareMessage("Copy the address from your browser.");
+                      }
+                    }}
+                  >
+                    Copy link
+                  </button>
+                  <a
+                    href={
+                      "https://wa.me/?text=" +
+                      encodeURIComponent(
+                        product.name + " " + SITE_URL + productPath(product.id),
+                      )
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    WhatsApp
+                  </a>
+                </div>
+                <span role="status">{shareMessage}</span>
+              </div>
             </div>
 
             <div className="min-w-0 border-t border-[#E4E7EF] pt-4 md:border-l md:border-t-0 md:pl-5 md:pt-0">
-              <p className="text-sm font-normal text-[#666666]">
-                {product.category || "Shop"}
-              </p>
-              <h1 className="mt-2 text-xl font-normal leading-snug text-[#191919] md:text-2xl">
+              <h1 className="text-xl font-medium leading-snug text-[#191919] md:text-[23px]">
                 {product.name}
               </h1>
+              <p className="mt-2 text-sm text-forest">
+                {department ? (
+                  <Link href={shopDepartmentPath(department)}>
+                    {product.category}
+                  </Link>
+                ) : (
+                  product.category || "Shop"
+                )}
+              </p>
               {product.rating > 0 || product.orders > 0 ? (
                 <div className="mt-3 flex items-center gap-2 text-sm font-normal text-[#666666]">
                   {product.rating > 0 ? (
@@ -263,6 +314,14 @@ export default function ProductClient({
                   </Link>
                 </div>
               </div>
+              <div className="mt-4 border-t pt-4">
+                <p className="mb-2 text-xs font-semibold uppercase">Payment</p>
+                <p className="flex gap-2 text-gray-600">
+                  <ShieldCheck className="h-5 w-5 shrink-0 text-forest" />
+                  Pay by card or mobile money through Paystack in Kenyan
+                  shillings.
+                </p>
+              </div>
             </div>
           </section>
           <aside className="purchase-aside">
@@ -287,13 +346,6 @@ export default function ProductClient({
                     </Link>
                   </span>
                 </li>
-                <li className="flex gap-2">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-forest" />
-                  <span>
-                    Pay by card or mobile money through Paystack. The charge is
-                    in Kenya shillings.
-                  </span>
-                </li>
                 <li>
                   {SHOP_SHIPPING_KES > 0
                     ? `Delivery charged at checkout: KSh ${SHOP_SHIPPING_KES.toLocaleString("en-KE")}.`
@@ -316,6 +368,38 @@ export default function ProductClient({
               <a href="#specs">Specifications</a>
               <a href="#feedback">Customer feedback</a>
             </nav>
+            <section
+              className="purchase-panel hidden lg:block"
+              aria-label="Quick purchase"
+            >
+              <div className="mb-4 flex items-center gap-3">
+                {photo && (
+                  <Image
+                    src={photo}
+                    alt=""
+                    width={68}
+                    height={90}
+                    className="h-[90px] w-[68px] shrink-0 object-scale-down"
+                    referrerPolicy="no-referrer"
+                    unoptimized
+                  />
+                )}
+                <div className="min-w-0">
+                  <p className="line-clamp-2">{product.name}</p>
+                  <p className="my-1 text-xs text-gray-600">
+                    {[variant.size, variant.color, "Qty " + qty]
+                      .filter(Boolean)
+                      .join(" / ")}
+                  </p>
+                  <strong>{formatKes(product.price * qty)}</strong>
+                </div>
+              </div>
+              <AddProduct
+                product={product}
+                selection={variant}
+                quantity={qty}
+              />
+            </section>
           </aside>
           <section className="purchase-panel" id="details">
             <h2>Product details</h2>
@@ -332,8 +416,8 @@ export default function ProductClient({
                   alt={product.name}
                   width={800}
                   height={800}
-                  className="mx-auto mt-5 h-auto max-h-[600px] w-full object-contain"
-                  unoptimized={!canOptimizeRemoteImage(src)}
+                  className="mx-auto mt-5 block h-auto w-auto max-w-full object-scale-down"
+                  unoptimized
                   referrerPolicy="no-referrer"
                 />
               ))}
@@ -415,8 +499,8 @@ export default function ProductClient({
                   alt={product.name}
                   fill
                   referrerPolicy="no-referrer"
-                  unoptimized={!canOptimizeRemoteImage(photo)}
-                  className="object-contain object-center"
+                  unoptimized
+                  className="object-scale-down object-center"
                 />
               </div>
             </div>

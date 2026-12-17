@@ -128,7 +128,7 @@ export default function AddProduct({
                     height={90}
                     unoptimized
                     referrerPolicy="no-referrer"
-                    className="h-20 w-20 object-contain"
+                    className="h-20 w-20 object-scale-down"
                   />
                 )}
                 <div className="min-w-0">

@@ -28,7 +28,7 @@ export default function ProductCard({ product }: { product: Product }) {
               sizes="(min-width: 1440px) 320px, (min-width: 1024px) 23vw, 48vw"
               referrerPolicy="no-referrer"
               unoptimized={!canOptimizeRemoteImage(product.image)}
-              className="object-contain motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"
+              className="object-scale-down"
             />
           )}
           {!product.inStock ? (
