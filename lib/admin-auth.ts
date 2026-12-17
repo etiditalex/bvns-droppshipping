@@ -1,3 +1,4 @@
+import { verified } from "./admin-verification";
 import "server-only";
 import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -36,5 +37,6 @@ export async function requireAdmin(req: Request): Promise<AdminContext | { error
   if (!allowedAdminEmails().includes(email)) {
     return { error: NextResponse.json({ error: "This account is not allowed to manage the shop." }, { status: 403 }) };
   }
+  if(!verified(req,token)) return {error:NextResponse.json({error:"Sign in again to verify your admin session.",reauthenticate:true},{status:401})};
   return { admin, userId: data.user.id, email };
 }

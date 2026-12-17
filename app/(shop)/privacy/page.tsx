@@ -48,6 +48,7 @@ const sections = [
   [
     "cookies",
     "Cookies and browser storage",
+    "Site activity. We use a short-lived cookie called bvns_visit to group page views into visits. It expires after 30 minutes of inactivity. We record the page path, time, device category and available IP address to measure traffic and investigate abuse. Only authorised administrators can access this report. We schedule hourly deletion of entries older than 30 days. This log excludes search text, payment references and form contents.",
     "Sign-in cookie. After you verify your email, BVNS uses a cookie called bvns_customer to recognise your session for up to 30 days. Signing out ends that session. Blocking cookies may prevent you from staying signed in or completing checkout.",
     "Saved cart. Your browser stores cart items locally so they are available when you return on the same device. Signing out does not empty the cart. On a shared device, remove your items or clear site data before leaving.",
     "Clearing site data can remove your saved cart and sign you out. It does not delete orders already placed or your BVNS account.",

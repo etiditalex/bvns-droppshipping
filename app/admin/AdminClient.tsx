@@ -7,7 +7,8 @@ import Image from "next/image";
 import type { Session } from "@supabase/supabase-js";
 import "./desk.css";
 import { DashboardStats } from "./DashboardStats";
-import { Bell, Menu, LogOut, ChevronRight, Store, Truck, Download, ExternalLink, LayoutGrid, Package, Pencil, Plus, RefreshCw, Search, ShoppingBag, Trash2, Upload, X } from "lucide-react";
+import SiteActivity from "./SiteActivity";
+import { Activity, Globe, Bell, Menu, LogOut, ChevronRight, Store, Truck, Download, ExternalLink, LayoutGrid, Package, Pencil, Plus, RefreshCw, Search, ShoppingBag, Trash2, Upload, X } from "lucide-react";
 import { browserClient } from "@/lib/supabase/browser";
 import { FULFILMENT_STATUSES } from "@/lib/fulfilment";
 import { dropshipDepartmentMarkup, shopSellingPrice } from "@/lib/dropship/catalog";
@@ -74,11 +75,13 @@ type PulledProduct = {
   category: string;
 };
 
-type View = "overview" | "orders" | "fulfilment" | "catalog" | "import";
+type View = "activity" | "ip" | "overview" | "orders" | "fulfilment" | "catalog" | "import";
 type Api = (path: string, init?: RequestInit) => Promise<Record<string, unknown>>;
 
 const NAV: { id: Exclude<View, "fulfilment">; label: string; icon: typeof LayoutGrid }[] = [
   { id: "overview", label: "Overview", icon: LayoutGrid },
+  { id: "activity", label: "Site Activity", icon: Activity },
+  { id: "ip", label: "IP", icon: Globe },
   { id: "orders", label: "Orders", icon: ShoppingBag },
   { id: "catalog", label: "Catalog", icon: Package },
   { id: "import", label: "Import", icon: Download },
@@ -225,6 +228,7 @@ export default function AdminClient() {
       if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
       const res = await fetch(path, { ...init, headers, cache: "no-store" });
       const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      if (res.status === 401 && json.reauthenticate) await supabase.auth.signOut({scope:"local"});
       if (res.status === 403) setDenied(String(json.error ?? "This account is not allowed to manage the shop."));
       if (!res.ok) throw new Error(String(json.error ?? `Request failed (${res.status})`));
       return json;
@@ -321,7 +325,7 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
     setWorking(true);
     setError(null);
     try {
-      const res = await fetch("/api/admin/sign-in/resend", { method: "POST" });
+      const res = await fetch("/api/admin/sign-in/resend", { headers:{"Content-Type":"application/json"}, method: "POST" });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
         setError(json.error ?? "The sign-in email could not be sent.");
@@ -672,6 +676,7 @@ function Desk({
               {error}
             </p>
           ) : null}
+          {(view==="activity"||view==="ip")&&!denied&&<SiteActivity key={view+reloadKey} api={api} ip={view==="ip"} />}
           {view === "overview" ? (
             <>
               <h1 className="desk-title">Ecommerce Dashboard</h1>

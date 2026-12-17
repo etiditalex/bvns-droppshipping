@@ -69,6 +69,7 @@ export function checkOrderStatusRateLimit(ip: string): Limit {
 }
 
 export function getClientIp(request: Request): string {
+  if(process.env.VERCEL === "1") return request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const forwarded = request.headers.get("x-forwarded-for");
   const realIp = request.headers.get("x-real-ip");
   if (forwarded) return forwarded.split(",")[0].trim();
@@ -79,3 +80,5 @@ export function getClientIp(request: Request): string {
 export function checkCustomerRateLimit(ip:string,verify:boolean) {
  return checkWindowedLimit(ip,verify?"customer-verify":"customer-send",verify?30:10,10*60*1000);
 }
+
+export function checkActivityLimit(ip:string){return checkWindowedLimit(ip,"activity",180,60000)}

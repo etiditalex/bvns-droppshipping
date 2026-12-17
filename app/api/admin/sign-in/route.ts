@@ -1,3 +1,4 @@
+import {adminGate,registerChallenge} from "@/lib/admin-verification";
 import { randomInt, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
@@ -18,6 +19,8 @@ function limited(retryAfter?: number) {
 }
 
 export async function POST(req: Request) {
+  const blocked = await adminGate(req,"login");
+  if(blocked)return blocked;
   const limit = checkAdminSignInRateLimit(getClientIp(req));
   if (!limit.allowed) return limited(limit.retryAfter);
 
@@ -53,7 +56,7 @@ export async function POST(req: Request) {
   if (!challenge) return NextResponse.json({ error: "Sign-in verification could not be started." }, { status: 500 });
 
   const response = NextResponse.json({ ok: true });
-  if (!writeChallenge(response, challenge)) {
+  if (!await registerChallenge(challenge) || !writeChallenge(response, challenge)) {
     return NextResponse.json({ error: "Sign-in verification could not be started." }, { status: 500 });
   }
   return response;

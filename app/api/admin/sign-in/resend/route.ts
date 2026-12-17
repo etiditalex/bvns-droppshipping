@@ -1,3 +1,4 @@
+import {adminGate,registerChallenge} from "@/lib/admin-verification";
 import { randomInt, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { readChallenge, replaceChallengeCode, writeChallenge } from "@/lib/admin-challenge";
@@ -7,6 +8,8 @@ import { checkAdminCodeRateLimit, getClientIp } from "@/lib/rate-limit";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
+  const blocked = await adminGate(req,"code");
+  if(blocked)return blocked;
   const limit = checkAdminCodeRateLimit(getClientIp(req));
   if (!limit.allowed) {
     return NextResponse.json(
@@ -26,7 +29,7 @@ export async function POST(req: Request) {
   if (!next) return NextResponse.json({ error: "Sign-in verification could not be started." }, { status: 500 });
 
   const response = NextResponse.json({ ok: true });
-  if (!writeChallenge(response, next)) {
+  if (!await registerChallenge(next,challenge) || !writeChallenge(response, next)) {
     return NextResponse.json({ error: "Sign-in verification could not be started." }, { status: 500 });
   }
   return response;

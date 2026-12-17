@@ -1,3 +1,4 @@
+import {adminGate,consumeChallenge,markVerified} from "@/lib/admin-verification";
 import { NextResponse } from "next/server";
 import { ADMIN_CODE_ATTEMPTS, clearChallenge, codeMatches, readChallenge, writeChallenge } from "@/lib/admin-challenge";
 import { checkAdminCodeRateLimit, getClientIp } from "@/lib/rate-limit";
@@ -12,6 +13,8 @@ function limited(retryAfter?: number) {
 }
 
 export async function POST(req: Request) {
+  const blocked = await adminGate(req,"code");
+  if(blocked)return blocked;
   const limit = checkAdminCodeRateLimit(getClientIp(req));
   if (!limit.allowed) return limited(limit.retryAfter);
 
@@ -25,13 +28,14 @@ export async function POST(req: Request) {
 
   const body = (await req.json().catch(() => null)) as { code?: unknown } | null;
   const code = typeof body?.code === "string" ? body.code.trim() : "";
-  if (!codeMatches(challenge, code)) {
+  if (!await consumeChallenge(challenge,codeMatches(challenge, code))) {
     const response = NextResponse.json({ error: "That code is incorrect." }, { status: 401 });
     writeChallenge(response, { ...challenge, attempts: challenge.attempts + 1 });
     return response;
   }
 
   const response = NextResponse.json({ access_token: challenge.accessToken, refresh_token: challenge.refreshToken });
+  markVerified(response,challenge.accessToken);
   clearChallenge(response);
   return response;
 }

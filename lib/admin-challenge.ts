@@ -70,7 +70,7 @@ function parseCookies(header: string): Record<string, string> {
     const trimmed = part.trim();
     const eq = trimmed.indexOf("=");
     if (eq < 1) continue;
-    jar[trimmed.slice(0, eq)] = decodeURIComponent(trimmed.slice(eq + 1));
+    jar[trimmed.slice(0, eq)] = trimmed.slice(eq + 1);
   }
   return jar;
 }
