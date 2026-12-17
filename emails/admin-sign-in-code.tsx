@@ -8,16 +8,14 @@ export const ADMIN_SIGN_IN_LOGO_CID = "bvns-logo";
 
 export default function AdminSignInCodeEmail({
   code = "482916",
-  copyUrl,
   customer = false,
   logoSrc = `cid:${ADMIN_SIGN_IN_LOGO_CID}`,
 }: {
   code?: string;
-  copyUrl?: string;
   customer?: boolean;
   logoSrc?: string;
 }) {
-  const digits = code.replace(/\s/g, "").split("");
+  const digits = code.replace(/\s/g, "");
 
   return (
     <Html lang="en">
@@ -25,20 +23,8 @@ export default function AdminSignInCodeEmail({
         <meta httpEquiv="Content-Type" content="text/html; charset=UTF-8" />
         <meta name="color-scheme" content="light" />
         <meta name="supported-color-schemes" content="light" />
-        <style>{`
-          @media only screen and (max-width: 480px) {
-            .digit-slot { padding-right: 6px !important; }
-            .digit {
-              width: 34px !important;
-              font-size: 22px !important;
-              line-height: 26px !important;
-              padding: 10px 0 !important;
-              border-radius: 8px !important;
-            }
-          }
-        `}</style>
       </Head>
-      <Preview>{`Your BVNS sign-in code is ${code}. It expires in 10 minutes.`}</Preview>
+      <Preview>{`Your BVNS verification code is ${code}. It expires in 10 minutes.`}</Preview>
       <Body style={{ margin: 0, padding: 0, width: "100%", backgroundColor: "#ffffff" }}>
         <table
           role="presentation"
@@ -125,68 +111,29 @@ export default function AdminSignInCodeEmail({
                         textTransform: "uppercase",
                       }}
                     >
-                      Code
+                      Verification code
                     </p>
-                    <table role="presentation" cellPadding={0} cellSpacing={0} border={0} style={{ borderCollapse: "collapse" }}>
-                      <tbody>
-                        <tr>
-                          {digits.map((digit, index) => (
-                            <td
-                              key={`${index}-${digit}`}
-                              className={index < digits.length - 1 ? "digit-slot" : undefined}
-                              style={{ padding: index < digits.length - 1 ? "0 10px 0 0" : 0 }}
-                            >
-                              <table role="presentation" cellPadding={0} cellSpacing={0} border={0} style={{ borderCollapse: "collapse" }}>
-                                <tbody>
-                                  <tr>
-                                    <td
-                                      align="center"
-                                      valign="middle"
-                                      className="digit"
-                                      style={{
-                                        width: "52px",
-                                        backgroundColor: "#ffffff",
-                                        border: "1px solid #D7E5DC",
-                                        borderRadius: "12px",
-                                        padding: "16px 0",
-                                        fontFamily: "Consolas, 'Courier New', monospace",
-                                        fontSize: "32px",
-                                        lineHeight: "36px",
-                                        fontWeight: 700,
-                                        color: "#151321",
-                                        textAlign: "center",
-                                      }}
-                                    >
-                                      {digit}
-                                    </td>
-                                  </tr>
-                                </tbody>
-                              </table>
-                            </td>
-                          ))}
-                        </tr>
-                      </tbody>
-                    </table>
-                    {copyUrl && (
-                      <a
-                        href={copyUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        style={{
-                          display: "inline-block",
-                          marginTop: "22px",
-                          padding: "14px 32px",
-                          backgroundColor: "#097a4c",
-                          color: "#fff",
-                          borderRadius: "30px",
-                          textDecoration: "none",
-                          fontWeight: 600,
-                          fontSize: "16px",
-                        }}
-                      >
-                        Copy code
-                      </a>
-                    )}
+                    <span
+                      dir="ltr"
+                      style={{
+                        display: "inline-block",
+                        padding: "10px 14px 10px 19px",
+                        backgroundColor: "#ffffff",
+                        border: "1px solid #D7E5DC",
+                        borderRadius: "8px",
+                        fontFamily: "Consolas, monospace",
+                        fontSize: "30px",
+                        lineHeight: "38px",
+                        color: "#151321",
+                        letterSpacing: "5px",
+                        whiteSpace: "nowrap",
+                        userSelect: "all",
+                        WebkitUserSelect: "all",
+                      }}
+                    >{digits}</span>
+                    <p style={{ margin: "14px 0 0", fontSize: "14px", lineHeight: "21px", color: "#3F3F4B" }}>
+                      Select the six digits to copy them, then paste them into BVNS.
+                    </p>
                   </td>
                 </Inset>
               </td>
@@ -195,7 +142,7 @@ export default function AdminSignInCodeEmail({
               <td>
                 <Inset>
                   <td style={{ padding: "28px 0 40px", fontFamily: font, fontSize: "14px", lineHeight: "22px", color: "#6B6B7A" }}>
-                    Never share this code or link. If you did not request this code, ignore this email.
+                    Never share this code. If you did not request this code, ignore this email.
                   </td>
                 </Inset>
               </td>

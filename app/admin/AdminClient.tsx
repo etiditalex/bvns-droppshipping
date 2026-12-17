@@ -381,9 +381,9 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
               <input
                 id="admin-code"
                 inputMode="numeric"
+                name="verification-code"
                 autoComplete="one-time-code"
                 pattern="[0-9]{6}"
-                maxLength={6}
                 required
                 disabled={disabled || busy}
                 value={code}

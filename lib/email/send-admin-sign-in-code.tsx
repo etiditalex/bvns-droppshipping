@@ -1,6 +1,5 @@
 import "server-only";
 
-import { copyLink } from "./copy-code";
 import { render } from "@react-email/render";
 import AdminSignInCodeEmail from "@/emails/admin-sign-in-code";
 import { deliverEmail } from "@/lib/email/deliver";
@@ -28,11 +27,5 @@ export async function sendAdminSignInCode(
 }
 
 export function renderCodeEmail(code: string, customer: boolean) {
-  return render(
-    <AdminSignInCodeEmail
-      code={code}
-      customer={customer}
-      copyUrl={copyLink(code)}
-    />,
-  );
+  return render(<AdminSignInCodeEmail code={code} customer={customer} />);
 }

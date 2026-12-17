@@ -156,6 +156,7 @@ export function VerifyEmail({
               setCode(e.target.value.replace(/\D/g, "").slice(0, 6))
             }
             inputMode="numeric"
+            name="verification-code"
             autoComplete="one-time-code"
             pattern="[0-9]{6}"
             required
