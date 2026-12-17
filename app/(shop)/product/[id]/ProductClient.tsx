@@ -1,22 +1,30 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import AddProduct from "@/components/shop/AddProduct";
+import ProductCard from "@/components/shop/ProductCard";
 import Link from "next/link";
 import Image from "next/image";
-import { Check, ChevronRight, ShieldCheck, ShoppingCart, Star, Truck, X } from "lucide-react";
+import { ChevronRight, ShieldCheck, Star, Truck, X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import KesPrice from "@/components/KesPrice";
-import { useCart } from "@/contexts/CartContext";
+
 import { MAX_LINE_QUANTITY } from "@/lib/dropship/limits";
 import { canOptimizeRemoteImage } from "@/lib/image-hosts";
 import { discountPercent, type Product } from "@/lib/dropship/catalog";
 import { DELIVERY_WINDOW, SHOP_SHIPPING_KES } from "@/lib/dropship/shipping";
-import { departmentForProduct, shopDepartmentPath } from "@/lib/dropship/shop-search";
+import {
+  departmentForProduct,
+  shopDepartmentPath,
+} from "@/lib/dropship/shop-search";
 
-export default function ProductClient({ product }: { product: Product }) {
-  const router = useRouter();
-  const { addToCart, cart } = useCart();
+export default function ProductClient({
+  product,
+  related = [],
+}: {
+  product: Product;
+  related?: Product[];
+}) {
   const photos = [product.image, ...product.gallery].filter(Boolean);
   const [photo, setPhoto] = useState(photos[0] ?? "");
   const [qty, setQty] = useState(1);
@@ -26,11 +34,7 @@ export default function ProductClient({ product }: { product: Product }) {
   });
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
-  const key = useMemo(() => `${product.id}::${variant.size ?? ""}::${variant.color ?? ""}`, [product.id, variant]);
-  const alreadyInCart = cart.some((item) => item.key === key);
   const off = discountPercent(product.price, product.originalPrice);
-  const optionsReady =
-    (product.sizes.length === 0 || Boolean(variant.size)) && (product.colors.length === 0 || Boolean(variant.color));
   const department = departmentForProduct(product.category, product.name);
 
   useEffect(() => {
@@ -43,15 +47,18 @@ export default function ProductClient({ product }: { product: Product }) {
   }, [lightboxOpen]);
 
   return (
-    <div className="min-h-screen bg-white">
-      <div className="container-custom py-6 md:py-10">
+    <div className="purchase-body">
+      <div className="purchase-wrap">
         <nav className="mb-5 flex flex-wrap items-center gap-1 text-xs font-semibold text-[#6B6B7A]">
           <Link href="/" className="hover:text-forest">
             Shop
           </Link>
           <ChevronRight className="h-3.5 w-3.5" />
           {department ? (
-            <Link href={shopDepartmentPath(department)} className="hover:text-forest">
+            <Link
+              href={shopDepartmentPath(department)}
+              className="hover:text-forest"
+            >
               {product.category}
             </Link>
           ) : (
@@ -61,10 +68,10 @@ export default function ProductClient({ product }: { product: Product }) {
           <span className="line-clamp-1 text-[#151321]">{product.name}</span>
         </nav>
 
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(245px,1fr)]">
+        <div className="purchase-layout">
           <section
             aria-label="Product and purchase options"
-            className="grid min-w-0 gap-5 rounded-xl border border-[#E4E7EF] bg-white p-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:p-5"
+            className="purchase-panel grid min-w-0 gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
           >
             <div className="min-w-0 overflow-hidden">
               <button
@@ -98,7 +105,14 @@ export default function ProductClient({ product }: { product: Product }) {
                       }`}
                       aria-label="Show product photo"
                     >
-                      <Image src={src} alt="" fill referrerPolicy="no-referrer" unoptimized={!canOptimizeRemoteImage(src)} className="object-contain object-center p-1" />
+                      <Image
+                        src={src}
+                        alt=""
+                        fill
+                        referrerPolicy="no-referrer"
+                        unoptimized={!canOptimizeRemoteImage(src)}
+                        className="object-contain object-center p-1"
+                      />
                     </button>
                   ))}
                 </div>
@@ -106,8 +120,12 @@ export default function ProductClient({ product }: { product: Product }) {
             </div>
 
             <div className="min-w-0 border-t border-[#E4E7EF] pt-4 md:border-l md:border-t-0 md:pl-5 md:pt-0">
-              <p className="text-sm font-normal text-[#666666]">{product.category || "Shop"}</p>
-              <h1 className="mt-2 text-xl font-normal leading-snug text-[#191919] md:text-2xl">{product.name}</h1>
+              <p className="text-sm font-normal text-[#666666]">
+                {product.category || "Shop"}
+              </p>
+              <h1 className="mt-2 text-xl font-normal leading-snug text-[#191919] md:text-2xl">
+                {product.name}
+              </h1>
               {product.rating > 0 || product.orders > 0 ? (
                 <div className="mt-3 flex items-center gap-2 text-sm font-normal text-[#666666]">
                   {product.rating > 0 ? (
@@ -116,20 +134,43 @@ export default function ProductClient({ product }: { product: Product }) {
                       {product.rating.toFixed(1)}
                     </span>
                   ) : null}
-                  {product.orders > 0 ? <span className="text-[#191919]">{product.orders.toLocaleString("en-KE")} sold</span> : null}
+                  {product.orders > 0 ? (
+                    <span className="text-[#191919]">
+                      {product.orders.toLocaleString("en-KE")} sold
+                    </span>
+                  ) : null}
                 </div>
               ) : null}
 
-              <div className="mt-4 flex flex-wrap items-baseline gap-2 border-t border-[#E4E7EF] pt-4">
-                <KesPrice amount={product.price} currencyClass="text-base" amountClass="text-[28px]" />
-                {product.originalPrice != null && product.originalPrice > product.price ? (
+              {off && (
+                <div className="mt-4 flex justify-between rounded-t bg-[#d52031] px-3 py-1.5 text-sm text-white">
+                  <span>Special offer</span>
+                  <strong>Save {off}%</strong>
+                </div>
+              )}
+              <div className="mt-1 flex flex-wrap items-baseline gap-2 border-t border-[#E4E7EF] pt-4">
+                <KesPrice
+                  amount={product.price}
+                  currencyClass="text-base"
+                  amountClass="text-[28px]"
+                />
+                {product.originalPrice != null &&
+                product.originalPrice > product.price ? (
                   <p className="text-sm font-normal text-[#999999] line-through">
-                    KSh{Math.round(product.originalPrice).toLocaleString("en-KE")}
+                    KSh
+                    {Math.round(product.originalPrice).toLocaleString("en-KE")}
                   </p>
                 ) : null}
-                {off ? <span className="text-sm font-normal text-[#F00633]">-{off}%</span> : null}
+                {off ? (
+                  <span className="text-sm font-normal text-[#F00633]">
+                    -{off}%
+                  </span>
+                ) : null}
               </div>
 
+              {product.inStock && (
+                <p className="mt-2 text-sm text-forest">In stock</p>
+              )}
               <div className="mt-6 space-y-4">
                 {product.sizes.length > 0 ? (
                   <div>
@@ -139,9 +180,13 @@ export default function ProductClient({ product }: { product: Product }) {
                         <button
                           key={size}
                           type="button"
-                          onClick={() => setVariant((current) => ({ ...current, size }))}
+                          onClick={() =>
+                            setVariant((current) => ({ ...current, size }))
+                          }
                           className={`rounded-full px-3 py-1.5 text-sm font-normal ${
-                            variant.size === size ? "bg-[#191919] text-white" : "bg-[#F6F7FB] text-[#191919] ring-1 ring-[#E4E7EF]"
+                            variant.size === size
+                              ? "bg-[#191919] text-white"
+                              : "bg-[#F6F7FB] text-[#191919] ring-1 ring-[#E4E7EF]"
                           }`}
                         >
                           {size}
@@ -159,9 +204,13 @@ export default function ProductClient({ product }: { product: Product }) {
                         <button
                           key={color}
                           type="button"
-                          onClick={() => setVariant((current) => ({ ...current, color }))}
+                          onClick={() =>
+                            setVariant((current) => ({ ...current, color }))
+                          }
                           className={`rounded-full px-3 py-1.5 text-sm font-normal ${
-                            variant.color === color ? "bg-[#191919] text-white" : "bg-[#F6F7FB] text-[#191919] ring-1 ring-[#E4E7EF]"
+                            variant.color === color
+                              ? "bg-[#191919] text-white"
+                              : "bg-[#F6F7FB] text-[#191919] ring-1 ring-[#E4E7EF]"
                           }`}
                         >
                           {color}
@@ -182,11 +231,17 @@ export default function ProductClient({ product }: { product: Product }) {
                     >
                       −
                     </button>
-                    <span className="min-w-8 text-center text-sm font-normal">{qty}</span>
+                    <span className="min-w-8 text-center text-sm font-normal">
+                      {qty}
+                    </span>
                     <button
                       type="button"
                       className="px-3 py-1.5 text-lg"
-                      onClick={() => setQty((value) => Math.min(MAX_LINE_QUANTITY, value + 1))}
+                      onClick={() =>
+                        setQty((value) =>
+                          Math.min(MAX_LINE_QUANTITY, value + 1),
+                        )
+                      }
                       aria-label="Increase quantity"
                     >
                       +
@@ -195,78 +250,139 @@ export default function ProductClient({ product }: { product: Product }) {
                 </div>
 
                 <div className="grid gap-2 pt-1">
-                  <button
-                    type="button"
-                    disabled={!product.inStock || !optionsReady}
-                    onClick={() => {
-                      addToCart({
-                        key,
-                        id: product.id,
-                        name: product.name,
-                        price: product.price,
-                        image: product.image,
-                        category: product.category,
-                        size: variant.size || null,
-                        color: variant.color || null,
-                        quantity: qty,
-                      });
-                      router.push("/cart");
-                    }}
-                    className={`inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full px-4 text-base font-medium text-white ${
-                      product.inStock && optionsReady
-                        ? alreadyInCart
-                          ? "bg-[#2CBD71]"
-                          : "bg-forest hover:bg-forest-dark"
-                        : "cursor-not-allowed bg-[#E4E7EF] text-[#6B6B7A]"
-                    }`}
+                  <AddProduct
+                    product={product}
+                    selection={variant}
+                    quantity={qty}
+                  />
+                  <Link
+                    href="/cart"
+                    className="justify-self-center px-4 py-2 text-sm font-medium text-forest underline"
                   >
-                    {alreadyInCart ? <Check className="h-5 w-5" /> : <ShoppingCart className="h-5 w-5" />}
-                    {alreadyInCart ? "Added to cart" : "Add to cart"}
-                  </button>
-                  <Link href="/cart" className="justify-self-center px-4 py-2 text-sm font-medium text-forest underline">
                     View cart
                   </Link>
                 </div>
-                {!product.inStock ? <p className="text-sm font-semibold text-amber-700">Out of stock</p> : null}
               </div>
             </div>
           </section>
-          <aside className="min-w-0 rounded-2xl border border-[#E4E7EF] bg-white p-5">
-            <h2 className="text-left text-lg font-bold">Delivery and payment</h2>
-            <ul className="mt-6 space-y-3 border-t border-[#E4E7EF] pt-5 text-sm text-[#151321]">
-              <li className="flex gap-2">
-                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-forest" />
-                <span>
-                  Estimated delivery to Kenya is <strong>{DELIVERY_WINDOW}</strong> depending on the type of order.{" "}
-                  {product.source === "ebay" ? "Supplier shipping to Kenya is included. " : product.source === "aliexpress"
-                    ? "We place this order with the supplier after you pay. "
-                    : "This item ships from our own stock. "}
-                  <Link href="/shipping" className="underline">Shipping information</Link>
-                </span>
-              </li>
-              <li className="flex gap-2">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-forest" />
-                <span>Pay by card or mobile money through Paystack. The charge is in Kenya shillings.</span>
-              </li>
-              <li>
-                {SHOP_SHIPPING_KES > 0
-                  ? `Delivery charged at checkout: KSh ${SHOP_SHIPPING_KES.toLocaleString("en-KE")}.`
-                  : "No delivery fee is added at checkout."}
-              </li>
-              <li>
-                <Link href="/contact" className="underline">
-                  Ask us about delivery, import charges or returns before ordering
-                </Link>
-              </li>
-            </ul>
+          <aside className="purchase-aside">
+            <section className="purchase-panel">
+              <h2 className="text-left text-lg font-bold">
+                Delivery and returns
+              </h2>
+              <ul className="mt-6 space-y-3 border-t border-[#E4E7EF] pt-5 text-sm text-[#151321]">
+                <li className="flex gap-2">
+                  <Truck className="mt-0.5 h-4 w-4 shrink-0 text-forest" />
+                  <span>
+                    Estimated delivery to Kenya is{" "}
+                    <strong>{DELIVERY_WINDOW}</strong> depending on the type of
+                    order.{" "}
+                    {product.source === "ebay"
+                      ? "Supplier shipping to Kenya is included. "
+                      : product.source === "aliexpress"
+                        ? "We place this order with the supplier after you pay. "
+                        : "This item ships from our own stock. "}
+                    <Link href="/shipping" className="underline">
+                      Shipping information
+                    </Link>
+                  </span>
+                </li>
+                <li className="flex gap-2">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-forest" />
+                  <span>
+                    Pay by card or mobile money through Paystack. The charge is
+                    in Kenya shillings.
+                  </span>
+                </li>
+                <li>
+                  {SHOP_SHIPPING_KES > 0
+                    ? `Delivery charged at checkout: KSh ${SHOP_SHIPPING_KES.toLocaleString("en-KE")}.`
+                    : "No delivery fee is added at checkout."}
+                </li>
+                <li>
+                  <Link href="/terms" className="underline">
+                    Returns and refund terms
+                  </Link>
+                </li>
+              </ul>
+            </section>
+            <section className="purchase-panel">
+              <h2>Seller information</h2>
+              <p>BVNS Dropshipping</p>
+              <Link href="/contact">Contact support</Link>
+            </section>
+            <nav className="purchase-panel">
+              <a href="#details">Product details</a>
+              <a href="#specs">Specifications</a>
+              <a href="#feedback">Customer feedback</a>
+            </nav>
           </aside>
-        </div>
-        {product.description ? (
-          <section className="mt-4 rounded-2xl border border-[#E4E7EF] bg-white p-5">
-            <h2 className="text-left text-lg font-bold">Product details</h2>
-            <p className="mt-3 whitespace-pre-line break-words text-sm leading-relaxed text-[#6B6B7A]">{product.description}</p>
+          <section className="purchase-panel" id="details">
+            <h2>Product details</h2>
+            <p className="whitespace-pre-line">
+              {product.description || product.name}
+            </p>
+            {product.gallery
+              .filter((src) => src !== product.image)
+              .slice(0, 3)
+              .map((src) => (
+                <Image
+                  key={src}
+                  src={src}
+                  alt={product.name}
+                  width={800}
+                  height={800}
+                  className="mx-auto mt-5 h-auto max-h-[600px] w-full object-contain"
+                  unoptimized={!canOptimizeRemoteImage(src)}
+                  referrerPolicy="no-referrer"
+                />
+              ))}
           </section>
-        ) : null}
+          <section className="purchase-panel" id="specs">
+            <h2>Specifications</h2>
+            <dl className="grid gap-5 sm:grid-cols-2">
+              {Object.entries({
+                "Product ID": product.id,
+                Category: product.category,
+                "Available sizes": product.sizes.join(", "),
+                Colours: product.colors.join(", "),
+              })
+                .filter(([, v]) => v)
+                .map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="text-xs uppercase text-gray-500">{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+            </dl>
+          </section>
+          {related.length > 0 && (
+            <section className="purchase-panel">
+              <h2>Related products</h2>
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                {related.map((item) => (
+                  <ProductCard key={item.id} product={item} />
+                ))}
+              </div>
+            </section>
+          )}
+          <section className="purchase-panel" id="feedback">
+            <h2>Customer feedback</h2>
+            {product.rating > 0 ? (
+              <p className="flex items-center gap-2">
+                <Star fill="#f6b122" color="#f6b122" />
+                <strong>{product.rating.toFixed(1)} / 5</strong>{" "}
+                {product.reviews > 0 && (
+                  <span>
+                    ({product.reviews.toLocaleString("en-KE")} ratings)
+                  </span>
+                )}
+              </p>
+            ) : (
+              <p>No ratings yet.</p>
+            )}
+          </section>
+        </div>
       </div>
 
       <AnimatePresence>
@@ -281,7 +397,10 @@ export default function ProductClient({ product }: { product: Product }) {
             aria-label="Product image preview"
             onClick={() => setLightboxOpen(false)}
           >
-            <div className="relative mx-auto h-full w-full max-w-5xl" onClick={(event) => event.stopPropagation()}>
+            <div
+              className="relative mx-auto h-full w-full max-w-5xl"
+              onClick={(event) => event.stopPropagation()}
+            >
               <button
                 type="button"
                 onClick={() => setLightboxOpen(false)}

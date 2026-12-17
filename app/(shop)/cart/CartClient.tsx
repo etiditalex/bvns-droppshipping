@@ -160,9 +160,9 @@ export default function CartClient() {
     : null;
 
   return (
-    <div className="min-h-screen bg-white py-8 md:py-12">
-      <div className="container-custom max-w-6xl">
-        <div className="mb-8">
+    <div className="purchase-body">
+      <div className="purchase-wrap">
+        <div className="mb-4">
           <Link
             href="/"
             className="mb-4 inline-flex items-center gap-2 font-semibold text-forest hover:text-forest-dark"
@@ -170,7 +170,7 @@ export default function CartClient() {
             <ArrowLeft className="h-5 w-5" />
             <span>Continue shopping</span>
           </Link>
-          <h1 className="text-3xl font-bold text-[#151321] md:text-4xl">
+          <h1 className="text-2xl font-semibold text-[#191919]">
             Shopping cart
           </h1>
           <p className="mt-2 text-gray-600">
@@ -245,12 +245,12 @@ export default function CartClient() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
+          <div className="cart-layout">
             <div className="min-w-0 space-y-3">
               {cart.map((item) => (
                 <div
                   key={item.key}
-                  className="grid grid-cols-[5rem_minmax(0,1fr)] gap-3 rounded-2xl border border-[#E4E7EF] bg-white p-4 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-5"
+                  className="grid grid-cols-[5rem_minmax(0,1fr)] gap-3 purchase-panel sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-5"
                 >
                   <div className="relative aspect-square w-full">
                     {item.image ? (
@@ -267,7 +267,7 @@ export default function CartClient() {
                   </div>
                   <div className="flex flex-1 flex-col justify-between">
                     <div>
-                      <h3 className="mb-1 text-base font-bold text-gray-900 sm:text-lg">
+                      <h3 className="mb-1 text-base font-medium text-gray-900 sm:text-lg">
                         {item.name}
                       </h3>
                       <p className="mb-1 text-sm text-gray-600">
@@ -291,7 +291,7 @@ export default function CartClient() {
                           onClick={() =>
                             updateQuantity(item.key, item.quantity - 1)
                           }
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200"
+                          className="flex h-8 w-8 items-center justify-center rounded bg-red-50 hover:bg-red-100"
                           aria-label="Decrease quantity"
                         >
                           <Minus className="h-4 w-4 text-gray-700" />
@@ -305,7 +305,7 @@ export default function CartClient() {
                           onClick={() =>
                             updateQuantity(item.key, item.quantity + 1)
                           }
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 disabled:opacity-40"
+                          className="flex h-8 w-8 items-center justify-center rounded bg-red-50 hover:bg-red-100 disabled:opacity-40"
                           aria-label="Increase quantity"
                         >
                           <Plus className="h-4 w-4 text-gray-700" />
@@ -330,16 +330,28 @@ export default function CartClient() {
               >
                 Clear cart
               </button>
+              <section className="purchase-panel">
+                <h2>Delivery to Kenya</h2>
+                <p>
+                  Allow <strong>{DELIVERY_WINDOW}</strong> for delivery
+                  depending on the type of order.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-5">
+                  <Link href="/shipping">Shipping information</Link>
+                  <Link href="/terms">Returns and refunds</Link>
+                  <Link href="/contact">Contact support</Link>
+                </div>
+              </section>
             </div>
 
-            <div className="rounded-2xl border border-[#E4E7EF] bg-white p-4 sm:p-6">
-              <h2 className="mb-6 text-2xl font-bold text-gray-900">
-                Checkout
-              </h2>
-              <p className="mb-5 text-sm leading-6 text-gray-700">
-                Estimated delivery to Kenya is <strong>{DELIVERY_WINDOW}</strong> depending on the type of order.{" "}
-                <Link href="/shipping" className="text-forest underline">Shipping information</Link>
-              </p>
+            <div className="purchase-panel cart-checkout">
+              <h2>Checkout</h2>
+              <div className="mb-5 flex flex-wrap justify-between gap-2 border-b pb-4">
+                <span>Order total ({getTotalItems()})</span>
+                <strong className="text-lg">
+                  KSh {total.toLocaleString("en-KE")}
+                </strong>
+              </div>
               {accountError ||
                 (accountEmail === null ? (
                   "Checking your account..."
@@ -513,9 +525,15 @@ export default function CartClient() {
 
                       <p className="text-xs text-gray-600">
                         See how we use your order details in our{" "}
-                        <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-forest underline">
+                        <Link
+                          href="/privacy"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-forest underline"
+                        >
                           Privacy Policy
-                        </Link>.
+                        </Link>
+                        .
                       </p>
                       <div className="space-y-3 border-t border-gray-200 pt-4">
                         <div className="flex justify-between text-gray-600">

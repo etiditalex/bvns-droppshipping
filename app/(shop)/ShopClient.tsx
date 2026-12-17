@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ShieldCheck,
-  ShoppingCart,
-  Check,
   CreditCard,
   Truck,
   ChevronRight,
@@ -14,8 +12,6 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { catalogMatcher } from "@/lib/dropship/search-match";
-import { useCart } from "@/contexts/CartContext";
-import { productPath } from "@/lib/dropship/shop-search";
 import ProductCard from "@/components/shop/ProductCard";
 import { discountPercent, type Product } from "@/lib/dropship/catalog";
 import {
@@ -26,52 +22,6 @@ import {
 
 type SortKey = "featured" | "price-asc" | "price-desc" | "rating" | "discount";
 type PriceBand = "all" | "under" | "mid" | "over";
-
-function CartAction({ item }: { item: Product }) {
-  const { cart, addToCart } = useCart();
-  const { id, name, price, image, category } = item;
-  const key = id + "::::";
-  if (item.colors?.length || item.sizes?.length)
-    return (
-      <Link
-        className="quick-cart"
-        href={productPath(id)}
-        aria-label={"Choose options for " + name}
-      >
-        <ShoppingCart size={17} />
-      </Link>
-    );
-  if (cart.some((line) => line.key === key))
-    return (
-      <Link
-        className="quick-cart"
-        href="/cart"
-        aria-label={"View " + name + " in cart"}
-      >
-        <Check size={17} />
-      </Link>
-    );
-  return (
-    <button
-      className="quick-cart"
-      aria-label={"Add " + name + " to cart"}
-      onClick={() =>
-        addToCart({
-          id,
-          key,
-          name,
-          price,
-          image,
-          category,
-          size: null,
-          color: null,
-        })
-      }
-    >
-      <ShoppingCart size={17} />
-    </button>
-  );
-}
 
 export default function ShopClient({
   initialProducts,
@@ -409,11 +359,7 @@ export default function ShopClient({
               )}
               <div className="market-grid">
                 {feed.slice(0, limit).map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    action={<CartAction item={product} />}
-                  />
+                  <ProductCard key={product.id} product={product} />
                 ))}
               </div>
               {!feed.length && (
