@@ -263,7 +263,8 @@ export function VerifyEmail({
               <p className="login-note">
                 We will email you a verification code. New to BVNS? Verifying your
                 email creates your account. View our{" "}
-                <Link href="/terms">Terms and Conditions</Link>.
+                <Link href="/terms">Terms and Conditions</Link> and{" "}
+                  <Link href="/privacy">Privacy Policy</Link>.
               </p>
             </>
           )}

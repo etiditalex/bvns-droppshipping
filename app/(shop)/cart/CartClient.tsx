@@ -511,6 +511,12 @@ export default function CartClient() {
                         </label>
                       </div>
 
+                      <p className="text-xs text-gray-600">
+                        See how we use your order details in our{" "}
+                        <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-forest underline">
+                          Privacy Policy
+                        </Link>.
+                      </p>
                       <div className="space-y-3 border-t border-gray-200 pt-4">
                         <div className="flex justify-between text-gray-600">
                           <span>Subtotal ({getTotalItems()} items)</span>

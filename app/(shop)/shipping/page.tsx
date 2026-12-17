@@ -1,3 +1,4 @@
+import styles from "./shipping.module.css";
 import Link from "next/link";
 import { DELIVERY_WINDOW, SHOP_SHIPPING_KES } from "@/lib/dropship/shipping";
 import { pageMetadata } from "@/lib/seo";
@@ -10,48 +11,116 @@ export const metadata = pageMetadata({
 
 export default function ShippingPage() {
   return (
-    <article className="mx-auto max-w-5xl px-5 pb-20 pt-12 text-[15px] leading-7 text-neutral-600 sm:px-10 sm:pb-28 sm:pt-20 [&_a]:text-[#097a4c] [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-neutral-900">
-      <h1 className="mb-10 text-center text-2xl font-semibold leading-tight tracking-tight text-neutral-900 sm:mb-14 sm:text-3xl">
-        BVNS | Kenya Shipping Information
-      </h1>
-      <div className="space-y-9 sm:space-y-11">
-        <section>
-          <h2>How long does delivery take?</h2>
-          <p className="text-base leading-7 text-neutral-800">
-            Estimated delivery to Kenya is <strong className="whitespace-nowrap font-semibold text-[#097a4c]">{DELIVERY_WINDOW}</strong>, depending on the type of order.
-          </p>
-          <p className="mt-2">
-            For items shipped by a supplier, the estimate starts when BVNS places your order with the supplier after payment. Customs clearance and your delivery location can affect the arrival date.
-          </p>
-        </section>
-        <section>
-          <h2>Shipping costs</h2>
-          <p>
-            {SHOP_SHIPPING_KES > 0
-              ? `A delivery fee of KSh ${SHOP_SHIPPING_KES.toLocaleString("en-KE")} is added at checkout.`
-              : "BVNS does not add a delivery fee at checkout."}{" "}
-            Check your order total in the <Link href="/cart">shopping cart</Link> before you pay. If you have questions about import charges, <Link href="/contact">contact us</Link> before ordering.
-          </p>
-        </section>
-        <section>
-          <h2>Delivery address</h2>
-          <p>
-            Enter your full name, Kenyan phone number, town and delivery address at checkout. Include your building or estate and a nearby landmark where helpful. If you spot a mistake after paying, contact us as soon as possible so we can check whether the address can still be changed.
-          </p>
-        </section>
-        <section>
-          <h2>Check your order status</h2>
-          <p>
-            Sign in to <Link href="/account">My account</Link> with the email you used at checkout. Under Recent orders, find your order reference and check the payment and delivery status.
-          </p>
-        </section>
-        <section>
-          <h2>Late or missing deliveries</h2>
-          <p>
-            If the estimated delivery window has passed, or if your order shows as delivered but you have not received it, <Link href="/contact">contact BVNS support</Link>. Include your order reference and a brief description of the issue so we can check with the supplier.
-          </p>
-        </section>
-      </div>
+    <article className={styles.shipping}>
+      <h1>BVNS | Shipping Info</h1>
+      <section>
+        <h2>Delivery times in Kenya</h2>
+        <p>
+          Allow <strong>{DELIVERY_WINDOW}</strong> for delivery, depending on
+          the type of order. For supplier orders, the estimate starts when BVNS
+          places your order with the supplier after payment is confirmed.
+        </p>
+        <p>
+          For example, if BVNS places your order with the supplier on 1 June,
+          the estimated arrival window is 15 June to 1 July. Customs clearance
+          and the journey to your town can affect the arrival date. If you need
+          an item for a specific event, <Link href="/contact">contact us</Link>{" "}
+          before you order.
+        </p>
+      </section>
+      <section>
+        <h2>What happens after you pay</h2>
+        <p>
+          Once Paystack confirms your payment, BVNS places your order with the
+          supplier. The supplier prepares the item and sends it to the delivery
+          address you provided. A payment receipt confirms that you paid. Your
+          order status tells you whether the item has shipped.
+        </p>
+      </section>
+      <section>
+        <h2>Your delivery address</h2>
+        <p>
+          At checkout, enter your full name, a Kenyan phone number you can
+          answer, and your town. In the address field, include your estate or
+          neighbourhood, road, building and unit number. A nearby landmark is
+          especially useful if your building has no street number.
+        </p>
+        <p>
+          For example, if your town is Mombasa, your address might read “Nyali,
+          Links Road, Palm Court, Block B, Flat 4, opposite the main gate.” If
+          you spot an error after paying,{" "}
+          <Link href="/contact">contact us</Link> immediately with your order
+          reference and the correction. We’ll check whether the address can
+          still be changed.
+        </p>
+      </section>
+      <section>
+        <h2>Shipping costs and import charges</h2>
+        <p>
+          {SHOP_SHIPPING_KES > 0
+            ? `A delivery fee of KSh ${SHOP_SHIPPING_KES.toLocaleString("en-KE")} is added at checkout.`
+            : "BVNS does not add a delivery fee at checkout."}{" "}
+          Review the total in your <Link href="/cart">shopping cart</Link>{" "}
+          before paying. Prices and checkout charges are shown in Kenyan
+          shillings (KSh).
+        </p>
+        <p>
+          Some shipments may also attract import duties or other charges. If you
+          need to confirm the cost before buying, send{" "}
+          <Link href="/contact">BVNS support</Link> the product link and your
+          delivery town.
+        </p>
+      </section>
+      <section>
+        <h2>How to check your order</h2>
+        <p>
+          Open <Link href="/account">My account</Link> and sign in using the
+          email address you used at checkout. Under Recent orders, match the
+          order reference to your purchase. You’ll see the payment status and,
+          for paid orders, the latest delivery status.
+        </p>
+        <p>
+          “Ordered” means BVNS has placed the order with the supplier. “Shipped”
+          means the parcel is on its way. “Delivered” means the parcel has been
+          recorded as received. If you need a more detailed update, share your
+          order reference with <Link href="/contact">BVNS support</Link>.
+        </p>
+      </section>
+      <section>
+        <h2>Late or missing deliveries</h2>
+        <p>
+          If the delivery window has passed, contact{" "}
+          <Link href="/contact">BVNS support</Link> with your order reference,
+          the item name and your delivery town. If the order shows as delivered
+          but you haven’t received it, check with anyone who might have accepted
+          it for you, such as a receptionist or caretaker. Let us know promptly
+          if you still cannot locate it.
+        </p>
+      </section>
+      <section>
+        <h2>Damaged, incorrect or missing items</h2>
+        <p>
+          Check the contents of your parcel against your order when it arrives.
+          If an item is damaged, different from what you ordered or missing,
+          keep the packaging and take clear photos of the parcel and its
+          contents. <Link href="/contact">Contact us</Link> with your order
+          reference and explain what you expected and what arrived.
+        </p>
+      </section>
+      <section>
+        <h2>Cancellations, returns and refunds</h2>
+        <p>
+          If you need to cancel, <Link href="/contact">contact us</Link> as soon
+          as possible. Once BVNS places the order with the supplier,
+          cancellation may no longer be possible.
+        </p>
+        <p>
+          Return options depend on the supplier’s rules for the item. Check with
+          us before sending anything back so we can confirm the next steps.
+          Approved refunds go back to the original payment method. See our{" "}
+          <Link href="/terms">Terms and Conditions</Link> for more information.
+        </p>
+      </section>
     </article>
   );
 }

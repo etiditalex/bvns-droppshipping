@@ -64,7 +64,8 @@ export default function TermsPage() {
         <h2>Your information</h2>
         <p>
           We use your name, contact details and address only to process, deliver and support your order. We share them with the
-          supplier and delivery partners only as needed to fulfil it.
+          supplier and delivery partners only as needed to fulfil it. Read our{" "}
+          <Link href="/privacy" className="underline">Privacy Policy</Link> for details.
         </p>
       </article>
     </>

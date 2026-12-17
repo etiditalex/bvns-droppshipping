@@ -21,7 +21,7 @@ const SUPPORT_LINKS = [
   { href: "/#faq", label: "Help center" },
   { href: "/terms", label: "Returns" },
   { href: "/contact", label: "Contact" },
-  { href: "/terms", label: "Privacy" },
+  { href: "/privacy", label: "Privacy" },
 ];
 
 function Column({ heading, links }: { heading: string; links: { href: string; label: string }[] }) {

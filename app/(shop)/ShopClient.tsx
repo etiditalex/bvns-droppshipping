@@ -339,7 +339,7 @@ export default function ShopClient({
                 <ShieldCheck />
                 BVNS shopping guide
               </Link>
-              <Link href="/terms">
+              <Link href="/privacy">
                 <LockKeyhole />
                 Privacy
               </Link>
