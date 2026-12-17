@@ -20,6 +20,7 @@ const sections = [
     "collection",
     "Information we collect",
     "Account details. We use your email address to send a verification code. After verification, we associate your email with a customer ID so you can sign in and view your orders.",
+    "Google sign-in. When you choose Google, we verify your sign-in and store your Google account identifier and verified email to create or match your BVNS account. We do not receive your Google password.",
     "Shopping and delivery details. We collect the items, sizes, colours and quantities you select, your name, phone number, town, address and any delivery notes you enter. Include only details that will help the courier reach you.",
     "Payments. We record your order reference, amount, payment status and transaction details returned by Paystack. Paystack handles your card or mobile money payment. BVNS does not store your full card number or PIN.",
     "Browsing and support. We process search terms to find products and use IP addresses to limit repeated requests. If you contact us, we receive the details you choose to share, such as a description of a missing item or a photo of a damaged parcel.",

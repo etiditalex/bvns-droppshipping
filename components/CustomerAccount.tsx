@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Mail, ShieldCheck, KeyRound } from "lucide-react";
+import GoogleSignIn from "./GoogleSignIn";
 import Link from "next/link";
 
 type Order = {
@@ -63,6 +64,10 @@ export function VerifyEmail({
     const t = setTimeout(() => setWait(wait - 1), 1000);
     return () => clearTimeout(t);
   }, [wait]);
+  function completeSignIn(address: string) {
+    onVerified(address);
+    window.dispatchEvent(new Event("bvns-login"));
+  }
   async function submit(action: "send" | "verify") {
     if (busy) return;
     setBusy(true);
@@ -83,8 +88,7 @@ export function VerifyEmail({
         setCode("");
         setWait(60);
       } else {
-        onVerified(data.email);
-        window.dispatchEvent(new Event("bvns-login"));
+        completeSignIn(data.email);
       }
     } catch {
       setError("Could not connect. Please try again.");
@@ -217,6 +221,7 @@ export function VerifyEmail({
           </button>
         </div>
       )}
+      {!popup && !sent && <GoogleSignIn onSuccess={completeSignIn} />}
       {popup && (
         <>
           <Link href="/contact" className="login-help">
@@ -230,38 +235,13 @@ export function VerifyEmail({
                   <KeyRound size={43} color="#1976ee" aria-hidden />
                   Passkey<small>Coming soon</small>
                 </button>
-                <button type="button" disabled>
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="40"
-                    height="40"
-                    aria-hidden="true"
-                  >
-                    <path
-                      fill="#4285F4"
-                      d="M23.52 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.46a5.53 5.53 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.58-5.17 3.58-8.82Z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M12 24c3.24 0 5.96-1.08 7.94-2.91l-3.88-3C14.98 18.81 13.6 19.23 12 19.23a7.2 7.2 0 0 1-6.75-4.98H1.24v3.09A12 12 0 0 0 12 24Z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.25 14.25a7.3 7.3 0 0 1 0-4.5V6.66H1.24a12.1 12.1 0 0 0 0 10.68Z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12 4.77c1.76 0 3.34.61 4.58 1.79l3.44-3.44A11.5 11.5 0 0 0 12 0 12 12 0 0 0 1.24 6.66l4.01 3.09A7.2 7.2 0 0 1 12 4.77Z"
-                    />
-                  </svg>
-                  Google<small>Coming soon</small>
-                </button>
+                <GoogleSignIn compact onSuccess={completeSignIn} />
               </div>
               <p className="login-country">
                 Location &nbsp; <strong>Kenya</strong>
               </p>
               <p className="login-note">
-                We will email you a verification code. New to BVNS? Verifying your
+                If you choose email, we will send you a verification code. New to BVNS? Verifying your
                 email creates your account. View our{" "}
                 <Link href="/terms">Terms and Conditions</Link> and{" "}
                   <Link href="/privacy">Privacy Policy</Link>.
