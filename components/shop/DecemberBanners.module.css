@@ -260,17 +260,15 @@
 }
 .slide[data-live="true"] .art {
   mask-image: none;
-  top: 8%;
-  left: 56%;
-  width: 32%;
-  height: 84%;
-  background: white;
-  border-radius: 1.4cqw;
-  overflow: hidden;
+  top: 6%;
+  left: 54%;
+  width: 36%;
+  height: 91%;
+  filter: drop-shadow(0 0.9cqw 0.7cqw rgb(64 0 0 / 28%));
 }
 .slide[data-live="true"] .art img {
   height: 100%;
-  object-fit: scale-down;
+  object-fit: contain;
 }
 .slide[data-live="true"] .copy h2 {
   font-size: 2.65cqw;
@@ -299,7 +297,7 @@
     width: 44%;
     height: 78%;
     top: 12%;
-    border-radius: 3cqw;
+    border-radius: 0;
   }
   .slide[data-live="true"] .copy h2 {
     font-size: 4.15cqw;

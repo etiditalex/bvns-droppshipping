@@ -7,7 +7,7 @@ import styles from "./DecemberBanners.module.css";
 
 import { formatKes, type Product } from "@/lib/dropship/catalog";
 import { productPath } from "@/lib/dropship/shop-search";
-import { canOptimizeRemoteImage } from "@/lib/image-hosts";
+import { cutout } from "./banner-cutout";
 
 const campaigns = [
   [
@@ -63,10 +63,47 @@ function groupProducts(products: Product[]) {
 }
 
 export default function DecemberBanners({ products }: { products: Product[] }) {
-  const [failed, setFailed] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<Map<number, string>>(() => new Map());
+  useEffect(() => {
+    const controller = new AbortController();
+    const groups = groupProducts(products);
+    async function prepare() {
+      let attempts = 0;
+      const ready = new Map<number, string>();
+      for (
+        let offset = 0;
+        offset < 3 && ready.size < 8 && attempts < 16;
+        offset++
+      ) {
+        for (const group of groups) {
+          if (controller.signal.aborted || ready.size >= 8 || attempts >= 16)
+            break;
+          const item = group[offset];
+          if (!item) continue;
+          for (const src of Array.from(
+            new Set([item.image, ...(item.gallery || [])]),
+          ).slice(0, 2)) {
+            if (controller.signal.aborted || attempts >= 16) break;
+            attempts++;
+            const image = await cutout(src, controller.signal).catch(
+              () => null,
+            );
+            if (controller.signal.aborted) return;
+            if (image) {
+              ready.set(item.id, image);
+              setPhotos(new Map(ready));
+              break;
+            }
+          }
+        }
+      }
+    }
+    void prepare();
+    return () => controller.abort();
+  }, [products]);
   const groups = useMemo(
-    () => groupProducts(products.filter((p) => !failed.includes(p.image))),
-    [products, failed],
+    () => groupProducts(products.filter((p) => photos.has(p.id))),
+    [products, photos],
   );
   const [position, setPosition] = useState(0);
   const [backward, setBackward] = useState(false);
@@ -104,7 +141,7 @@ export default function DecemberBanners({ products }: { products: Product[] }) {
         title: p.name,
         tag: formatKes(p.price),
         desc: p.category,
-        src: p.image,
+        src: photos.get(p.id)!,
         href: productPath(p.id),
         live: true,
       },
@@ -196,16 +233,8 @@ export default function DecemberBanners({ products }: { products: Product[] }) {
                 height={627}
                 sizes="(max-width:720px) 48vw, 420px"
                 referrerPolicy="no-referrer"
-                unoptimized={!live || !canOptimizeRemoteImage(src)}
+                unoptimized
                 priority={i === 0}
-                onError={
-                  live
-                    ? () =>
-                        setFailed((prev) =>
-                          prev.includes(src) ? prev : [...prev, src],
-                        )
-                    : undefined
-                }
               />
             </div>
             <div className={styles.flags} aria-hidden>
