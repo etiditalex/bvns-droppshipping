@@ -430,7 +430,8 @@ function Desk({
   const [view, setView] = useState<View>("overview");
   const [asOf, setAsOf] = useState(() => Date.now());
   const [orders, setOrders] = useState<OrderRow[]>([]);
-  const [products, setProducts] = useState<ProductRow[]>([]);
+  const [totals, setTotals] = useState({total:0,aliexpress:0,ebay:0,today:0});
+  const [source,setSource]=useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -460,12 +461,12 @@ function Desk({
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([api("/api/admin/orders"), api("/api/admin/products")])
+    Promise.all([api("/api/admin/orders"), api("/api/admin/products?summary=1")])
       .then(([orderJson, productJson]) => {
         if (cancelled) return;
         setAsOf(Date.now());
         setOrders((orderJson.orders as OrderRow[]) ?? []);
-        setProducts((productJson.products as ProductRow[]) ?? []);
+        setTotals(productJson as typeof totals);
         setError(null);
       })
       .catch((cause: unknown) => {
@@ -500,13 +501,7 @@ function Desk({
     (o) => o.status === "paid" && ["new", "ordered"].includes(o.fulfilment_status),
   );
   const review = orders.filter((o) => o.status === "review").length;
-  const suppliers = products.filter((p) => p.source === "aliexpress" || p.source === "ebay");
-  const today = new Date(asOf).toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi" });
-  const pulled = suppliers.filter(
-    (p) =>
-      p.created_at &&
-      new Date(p.created_at).toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi" }) === today,
-  ).length;
+  const supplierCount = totals.aliexpress + totals.ebay;
   const initials = email.slice(0, 2).toUpperCase() || "BV";
   function navigate(id: View) {
     setMobile(false);
@@ -552,6 +547,7 @@ function Desk({
               aria-current={activeNav === id ? "page" : undefined}
               onClick={() => {
                 if (id === "orders" && orderFilter === "awaiting") setOrderFilter("paid");
+                if(id==="catalog")setSource("all");
                 navigate(id);
               }}
             >
@@ -593,8 +589,8 @@ function Desk({
           ) : (
             <p>Checking suppliers...</p>
           )}
-          <button onClick={() => navigate("catalog")}>
-            {suppliers.length} supplier listings <span>+{pulled} today</span>
+          <button onClick={() => {setQuery("");setSource("suppliers");navigate("catalog")}}>
+            {supplierCount.toLocaleString("en-KE")} supplier listings <span>+{totals.today} today</span>
           </button>
         </div>
         <div className="desk-user">
@@ -735,8 +731,7 @@ function Desk({
           ) : null}
           {view === "catalog" ? (
             <Catalog
-              products={products}
-              loading={loading}
+              totals={totals} source={source} setSource={setSource} revision={reloadKey}
               query={needle}
               api={api}
               onChanged={refresh}
@@ -1077,16 +1072,13 @@ function Fulfilment({ order, api, onSaved }: { order: OrderRow; api: Api; onSave
   );
 }
 
-function Catalog({
-  products,
-  loading,
+function Catalog({ totals, source,setSource,revision,
   query,
   api,
   onChanged,
   onImport,
 }: {
-  products: ProductRow[];
-  loading: boolean;
+  totals:{total:number;aliexpress:number;ebay:number;today:number}; source:string;setSource:(s:string)=>void;revision:number;
   query: string;
   api: Api;
   onChanged: () => void;
@@ -1104,11 +1096,37 @@ function Catalog({
   const [sorting, setSorting] = useState(false);
   const [sortNote, setSortNote] = useState<string | null>(null);
 
-  const visible = products.filter((product) => {
-    if (!query) return true;
-    return `${product.name} ${product.category} ${product.source_product_id ?? ""} ${product.source_url ?? ""}`.toLowerCase().includes(query);
-  });
 
+  const [cursor,setCursor]=useState({key:"",page:1});
+  const [result,setResult]=useState<{key:string;products:ProductRow[];total:number;error?:string}>();
+  const key=JSON.stringify([query,source]);
+  const page=cursor.key===key?cursor.page:1;
+  const request=JSON.stringify([key,page,revision]);
+  useEffect(()=>{
+   const controller=new AbortController();
+   const timer=setTimeout(async()=>{
+    try{
+     const params=new URLSearchParams({page:String(page),source,q:query});
+     const data=await api("/api/admin/products?"+params,{signal:controller.signal});
+     if(controller.signal.aborted)return;
+     const total=Number(data.total);
+     const last=Math.max(1,Math.ceil(total/50));
+     if(page>last){setCursor({key,page:last});return}
+     setResult({key:request,total,products:data.products as ProductRow[]});
+    }catch(e){if(!controller.signal.aborted)setResult({key:request,total:0,products:[],error:e instanceof Error?e.message:"Could not load products."})}
+   },query?250:0);
+   return ()=>{clearTimeout(timer);controller.abort()};
+  },[api,page,source,query,request,key]);
+  const loading=result?.key!==request;
+  const visible=loading?[]:result.products;
+  const matchesCount=loading?0:result.total;
+  const pages=Math.max(1,Math.ceil(matchesCount/50));
+  const pager=<div className="my-4 flex flex-wrap items-center gap-3 text-sm">
+  <span className="mr-auto">{loading?"Loading...":matchesCount.toLocaleString("en-KE")+" listings"}</span>
+  <button disabled={loading||page<=1} onClick={()=>setCursor({key,page:page-1})} className="disabled:opacity-40">Previous</button>
+  <form key={request+pages} onSubmit={e=>{e.preventDefault();const value=Number(new FormData(e.currentTarget).get("page"));if(value>=1&&value<=pages)setCursor({key,page:value})}}>
+  <label>Page <input className="w-20 rounded border p-1" aria-label="Catalog page" name="page" type="number" min={1} max={pages} defaultValue={page} disabled={loading}/> of {pages}</label> <button disabled={loading}>Go</button></form>
+  <button className="disabled:opacity-40" disabled={loading||page>=pages} onClick={()=>setCursor({key,page:page+1})}>Next</button></div>;
   const resetForm = () => {
     setEditingId(null);
     setForm(emptyForm);
@@ -1175,7 +1193,7 @@ function Catalog({
   };
 
   const sortDepartments = async () => {
-    if (products.length === 0 || sorting) return;
+    if (totals.total === 0 || sorting) return;
     setSorting(true);
     setFormError(null);
     setSortNote(null);
@@ -1197,8 +1215,8 @@ function Catalog({
   };
 
   const clearCatalog = async () => {
-    if (products.length === 0 || clearing) return;
-    const ok = confirm(`Delete all ${products.length} products from the shop? Past orders stay. This cannot be undone.`);
+    if (totals.total === 0 || clearing) return;
+    const ok = confirm(`Delete all ${totals.total} products from the shop? Past orders stay. This cannot be undone.`);
     if (!ok) return;
     if (prompt("Type DELETE to remove every product.") !== "DELETE") return;
     setClearing(true);
@@ -1240,19 +1258,49 @@ function Catalog({
         title="Catalog"
         lede="Every row was pulled through a supplier API, or added by the shop. Price, department, and whether it shows on the shop are yours. "
       />
+      <div className="mb-4 flex flex-wrap gap-2">
+        {Object.entries({
+          all: ["All", totals.total],
+          suppliers: ["Suppliers", totals.aliexpress + totals.ebay],
+          aliexpress: ["AliExpress", totals.aliexpress],
+          ebay: ["eBay", totals.ebay],
+          catalog: ["Manual", totals.total - totals.aliexpress - totals.ebay],
+        }).map(([id, [label, count]]) => (
+          <button
+            key={id}
+            aria-pressed={source === id}
+            onClick={() => setSource(id)}
+            className={
+              source === id ? "rounded-lg bg-[#604bf3] px-4 py-2 text-white" : "rounded-lg bg-white px-4 py-2"
+            }
+          >
+            {label} · {count.toLocaleString("en-KE")}
+          </button>
+        ))}
+      </div>
+      {!loading && result.error && <p role="alert">{result.error}</p>}
+      {pager}
       <p className="mb-4 rounded-lg border border-forest bg-[#E7F6EE] px-4 py-3 text-[13px] leading-5 text-forest-dark">
         Live catalog. Import adds listings. Editing a price here does not change the supplier price.
       </p>
       <div className="mb-4 flex flex-wrap gap-2">
-        <button type="button" onClick={onImport} className="rounded-lg bg-forest px-4 py-2.5 text-sm font-semibold text-white">
+        <button
+          type="button"
+          onClick={onImport}
+          className="rounded-lg bg-forest px-4 py-2.5 text-sm font-semibold text-white"
+        >
           Import products
         </button>
-        <button type="button" onClick={onChanged} className="rounded-lg border border-[#E4E7EF] bg-white px-4 py-2.5 text-sm font-semibold">
+        <button
+          type="button"
+          onClick={onChanged}
+          className="rounded-lg border border-[#E4E7EF] bg-white px-4 py-2.5 text-sm font-semibold"
+        >
           Refresh
         </button>
         <button
           type="button"
-          disabled={sorting || products.length === 0}
+          disabled={sorting || totals.total === 0}
           onClick={() => void sortDepartments()}
           className="rounded-lg border border-[#E4E7EF] bg-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
         >
@@ -1260,7 +1308,7 @@ function Catalog({
         </button>
         <button
           type="button"
-          disabled={clearing || products.length === 0}
+          disabled={clearing || totals.total === 0}
           onClick={() => void clearCatalog()}
           className="rounded-lg border border-[#E10600] bg-white px-4 py-2.5 text-sm font-semibold text-brand disabled:opacity-50"
         >
@@ -1280,31 +1328,70 @@ function Catalog({
           <Plus className="h-4 w-4" /> Add product
         </button>
       </div>
-      {sortNote ? <p className="mb-4 rounded-lg border border-forest bg-[#E7F6EE] px-4 py-3 text-sm text-forest-dark">{sortNote}</p> : null}
-      {formError ? <p className="mb-4 whitespace-pre-wrap rounded-lg bg-[#FDECEC] px-4 py-3 text-sm text-brand">{formError}</p> : null}
+      {sortNote ? (
+        <p className="mb-4 rounded-lg border border-forest bg-[#E7F6EE] px-4 py-3 text-sm text-forest-dark">
+          {sortNote}
+        </p>
+      ) : null}
+      {formError ? (
+        <p className="mb-4 whitespace-pre-wrap rounded-lg bg-[#FDECEC] px-4 py-3 text-sm text-brand">
+          {formError}
+        </p>
+      ) : null}
       {showForm ? (
-        <form onSubmit={save} className="mb-4 space-y-4 rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-[0_8px_24px_rgba(20,40,30,0.06)]">
+        <form
+          onSubmit={save}
+          className="mb-4 space-y-4 rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-[0_8px_24px_rgba(20,40,30,0.06)]"
+        >
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold">{editingId != null ? "Edit product" : "Add product"}</h2>
-            <button type="button" onClick={resetForm} className="text-sm font-semibold text-ink-muted">Close</button>
+            <button type="button" onClick={resetForm} className="text-sm font-semibold text-ink-muted">
+              Close
+            </button>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-[13px] font-medium sm:col-span-2">
               Product name
-              <input required value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest" />
+              <input
+                required
+                value={form.name}
+                onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
+                className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest"
+              />
             </label>
             <label className="block text-[13px] font-medium">
               Price (KSh)
-              <input required type="number" min={0} value={form.price_kes} onChange={(event) => setForm((current) => ({ ...current, price_kes: event.target.value }))} className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest" />
+              <input
+                required
+                type="number"
+                min={0}
+                value={form.price_kes}
+                onChange={(event) => setForm((current) => ({ ...current, price_kes: event.target.value }))}
+                className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest"
+              />
               {dropshipMarkupNote(form.category, form.price_kes)}
             </label>
             <label className="block text-[13px] font-medium">
               Original price (optional)
-              <input type="number" min={0} value={form.original_price_kes} onChange={(event) => setForm((current) => ({ ...current, original_price_kes: event.target.value }))} className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest" />
+              <input
+                type="number"
+                min={0}
+                value={form.original_price_kes}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, original_price_kes: event.target.value }))
+                }
+                className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest"
+              />
             </label>
             <label className="block text-[13px] font-medium sm:col-span-2">
               Description
-              <textarea value={form.short_description} onChange={(event) => setForm((current) => ({ ...current, short_description: event.target.value }))} className="mt-1.5 min-h-20 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest" />
+              <textarea
+                value={form.short_description}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, short_description: event.target.value }))
+                }
+                className="mt-1.5 min-h-20 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest"
+              />
             </label>
             <div className="sm:col-span-2">
               <p className="text-[13px] font-medium">Sizes</p>
@@ -1317,7 +1404,9 @@ function Catalog({
                       onChange={(event) =>
                         setForm((current) => ({
                           ...current,
-                          sizes: event.target.checked ? [...current.sizes, size] : current.sizes.filter((item) => item !== size),
+                          sizes: event.target.checked
+                            ? [...current.sizes, size]
+                            : current.sizes.filter((item) => item !== size),
                         }))
                       }
                     />
@@ -1328,14 +1417,23 @@ function Catalog({
             </div>
             <label className="block text-[13px] font-medium sm:col-span-2">
               Colors, comma-separated
-              <input value={form.colors_text} onChange={(event) => setForm((current) => ({ ...current, colors_text: event.target.value }))} className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest" />
+              <input
+                value={form.colors_text}
+                onChange={(event) => setForm((current) => ({ ...current, colors_text: event.target.value }))}
+                className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest"
+              />
             </label>
             <div className="sm:col-span-2">
               <p className="text-[13px] font-medium">Image</p>
               {preview ? (
                 <div className="relative mt-2 max-w-xs overflow-hidden rounded-lg border border-[#E4E7EF]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={preview} alt="" className="h-36 w-full object-cover" referrerPolicy="no-referrer" />
+                  <img
+                    src={preview}
+                    alt=""
+                    className="h-36 w-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
                   <button
                     type="button"
                     aria-label="Remove image"
@@ -1378,22 +1476,43 @@ function Catalog({
             </div>
             <label className="block text-[13px] font-medium">
               Department
-              <input value={form.category} onChange={(event) => setForm((current) => ({ ...current, category: event.target.value }))} className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest" />
+              <input
+                value={form.category}
+                onChange={(event) => setForm((current) => ({ ...current, category: event.target.value }))}
+                className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest"
+              />
             </label>
             <label className="block text-[13px] font-medium">
               Sort order
-              <input type="number" value={form.sort_order} onChange={(event) => setForm((current) => ({ ...current, sort_order: event.target.value }))} className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest" />
+              <input
+                type="number"
+                value={form.sort_order}
+                onChange={(event) => setForm((current) => ({ ...current, sort_order: event.target.value }))}
+                className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm outline-none focus:border-forest"
+              />
             </label>
             <label className="inline-flex items-center gap-2 text-sm font-medium">
-              <input type="checkbox" checked={form.in_stock} onChange={(event) => setForm((current) => ({ ...current, in_stock: event.target.checked }))} />
+              <input
+                type="checkbox"
+                checked={form.in_stock}
+                onChange={(event) => setForm((current) => ({ ...current, in_stock: event.target.checked }))}
+              />
               In stock
             </label>
             <label className="inline-flex items-center gap-2 text-sm font-medium">
-              <input type="checkbox" checked={form.is_active} onChange={(event) => setForm((current) => ({ ...current, is_active: event.target.checked }))} />
+              <input
+                type="checkbox"
+                checked={form.is_active}
+                onChange={(event) => setForm((current) => ({ ...current, is_active: event.target.checked }))}
+              />
               Shown on the shop
             </label>
           </div>
-          <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-forest px-4 py-3 text-sm font-semibold text-white disabled:opacity-60">
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex items-center gap-2 rounded-lg bg-forest px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
+          >
             {editingId != null ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
             {saving ? "Saving…" : editingId != null ? "Update product" : "Add product"}
           </button>
@@ -1414,9 +1533,17 @@ function Catalog({
             </thead>
             <tbody>
               {loading ? (
-                <tr><td className="px-4 py-8 text-ink-muted" colSpan={6}>Loading the catalog…</td></tr>
+                <tr>
+                  <td className="px-4 py-8 text-ink-muted" colSpan={6}>
+                    Loading the catalog…
+                  </td>
+                </tr>
               ) : visible.length === 0 ? (
-                <tr><td className="px-4 py-8 text-ink-muted" colSpan={6}>No products yet. Import products or add one.</td></tr>
+                <tr>
+                  <td className="px-4 py-8 text-ink-muted" colSpan={6}>
+                    No matching products.
+                  </td>
+                </tr>
               ) : (
                 visible.map((product) => (
                   <tr key={product.id} className="border-t border-[#E4E7EF]">
@@ -1424,21 +1551,49 @@ function Catalog({
                       <div className="flex items-center gap-3">
                         {product.image_url ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={product.image_url} alt="" className="h-10 w-10 rounded-lg bg-[#E7F6EE] object-cover" referrerPolicy="no-referrer" />
+                          <img
+                            src={product.image_url}
+                            alt=""
+                            className="h-10 w-10 rounded-lg bg-[#E7F6EE] object-cover"
+                            referrerPolicy="no-referrer"
+                          />
                         ) : (
-                          <span className="grid h-10 w-10 place-items-center rounded-lg bg-[#E7F6EE] text-xs font-bold text-forest">AE</span>
+                          <span className="grid h-10 w-10 place-items-center rounded-lg bg-[#E7F6EE] text-xs font-bold text-forest">
+                            AE
+                          </span>
                         )}
                         <span className="font-semibold">{product.name}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3">{product.source === "ebay" ? "eBay · " + product.source_product_id : product.source === "aliexpress" ? "AliExpress · " + product.source_product_id : "Own stock"}</td>
+                    <td className="px-4 py-3">
+                      {product.source === "ebay"
+                        ? "eBay · " + product.source_product_id
+                        : product.source === "aliexpress"
+                          ? "AliExpress · " + product.source_product_id
+                          : "Own stock"}
+                    </td>
                     <td className="px-4 py-3">{product.category}</td>
                     <td className="px-4 py-3">{kes(shopSellingPrice(product))}</td>
-                    <td className="px-4 py-3"><Pill tone={product.is_active ? "live" : "paused"}>{product.is_active ? "Live" : "Paused"}</Pill></td>
+                    <td className="px-4 py-3">
+                      <Pill tone={product.is_active ? "live" : "paused"}>
+                        {product.is_active ? "Live" : "Paused"}
+                      </Pill>
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
-                        <button type="button" onClick={() => startEdit(product)} className="font-semibold text-forest">Edit</button>
-                        <button type="button" disabled={deletingId === product.id} onClick={() => void remove(product)} className="inline-flex items-center gap-1 font-semibold text-brand disabled:opacity-50">
+                        <button
+                          type="button"
+                          onClick={() => startEdit(product)}
+                          className="font-semibold text-forest"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingId === product.id}
+                          onClick={() => void remove(product)}
+                          className="inline-flex items-center gap-1 font-semibold text-brand disabled:opacity-50"
+                        >
                           <Trash2 className="h-3.5 w-3.5" /> Delete
                         </button>
                       </div>
@@ -1450,6 +1605,7 @@ function Catalog({
           </table>
         </div>
       </div>
+      {pages > 1 && pager}
     </div>
   );
 }

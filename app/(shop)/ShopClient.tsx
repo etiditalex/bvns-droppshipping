@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import {useCatalog} from "@/components/shop/CatalogFeed";
+import type {CatalogPage} from "@/lib/dropship/catalog-page";
 import { catalogMatcher } from "@/lib/dropship/search-match";
 import DecemberBanners from "@/components/shop/DecemberBanners";
 import ProductCard from "@/components/shop/ProductCard";
@@ -25,13 +27,15 @@ type SortKey = "featured" | "price-asc" | "price-desc" | "rating" | "discount";
 type PriceBand = "all" | "under" | "mid" | "over";
 
 export default function ShopClient({
-  initialProducts,
+  initial,
+  promotions,
   departments = [],
 }: {
   departments?: ShopDepartment[];
-  initialProducts: Product[];
+  initial: CatalogPage;
+  promotions: Product[];
 }) {
-  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [products, setProducts] = useState<Product[]>([]);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [sort, setSort] = useState<SortKey>("featured");
   const [priceBand, setPriceBand] = useState<PriceBand>("all");
@@ -47,7 +51,7 @@ export default function ShopClient({
         budget: "Under KSh 1,000",
       } as Record<string, string>
     )[view] || "All items";
-  const [limit, expand] = useState(24);
+
   const [pulling, setPulling] = useState(false);
   const [supplierNote, setSupplierNote] = useState<string | null>(null);
   const [focus, setFocus] = useState<{ query: string; ids: number[] }>({
@@ -83,13 +87,7 @@ export default function ShopClient({
         if (signal.aborted) return;
         const incoming = Array.isArray(body.products) ? body.products : [];
         if (incoming.length > 0) {
-          setProducts((prev) => {
-            const incomingIds = new Set(incoming.map((item) => item.id));
-            return [
-              ...incoming,
-              ...prev.filter((item) => !incomingIds.has(item.id)),
-            ];
-          });
+          setProducts(incoming);
           setFocus({ query: q, ids: incoming.map((item) => item.id) });
           setPriceBand("all");
           setInStockOnly(false);
@@ -141,56 +139,61 @@ export default function ShopClient({
     priceBand === "all" &&
     sort === "featured";
 
+  const params = new URLSearchParams();
+  if (browsing) {
+    params.set("home", "1");
+    if (collection !== "All items") params.set("view", view);
+  } else {
+    if (searchQuery.trim()) params.set("q", searchQuery.trim());
+    if (saleOnly) params.set("sale", "1");
+    if (inStockOnly) params.set("stock", "1");
+    params.set("band", priceBand);
+    params.set("sort", sort);
+    if (selectedCategory !== "All") params.set("department", selectedCategory);
+  }
+  const criteria = params.toString();
+  const page = useCatalog(criteria, criteria === "home=1" ? initial : undefined);
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const match = catalogMatcher(q);
     const focusing = q.length >= 2 && focusIds.length > 0;
-    const list = products.filter((item) => {
+    const combined = focusing
+      ? [...new Map([...products, ...page.products].map((p) => [p.id, p])).values()]
+      : page.products;
+    const list = combined.filter((item) => {
       const matchesSearch = !q || match(item.name, item.price);
       const matchesCategory =
         selectedCategory === "All" ||
         item.category === selectedCategory ||
         departmentForProduct(item.category, item.name)?.id === selectedCategory;
-      const matchesQuery =
-        matchesSearch ||
-        (/^(?:https?:|\d{8,}$)/i.test(q) && focusIds.includes(item.id));
+      const matchesQuery = matchesSearch || (/^(?:https?:|\d{8,}$)/i.test(q) && focusIds.includes(item.id));
       const matchesStock = !inStockOnly || item.inStock;
-      const matchesSale =
-        !saleOnly || discountPercent(item.price, item.originalPrice) != null;
+      const matchesSale = !saleOnly || discountPercent(item.price, item.originalPrice) != null;
       const matchesPrice =
         priceBand === "all" ||
         (priceBand === "under" && item.price < 2000) ||
         (priceBand === "mid" && item.price >= 2000 && item.price <= 5000) ||
         (priceBand === "over" && item.price > 5000);
-      return (
-        matchesCategory &&
-        matchesQuery &&
-        matchesStock &&
-        matchesSale &&
-        matchesPrice
-      );
+      return matchesCategory && matchesQuery && matchesStock && matchesSale && matchesPrice;
     });
     const sorted = [...list];
     if (sort === "price-asc") sorted.sort((a, b) => a.price - b.price);
     else if (sort === "price-desc") sorted.sort((a, b) => b.price - a.price);
-    else if (sort === "rating")
-      sorted.sort((a, b) => b.rating - a.rating || b.orders - a.orders);
+    else if (sort === "rating") sorted.sort((a, b) => b.rating - a.rating || b.orders - a.orders);
     else if (sort === "discount") {
       sorted.sort(
         (a, b) =>
-          (discountPercent(b.price, b.originalPrice) ?? 0) -
-          (discountPercent(a.price, a.originalPrice) ?? 0),
+          (discountPercent(b.price, b.originalPrice) ?? 0) - (discountPercent(a.price, a.originalPrice) ?? 0),
       );
     }
     if (focusing && sort === "featured") {
       const rank = new Map(focusIds.map((id, index) => [id, index]));
-      sorted.sort(
-        (a, b) => (rank.get(a.id) ?? 1000) - (rank.get(b.id) ?? 1000),
-      );
+      sorted.sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity));
     }
     return sorted;
   }, [
     products,
+    page.products,
     selectedCategory,
     searchQuery,
     focusIds,
@@ -200,43 +203,9 @@ export default function ShopClient({
     sort,
   ]);
 
-  const available = products.filter(
-    (item) => item.image && item.inStock && item.price > 0,
-  );
-  const stocked = [
-    ...new Map(
-      [...available.filter((p) => p.source !== "catalog"), ...available].map(
-        (p) => [p.id, p],
-      ),
-    ).values(),
-  ];
-  const deals = [...stocked]
-    .filter((item) => discountPercent(item.price, item.originalPrice))
-    .sort(
-      (a, b) =>
-        (discountPercent(b.price, b.originalPrice) ?? 0) -
-        (discountPercent(a.price, a.originalPrice) ?? 0),
-    );
-
-  const best = stocked
-    .filter((p) => p.orders > 0)
-    .sort((a, b) => b.orders - a.orders);
-  const collections: Record<string, Product[]> = {
-    "All items": stocked,
-    "Top deals": deals,
-    "Best sellers": best,
-    "Under KSh 1,000": stocked.filter((p) => p.price < 1000),
-    "Top rated": stocked
-      .filter((p) => p.rating > 0)
-      .sort((a, b) => b.rating - a.rating),
-  };
-  const current = Object.hasOwn(collections, collection)
-    ? collection
-    : "All items";
-  const feed = collections[current];
-  const maxOff = deals.length
-    ? discountPercent(deals[0].price, deals[0].originalPrice)
-    : null;
+  const current=collection;
+  const feed=page.products;
+  const maxOff = Math.max(0, ...promotions.map((p) => discountPercent(p.price, p.originalPrice) ?? 0));
   const activeFilterCount =
     (priceBand !== "all" ? 1 : 0) + (inStockOnly ? 1 : 0) + (saleOnly ? 1 : 0);
 
@@ -256,7 +225,7 @@ export default function ShopClient({
       {browsing ? (
         <div className="market-home">
           <div className="market-wrap">
-            <div id="trending"><DecemberBanners products={products} /></div>
+            <div id="trending"><DecemberBanners products={promotions} /></div>
             <section className="promo promo-compact">
               <div>
                 <h1 className="sr-only">
@@ -360,11 +329,11 @@ export default function ShopClient({
                 <h3 className="mb-4 font-bold">{current}</h3>
               )}
               <div className="market-grid">
-                {feed.slice(0, limit).map((product) => (
+                {feed.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
               </div>
-              {!feed.length && (
+              {page.empty && (
                 <p role="status">
                   No products are available here right now.{" "}
                   <Link className="underline" href="/?catalog=1">
@@ -372,14 +341,7 @@ export default function ShopClient({
                   </Link>
                 </p>
               )}
-              {limit < feed.length && (
-                <button
-                  className="market-more"
-                  onClick={() => expand(limit + 24)}
-                >
-                  View more
-                </button>
-              )}
+              {page.more}
             </section>
           </div>
         </div>
@@ -400,7 +362,7 @@ export default function ShopClient({
                 Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
               </button>
               <p className="ml-auto text-xs font-semibold text-ink-muted">
-                {filteredProducts.length}
+                {filteredProducts.length} shown
               </p>
               <select
                 value={sort}
@@ -460,11 +422,12 @@ export default function ShopClient({
               <ProductCard key={item.id} product={item} />
             ))}
           </div>
-          {filteredProducts.length === 0 ? (
+          {page.more}
+          {page.empty && !pulling && filteredProducts.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#E5E7EB] bg-white px-6 py-16 text-center">
               <p className="text-lg font-bold text-ink">No products match.</p>
               <p className="mt-2 text-sm text-ink-muted">
-                {products.length === 0
+                {initial.products.length === 0
                   ? "The shop is empty. Search a product name to pull it from the supplier catalog."
                   : "Try another department, clear the price filter, or search a different word."}
               </p>

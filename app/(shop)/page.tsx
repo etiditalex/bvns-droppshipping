@@ -2,10 +2,10 @@ import { Suspense } from "react";
 import ShopClient from "./ShopClient";
 import JsonLd from "@/components/JsonLd";
 import ShopDropshipGuide from "@/components/ShopDropshipGuide";
-import { loadActiveProducts, type Product } from "@/lib/dropship/catalog";
+import { catalogPage } from "@/lib/dropship/catalog-page";
 import { getShopDepartments } from "@/lib/dropship/departments-server";
 import { productPath, shopDepartmentUrl } from "@/lib/dropship/shop-search";
-import { publicClient } from "@/lib/supabase/public";
+
 import { pageMetadata, SITE_DESCRIPTION, SITE_TITLE } from "@/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
@@ -17,18 +17,25 @@ export const metadata = pageMetadata({
   path: "/",
 });
 
-async function fetchProducts(): Promise<Product[]> {
-  const supabase = publicClient();
-  if (!supabase) return [];
-  try {
-    return await loadActiveProducts(supabase);
-  } catch {
-    return [];
-  }
-}
-
 export default async function HomePage() {
-  const [items, departments] = await Promise.all([fetchProducts(), getShopDepartments()]);
+  const [initial, departments, tvs, shoes, deals] = await Promise.all([
+    catalogPage(new URLSearchParams("home=1")),
+    getShopDepartments(),
+    ...["q=tv", "q=shoes", "sort=discount"].map((filter) =>
+      catalogPage(new URLSearchParams("home=1&" + filter), 4),
+    ),
+  ]);
+  const promotions = [
+    ...new Map(
+      [
+        ...tvs.products,
+        ...shoes.products,
+        ...deals.products,
+        ...initial.products,
+      ].map((p) => [p.id, p]),
+    ).values(),
+  ];
+  const items = initial.products;
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -72,7 +79,11 @@ export default async function HomePage() {
     <>
       <JsonLd data={jsonLd} />
       <Suspense fallback={<div className="min-h-[50vh]" aria-busy="true" />}>
-        <ShopClient departments={departments} initialProducts={items} />
+        <ShopClient
+          promotions={promotions}
+          departments={departments}
+          initial={initial}
+        />
       </Suspense>
       <ShopDropshipGuide />
     </>

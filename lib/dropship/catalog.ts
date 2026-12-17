@@ -118,17 +118,6 @@ export function mapProductRow(row: Record<string, unknown>): Product {
   };
 }
 
-export async function loadActiveProducts(supabase: SupabaseClient, limit = 1000, category?: string): Promise<Product[]> {
-  let query = supabase.from("products").select(PUBLIC_COLUMNS).eq("is_active", true);
-  if (category) query = query.ilike("category", category);
-  const { data, error } = await query
-    .order("sort_order", { ascending: true })
-    .order("id", { ascending: true })
-    .limit(limit);
-  if (error) throw new Error(error.message || "Could not load products");
-  return ((data ?? []) as Record<string, unknown>[]).map(mapProductRow);
-}
-
 export async function loadProductById(supabase: SupabaseClient, id: number): Promise<Product | null> {
   const { data, error } = await supabase
     .from("products")

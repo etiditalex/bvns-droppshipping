@@ -4,18 +4,11 @@ import { departmentForProduct, categoryForImportQuery } from "./shop-search";
 
 async function storedCategories(admin: SupabaseClient): Promise<string[]> {
   const found = new Set<string>();
-  let lastId = 0;
-  for (let page = 0; page < 30; page += 1) {
-    const { data, error } = await admin.from("products").select("id,category").gt("id", lastId).order("id").limit(500);
-    if (error || !data?.length) break;
-    for (const row of data) {
-      const name = String(row.category ?? "").trim();
-      if (name) found.add(name);
-    }
-    const nextId = Number(data[data.length - 1].id);
-    if (!Number.isInteger(nextId) || nextId <= lastId) break;
-    lastId = nextId;
-    if (data.length < 500) break;
+  for(let from=0;;from+=500){
+    const {data,error}=await admin.from("shop_stored_categories").select("category").order("category").range(from,from+499);
+    if(error)throw Error(error.message);
+    for(const row of data||[])if(row.category)found.add(row.category);
+    if(!data||data.length<500)break;
   }
   return [...found];
 }
@@ -24,7 +17,7 @@ async function storedCategories(admin: SupabaseClient): Promise<string[]> {
 export async function detectImportCategory(admin: SupabaseClient, query: string, chosen?: string): Promise<string> {
   const picked = String(chosen ?? "").trim().replace(/\s+/g, " ");
   if (picked) return picked.slice(0, 80);
-  const matched = categoryForImportQuery(query, await storedCategories(admin));
+  const matched = categoryForImportQuery(query) || categoryForImportQuery(query, await storedCategories(admin));
   return matched ? matched.slice(0, 80) : "";
 }
 
@@ -33,7 +26,7 @@ export async function refileStoredProducts(admin: SupabaseClient): Promise<{ upd
   let updated = 0;
   let kept = 0;
   let lastId = 0;
-  for (let page = 0; page < 40; page += 1) {
+  for (;;) {
     const { data, error } = await admin.from("products").select("id,name,category").gt("id", lastId).order("id").limit(200);
     if (error) throw new Error(error.message);
     if (!data?.length) break;
