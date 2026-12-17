@@ -1,3 +1,4 @@
+import { DELIVERY_WINDOW } from "@/lib/dropship/shipping";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type ProductSource = "catalog" | "aliexpress" | "ebay";
@@ -107,7 +108,9 @@ export function mapProductRow(row: Record<string, unknown>): Product {
     rating: Number.isFinite(ratingRaw) ? ratingRaw : 0,
     reviews: Math.max(0, Math.trunc(Number(row.review_count ?? 0)) || 0),
     orders: Math.max(0, Math.trunc(Number(row.orders_count ?? 0)) || 0),
-    description: String(row.short_description ?? ""),
+    description: source === "aliexpress"
+      ? String(row.short_description ?? "").replace(/Delivery is usually 7[-\u2013]20 days\.$/, `Estimated delivery is ${DELIVERY_WINDOW}.`)
+      : String(row.short_description ?? ""),
     inStock: Boolean(row.in_stock),
     sizes: asStringList(row.available_sizes),
     colors: asStringList(row.available_colors),

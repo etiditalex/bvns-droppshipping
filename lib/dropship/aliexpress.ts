@@ -1,3 +1,4 @@
+import { DELIVERY_WINDOW } from "@/lib/dropship/shipping";
 import "server-only";
 import crypto from "crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -378,7 +379,7 @@ function toDrafts(products: RawProduct[], categoryLabel: string, intent: DeviceI
       name: title,
       price_kes: sale,
       original_price_kes: original != null && original > sale ? original : null,
-      short_description: `${category}. Ships to Kenya from our supplier after you pay. Delivery is usually 7–20 days.`,
+      short_description: `${category}. Ships to Kenya from our supplier after you pay. Estimated delivery is ${DELIVERY_WINDOW}.`,
       image_url: image,
       category,
       source: "aliexpress",

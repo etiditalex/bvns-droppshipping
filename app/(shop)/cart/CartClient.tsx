@@ -17,7 +17,7 @@ import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useCart } from "@/contexts/CartContext";
 import { canOptimizeRemoteImage } from "@/lib/image-hosts";
-import { SHOP_SHIPPING_KES } from "@/lib/dropship/shipping";
+import { DELIVERY_WINDOW, SHOP_SHIPPING_KES } from "@/lib/dropship/shipping";
 import { MAX_LINE_QUANTITY } from "@/lib/dropship/limits";
 import {
   GENERIC_PAYMENT_FAILURE,
@@ -336,6 +336,10 @@ export default function CartClient() {
               <h2 className="mb-6 text-2xl font-bold text-gray-900">
                 Checkout
               </h2>
+              <p className="mb-5 text-sm leading-6 text-gray-700">
+                Estimated delivery to Kenya is <strong>{DELIVERY_WINDOW}</strong> depending on the type of order.{" "}
+                <Link href="/shipping" className="text-forest underline">Shipping information</Link>
+              </p>
               {accountError ||
                 (accountEmail === null ? (
                   "Checking your account..."

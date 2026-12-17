@@ -33,7 +33,7 @@ export default function MarketHeader({
     <header className="market-head">
       <div className="market-info">
         <div className="market-wrap">
-          <Link href="/#faq">
+          <Link href="/shipping">
             <Truck /> Delivery to Kenya
           </Link>
           <span>

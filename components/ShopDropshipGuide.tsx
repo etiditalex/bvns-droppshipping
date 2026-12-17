@@ -1,3 +1,4 @@
+import { DELIVERY_WINDOW } from "@/lib/dropship/shipping";
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
 import { getShopDepartments } from "@/lib/dropship/departments-server";
@@ -50,8 +51,9 @@ export default async function ShopDropshipGuide() {
 
         <h3>Delivery</h3>
         <p>
-          Estimated delivery to Kenya is usually <strong>7-20 days</strong> after we place the order. The time depends on the
-          supplier and your address.
+          Estimated delivery to Kenya is <strong>{DELIVERY_WINDOW}</strong> depending on the type of order.
+          For supplier orders, this starts when we place the order with the supplier.{" "}
+          <Link className="underline" href="/shipping">View Kenya shipping information</Link>.
         </p>
 
         <h3>FAQs</h3>

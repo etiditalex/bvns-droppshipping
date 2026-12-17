@@ -347,7 +347,7 @@ export default function ShopClient({
                 <CreditCard />
                 Payments
               </Link>
-              <Link href="/#faq">
+              <Link href="/shipping">
                 <Truck />
                 Delivery <ChevronRight />
               </Link>

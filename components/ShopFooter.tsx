@@ -12,7 +12,7 @@ const SHOP_LINKS = [
 
 const COMPANY_LINKS = [
   { href: "/#faq", label: "About BVNS" },
-  { href: "/#faq", label: "Kenya shipping" },
+  { href: "/shipping", label: "Kenya shipping" },
   { href: "/contact", label: "Careers" },
   { href: "/contact", label: "Press" },
 ];

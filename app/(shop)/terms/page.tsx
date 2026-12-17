@@ -1,3 +1,4 @@
+import { DELIVERY_WINDOW } from "@/lib/dropship/shipping";
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/seo";
@@ -48,8 +49,9 @@ export default function TermsPage() {
 
         <h2>Delivery</h2>
         <p>
-          Supplier delivery to Kenya usually takes 7–20 days after we place the order. Times are estimates and can vary with the
-          supplier, customs, and your location. Please make sure your phone number and address are correct.
+          Estimated delivery to Kenya is <strong>{DELIVERY_WINDOW}</strong> depending on the type of order.
+          For supplier orders, this starts when we place the order with the supplier.{" "}
+          <Link className="underline" href="/shipping">View Kenya shipping information</Link>.
         </p>
 
         <h2>Cancellations, returns and refunds</h2>

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { SHOP_SHIPPING_KES } from "@/lib/dropship/shipping";
+import { SHOP_SHIPPING_KES, KENYA_DELIVERY, DELIVERY_WINDOW } from "@/lib/dropship/shipping";
 import { SHOP_DEPARTMENTS, shopDepartmentPath } from "@/lib/dropship/shop-search";
 import { CONTACT_EMAIL, SITE_NAME, SITE_URL, SOCIAL_LINKS, WHATSAPP_NUMBER } from "@/lib/site";
 
 /** Head-only summary. Shoppers see the shop, not this sentence. */
 export const SITE_DESCRIPTION =
-  "BVNS Dropshipping is an online shop for Kenya. Fashion, phones, electronics, computers, beauty, shoes, bags, and watches are priced in Kenya shillings. Pay by card or mobile money on bvns.co.ke. Delivery to Kenya is usually 7 to 20 days.";
+  `BVNS Dropshipping is an online shop for Kenya. Fashion, phones, electronics, computers, beauty, shoes, bags, and watches are priced in Kenya shillings. Pay by card or mobile money on bvns.co.ke. Delivery to Kenya is usually ${DELIVERY_WINDOW}.`;
 
 export const SITE_TITLE = `${SITE_NAME} | Shop online in Kenya`;
 
@@ -44,7 +44,7 @@ export const ORDER_STEPS = [
   },
   {
     name: "Wait for delivery",
-    text: `${SITE_NAME} places the order with the supplier, and the supplier ships it to your address. Delivery to Kenya is usually 7 to 20 days.`,
+    text: `${SITE_NAME} places the order with the supplier, and the supplier ships it to your address. Delivery to Kenya is usually ${DELIVERY_WINDOW}.`,
   },
 ] as const;
 
@@ -60,7 +60,7 @@ export const SHOP_FAQS = [
   {
     question: "How long does delivery take?",
     answer:
-      "Supplier products are sent to Kenya after we place the order. Delivery is usually 7-20 days, and it can vary with the supplier and your address.",
+      `Estimated delivery to Kenya is ${DELIVERY_WINDOW} depending on the type of order.`,
   },
   {
     question: "Do you offer refunds or returns?",
@@ -225,7 +225,7 @@ export function kenyaOffer(price: number, inStock: boolean, url: string) {
       shippingRate: { "@type": "MonetaryAmount", value: SHOP_SHIPPING_KES, currency: "KES" },
       deliveryTime: {
         "@type": "ShippingDeliveryTime",
-        transitTime: { "@type": "QuantitativeValue", minValue: 7, maxValue: 20, unitCode: "DAY" },
+        transitTime: { "@type": "QuantitativeValue", minValue: KENYA_DELIVERY.min, maxValue: KENYA_DELIVERY.max, unitCode: "DAY" },
       },
     },
     hasMerchantReturnPolicy: {
@@ -280,7 +280,7 @@ Country: Kenya
 Language: English (en-KE)
 Currency: Kenya shillings (KES)
 Payment: card or mobile money through Paystack, on ${SITE_URL}
-Delivery: usually 7 to 20 days to an address in Kenya, after the order is placed with the supplier
+Delivery: usually ${DELIVERY_WINDOW} to an address in Kenya, after the order is placed with the supplier
 Model: dropshipping. The supplier ships the product. ${SITE_NAME} takes payment on this website.
 Delivery fee shown at checkout: KSh ${SHOP_SHIPPING_KES}
 ${contact ? `\n${contact}\n` : ""}
