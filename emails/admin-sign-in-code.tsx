@@ -8,9 +8,13 @@ export const ADMIN_SIGN_IN_LOGO_CID = "bvns-logo";
 
 export default function AdminSignInCodeEmail({
   code = "482916",
+  copyUrl,
+  customer = false,
   logoSrc = `cid:${ADMIN_SIGN_IN_LOGO_CID}`,
 }: {
   code?: string;
+  copyUrl?: string;
+  customer?: boolean;
   logoSrc?: string;
 }) {
   const digits = code.replace(/\s/g, "").split("");
@@ -85,7 +89,7 @@ export default function AdminSignInCodeEmail({
                         textTransform: "uppercase",
                       }}
                     >
-                      Shop desk
+                      {customer ? "BVNS Kenya" : "Shop desk"}
                     </p>
                     <h1
                       style={{
@@ -97,7 +101,7 @@ export default function AdminSignInCodeEmail({
                         color: "#151321",
                       }}
                     >
-                      Your sign-in code
+                      {customer ? "Verify your email" : "Your sign-in code"}
                     </h1>
                     <p style={{ margin: "16px 0 0", fontFamily: font, fontSize: "16px", lineHeight: "26px", color: "#3F3F4B" }}>
                       Enter this code to finish signing in. It expires in 10 minutes and works only once.
@@ -163,6 +167,26 @@ export default function AdminSignInCodeEmail({
                         </tr>
                       </tbody>
                     </table>
+                    {copyUrl && (
+                      <a
+                        href={copyUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          display: "inline-block",
+                          marginTop: "22px",
+                          padding: "14px 32px",
+                          backgroundColor: "#097a4c",
+                          color: "#fff",
+                          borderRadius: "30px",
+                          textDecoration: "none",
+                          fontWeight: 600,
+                          fontSize: "16px",
+                        }}
+                      >
+                        Copy code
+                      </a>
+                    )}
                   </td>
                 </Inset>
               </td>
@@ -171,7 +195,7 @@ export default function AdminSignInCodeEmail({
               <td>
                 <Inset>
                   <td style={{ padding: "28px 0 40px", fontFamily: font, fontSize: "14px", lineHeight: "22px", color: "#6B6B7A" }}>
-                    If you did not try to sign in to the BVNS shop desk, you can ignore this email. Your password has not been changed.
+                    Never share this code or link. If you did not request this code, ignore this email.
                   </td>
                 </Inset>
               </td>
@@ -181,7 +205,7 @@ export default function AdminSignInCodeEmail({
                 <Inset>
                   <td style={{ padding: "28px 0", fontFamily: font }}>
                     <p style={{ margin: 0, fontSize: "15px", lineHeight: "20px", fontWeight: 700, color: "#ffffff" }}>BVNS Dropshipping</p>
-                    <p style={{ margin: "6px 0 0", fontSize: "13px", lineHeight: "20px", color: "#E7F6EE" }}>Shop Without Borders · Kenya</p>
+                    <p style={{ margin: "6px 0 0", fontSize: "13px", lineHeight: "20px", color: "#E7F6EE" }}>Shop Without Borders &middot; Kenya</p>
                   </td>
                 </Inset>
               </td>

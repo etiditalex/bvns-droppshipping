@@ -1,3 +1,4 @@
+import { renderCodeEmail } from "@/lib/email/send-admin-sign-in-code";
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import {
   customer,
@@ -88,7 +89,7 @@ export async function POST(req: Request) {
     const sent = await deliverEmail({
       to: email,
       subject: "Your BVNS verification code",
-      html: `<div style="font:16px Arial;color:#222;max-width:480px;margin:auto"><img width="130" src="cid:bvns-logo" alt="BVNS"><h2>Verify your email</h2><p>Enter this code on BVNS to continue shopping.</p><p style="font-size:30px;letter-spacing:6px;color:#097a4c">${code}</p><p>It expires in 10 minutes. Never share it. If you did not request it, ignore this email.</p></div>`,
+      html: await renderCodeEmail(code, true),
       text: `Your BVNS verification code is ${code}. It expires in 10 minutes. Never share it. Ignore this email if you did not request it.`,
       logLabel: "Customer verification",
       idempotencyKey: randomUUID(),
