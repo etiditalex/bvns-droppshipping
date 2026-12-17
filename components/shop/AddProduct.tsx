@@ -1,5 +1,7 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
+import { AccountDialog } from "@/components/AccountTrigger";
+import { useCustomer } from "@/components/CustomerAccount";
 import { createPortal } from "react-dom";
 import { CheckCircle2, ShoppingCart, X } from "lucide-react";
 import Image from "next/image";
@@ -7,6 +9,27 @@ import Link from "next/link";
 import { useCart } from "@/contexts/CartContext";
 import { formatKes, type Product } from "@/lib/dropship/catalog";
 import { MAX_LINE_QUANTITY } from "@/lib/dropship/limits";
+
+function CartSignIn({
+  onClose,
+  onReady,
+}: {
+  onClose: () => void;
+  onReady: () => void;
+}) {
+  const { email, error } = useCustomer();
+  useEffect(() => {
+    if (email) onReady();
+  }, [email, onReady]);
+  if (email === null && !error)
+    return (
+      <span className="sr-only" role="status">
+        Checking account
+      </span>
+    );
+  if (email) return null;
+  return <AccountDialog onClose={onClose} onVerified={onReady} />;
+}
 
 export default function AddProduct({
   product,
@@ -19,7 +42,9 @@ export default function AddProduct({
 }) {
   const { addToCart, cart } = useCart();
   const dialog = useRef<HTMLDialogElement | null>(null);
-  const [stage, setStage] = useState<"options" | "added" | null>(null);
+  const [stage, setStage] = useState<"options" | "account" | "added" | null>(
+    null,
+  );
   const [size, setSize] = useState("");
   const [color, setColor] = useState("");
   const [notice, setNotice] = useState("");
@@ -54,7 +79,8 @@ export default function AddProduct({
             " for this item."
         : "",
     );
-    setStage("added");
+    dialog.current?.close();
+    setStage("account");
   }
   function close() {
     dialog.current?.close();
@@ -75,12 +101,17 @@ export default function AddProduct({
         aria-haspopup="dialog"
         aria-label={"Add " + name + " to cart"}
         className={selection ? "purchase-cta" : "quick-cart"}
+        disabled={stage === "account"}
         onClick={add}
       >
         <ShoppingCart size={selection ? 21 : 17} />
         {selection ? "Add to cart" : null}
       </button>
+      {stage === "account" && (
+        <CartSignIn onClose={close} onReady={() => setStage("added")} />
+      )}
       {stage &&
+        stage !== "account" &&
         createPortal(
           <dialog
             ref={(node) => {

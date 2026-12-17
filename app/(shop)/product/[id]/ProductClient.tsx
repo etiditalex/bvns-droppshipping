@@ -13,11 +13,7 @@ import { SITE_URL } from "@/lib/site";
 import { productPath } from "@/lib/dropship/shop-search";
 import { MAX_LINE_QUANTITY } from "@/lib/dropship/limits";
 
-import {
-  formatKes,
-  discountPercent,
-  type Product,
-} from "@/lib/dropship/catalog";
+import { discountPercent, type Product } from "@/lib/dropship/catalog";
 import { DELIVERY_WINDOW, SHOP_SHIPPING_KES } from "@/lib/dropship/shipping";
 import {
   departmentForProduct,
@@ -368,38 +364,6 @@ export default function ProductClient({
               <a href="#specs">Specifications</a>
               <a href="#feedback">Customer feedback</a>
             </nav>
-            <section
-              className="purchase-panel hidden lg:block"
-              aria-label="Quick purchase"
-            >
-              <div className="mb-4 flex items-center gap-3">
-                {photo && (
-                  <Image
-                    src={photo}
-                    alt=""
-                    width={68}
-                    height={90}
-                    className="h-[90px] w-[68px] shrink-0 object-scale-down"
-                    referrerPolicy="no-referrer"
-                    unoptimized
-                  />
-                )}
-                <div className="min-w-0">
-                  <p className="line-clamp-2">{product.name}</p>
-                  <p className="my-1 text-xs text-gray-600">
-                    {[variant.size, variant.color, "Qty " + qty]
-                      .filter(Boolean)
-                      .join(" / ")}
-                  </p>
-                  <strong>{formatKes(product.price * qty)}</strong>
-                </div>
-              </div>
-              <AddProduct
-                product={product}
-                selection={variant}
-                quantity={qty}
-              />
-            </section>
           </aside>
           <section className="purchase-panel" id="details">
             <h2>Product details</h2>

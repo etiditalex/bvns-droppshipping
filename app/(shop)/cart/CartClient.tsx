@@ -1,6 +1,7 @@
 "use client";
 
-import { useCustomer, VerifyEmail } from "@/components/CustomerAccount";
+import { AccountDialog } from "@/components/AccountTrigger";
+import { useCustomer } from "@/components/CustomerAccount";
 import { useEffect, useState } from "react";
 import {
   ShoppingCart,
@@ -47,6 +48,7 @@ export default function CartClient() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const { email: accountEmail, setEmail, error: accountError } = useCustomer();
+  const [signInOpen, setSignInOpen] = useState(false);
   const email = accountEmail ?? "";
   const [phone, setPhone] = useState("");
   const [town, setTown] = useState("");
@@ -127,6 +129,7 @@ export default function CartClient() {
       };
       if (res.status === 401) {
         setEmail("");
+        setSignInOpen(true);
         setSubmitting(false);
         return;
       }
@@ -356,7 +359,25 @@ export default function CartClient() {
                 (accountEmail === null ? (
                   "Checking your account..."
                 ) : !email ? (
-                  <VerifyEmail checkout onVerified={setEmail} />
+                  <>
+                    <button
+                      type="button"
+                      className="purchase-cta"
+                      aria-haspopup="dialog"
+                      onClick={() => setSignInOpen(true)}
+                    >
+                      Register/Sign in to checkout
+                    </button>
+                    {signInOpen && (
+                      <AccountDialog
+                        onClose={() => setSignInOpen(false)}
+                        onVerified={(verified) => {
+                          setEmail(verified);
+                          setSignInOpen(false);
+                        }}
+                      />
+                    )}
+                  </>
                 ) : (
                   <>
                     <form onSubmit={onCheckout} className="space-y-4">
