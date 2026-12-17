@@ -5,7 +5,9 @@ import { activeAdminSession, beginAdminSession, idleKey, watchAdminActivity } fr
 import Link from "next/link";
 import Image from "next/image";
 import type { Session } from "@supabase/supabase-js";
-import { Download, ExternalLink, LayoutGrid, Package, Pencil, Plus, RefreshCw, Search, ShoppingBag, Trash2, Upload, X } from "lucide-react";
+import "./desk.css";
+import { DashboardStats } from "./DashboardStats";
+import { Bell, Menu, LogOut, ChevronRight, Store, Truck, Download, ExternalLink, LayoutGrid, Package, Pencil, Plus, RefreshCw, Search, ShoppingBag, Trash2, Upload, X } from "lucide-react";
 import { browserClient } from "@/lib/supabase/browser";
 import { FULFILMENT_STATUSES } from "@/lib/fulfilment";
 import { dropshipDepartmentMarkup, shopSellingPrice } from "@/lib/dropship/catalog";
@@ -43,7 +45,7 @@ type OrderItem = {
   source_url: string | null;
 };
 
-type OrderRow = {
+export type OrderRow = {
   id: number;
   reference: string;
   status: "pending" | "paid" | "failed" | "review";
@@ -133,10 +135,6 @@ function dropshipMarkupNote(category: string, priceRaw: string) {
       Shop customers see {kes(stored + extra)} in {category}.
     </p>
   );
-}
-
-function sameDay(a: Date, b: Date): boolean {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
 function shortRef(reference: string): string {
@@ -426,6 +424,7 @@ function Desk({
   onSignOut: () => Promise<void>;
 }) {
   const [view, setView] = useState<View>("overview");
+  const [asOf, setAsOf] = useState(() => Date.now());
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -434,7 +433,11 @@ function Desk({
   const [orderFilter, setOrderFilter] = useState("paid");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [supplierReady, setSupplierReady] = useState<{aliexpress:boolean;ebay:boolean;ebayMode:string} | null>(null);
+  const [supplierReady, setSupplierReady] = useState<{
+    aliexpress: boolean;
+    ebay: boolean;
+    ebayMode: string;
+  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -456,6 +459,7 @@ function Desk({
     Promise.all([api("/api/admin/orders"), api("/api/admin/products")])
       .then(([orderJson, productJson]) => {
         if (cancelled) return;
+        setAsOf(Date.now());
         setOrders((orderJson.orders as OrderRow[]) ?? []);
         setProducts((productJson.products as ProductRow[]) ?? []);
         setError(null);
@@ -471,7 +475,10 @@ function Desk({
     };
   }, [api, reloadKey]);
 
-  const refresh = () => { setLoading(true); setReloadKey((key) => key + 1); };
+  const refresh = () => {
+    setLoading(true);
+    setReloadKey((key) => key + 1);
+  };
   const needle = query.trim().toLowerCase();
   const selected = orders.find((order) => order.id === selectedId) ?? null;
   const activeNav = view === "fulfilment" ? "orders" : view;
@@ -481,88 +488,214 @@ function Desk({
     setView("orders");
   };
 
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const [account, setAccount] = useState(false);
+  const [orderSearch, setOrderSearch] = useState("");
+  const awaiting = orders.filter(
+    (o) => o.status === "paid" && ["new", "ordered"].includes(o.fulfilment_status),
+  );
+  const review = orders.filter((o) => o.status === "review").length;
+  const suppliers = products.filter((p) => p.source === "aliexpress" || p.source === "ebay");
+  const today = new Date(asOf).toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi" });
+  const pulled = suppliers.filter(
+    (p) =>
+      p.created_at &&
+      new Date(p.created_at).toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi" }) === today,
+  ).length;
+  const initials = email.slice(0, 2).toUpperCase() || "BV";
+  function navigate(id: View) {
+    setMobile(false);
+    setAccount(false);
+    if (id === "orders") openOrders();
+    else setView(id);
+    window.scrollTo(0, 0);
+  }
+  function queue(filter: string) {
+    setQuery("");
+    setOrderFilter(filter);
+    navigate("orders");
+  }
+  const open = (id: number) => {
+    setSelectedId(id);
+    navigate("fulfilment");
+  };
   return (
-    <div className="flex min-h-screen bg-[#F3F7F4] text-ink">
-      <aside className="hidden w-[248px] shrink-0 flex-col border-r border-[#E4E7EF] bg-white px-4 py-6 md:flex">
-        <div className="px-2">
+    <div
+      className={"desk" + (collapsed ? " narrow" : "") + (mobile ? " expanded" : "")}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          setMobile(false);
+          setAccount(false);
+        }
+      }}
+    >
+      {mobile && (
+        <button className="desk-shade" aria-label="Close navigation" onClick={() => setMobile(false)} />
+      )}
+      <aside className="desk-side">
+        <div className="desk-brand">
           <Logo />
-          <p className="mt-1 text-xs font-medium text-ink-muted">Admin</p>
+          <button aria-label="Close menu" onClick={() => setMobile(false)}>
+            <X size={20} />
+          </button>
         </div>
-        <nav className="mt-6 space-y-1">
-          {NAV.map((item) => {
-            const Icon = item.icon;
-            const active = activeNav === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  if (item.id === "orders") openOrders();
-                  else setView(item.id);
-                }}
-                className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm ${
-                  active ? "bg-[#E7F6EE] font-semibold text-forest" : "font-medium text-ink-muted hover:bg-[#F3F7F4]"
-                }`}
-              >
-                <Icon className="h-[18px] w-[18px]" />
-                {item.label}
-              </button>
-            );
-          })}
+        <nav aria-label="Management">
+          <small>Dashboard</small>
+          {NAV.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              aria-current={activeNav === id ? "page" : undefined}
+              onClick={() => {
+                if (id === "orders" && orderFilter === "awaiting") setOrderFilter("paid");
+                navigate(id);
+              }}
+            >
+              <Icon size={18} />
+              {id === "overview" ? "Ecommerce" : label}
+              {id === "orders" && orders.length > 0 && <b>{orders.length}</b>}
+            </button>
+          ))}
+          <small>Order management</small>
+          <button onClick={() => queue("awaiting")}>
+            <Truck size={18} />
+            Fulfilment<b>{awaiting.length}</b>
+          </button>
+          <button onClick={() => queue("review")}>
+            <Bell size={18} />
+            Needs review<b>{review}</b>
+          </button>
+          <a href="/" target="_blank" rel="noreferrer">
+            <Store size={18} />
+            View store
+            <ExternalLink size={14} />
+          </a>
         </nav>
-        <div className="mt-6 rounded-lg bg-[#E7F6EE] p-3">
-          <p className="text-[13px] font-semibold text-forest-dark">Supplier settings</p>
-          <p className="mt-1 text-xs leading-4 text-forest">
-            {supplierReady ? <>AliExpress · {supplierReady.aliexpress ? "Configured" : "Not configured"}<br/>eBay · {supplierReady.ebay ? supplierReady.ebayMode : "Not configured"}</> : "Checking suppliers…"}
-          </p>
+        <div className="desk-sources">
+          <small>Suppliers</small>
+          {supplierReady ? (
+            <>
+              {[
+                ["AliExpress", supplierReady.aliexpress ? "Configured" : "Not configured"],
+                ["eBay", supplierReady.ebay ? supplierReady.ebayMode : "Not configured"],
+              ].map(([name, state]) => (
+                <p key={name}>
+                  <i className={state === "Not configured" ? "offline" : ""} />
+                  {name}
+                  <span>{state}</span>
+                </p>
+              ))}
+            </>
+          ) : (
+            <p>Checking suppliers...</p>
+          )}
+          <button onClick={() => navigate("catalog")}>
+            {suppliers.length} supplier listings <span>+{pulled} today</span>
+          </button>
+        </div>
+        <div className="desk-user">
+          <span className="desk-avatar">{initials}</span>
+          <div>
+            <strong>Shop admin</strong>
+            <p title={email}>{email}</p>
+          </div>
+          <button aria-label="Sign out" title="Sign out" onClick={() => void onSignOut()}>
+            <LogOut size={17} />
+          </button>
         </div>
       </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-4 border-b border-[#E4E7EF] bg-white px-4 py-3.5 md:px-6">
-          <span className="md:hidden">
-            <Logo compact />
-          </span>
-          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg bg-[#F3F7F4] px-3 py-2 text-ink-muted">
-            <Search className="h-4 w-4 shrink-0" />
+      <div className="desk-body">
+        <header className="desk-top">
+          <button
+            aria-label="Toggle navigation"
+            onClick={() =>
+              window.matchMedia("(max-width: 900px)").matches ? setMobile(!mobile) : setCollapsed(!collapsed)
+            }
+          >
+            <Menu size={22} />
+          </button>
+          <label className="desk-search">
+            <Search size={18} />
             <input
+              type="search"
+              aria-label="Search current section"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search orders, products, supplier IDs"
-              className="w-full bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-muted"
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={view === "catalog" ? "Search products or supplier IDs" : "Search orders..."}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && view !== "catalog") {
+                  setOrderFilter("all");
+                  navigate("orders");
+                }
+              }}
             />
           </label>
-          <div className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-forest text-[11px] font-semibold text-white">BV</span>
-            <div className="hidden leading-tight sm:block">
-              <p className="text-[13px] font-medium">Shop admin</p>
-              <button type="button" onClick={() => void onSignOut()} className="text-xs text-ink-muted" title={email}>
+          <button title="Refresh dashboard" aria-label="Refresh dashboard" onClick={refresh}>
+            <RefreshCw size={17} className={loading ? "animate-spin" : ""} />
+          </button>
+          <button
+            className="desk-bell"
+            title="Orders needing review"
+            aria-label={"Orders needing review " + review}
+            onClick={() => queue("review")}
+          >
+            <Bell size={19} />
+            {review > 0 && <b>{review}</b>}
+          </button>
+          <span className="desk-region">KE &middot; KSh</span>
+          <button
+            aria-label="Admin account"
+            aria-expanded={account}
+            className="desk-avatar"
+            onClick={() => setAccount(!account)}
+          >
+            {initials}
+          </button>
+          {account && (
+            <div className="desk-pop">
+              <p>{email}</p>
+              <button onClick={() => void onSignOut()}>
+                <LogOut size={16} />
                 Sign out
               </button>
             </div>
-          </div>
+          )}
         </header>
-        <nav className="flex gap-2 overflow-auto border-b border-[#E4E7EF] bg-white px-4 py-2 md:hidden">
-          {NAV.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => (item.id === "orders" ? openOrders() : setView(item.id))}
-              className={`shrink-0 rounded-lg px-3 py-1.5 text-sm ${activeNav === item.id ? "bg-[#E7F6EE] font-semibold text-forest" : "text-ink-muted"}`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
-        <main className="flex-1 px-4 py-6 md:px-6 md:py-6">
+        <main className="desk-main">
           {denied ? (
             <p className="mb-4 rounded-lg border border-[#E10600] bg-[#FDECEC] px-4 py-3 text-sm text-brand">
               {denied} Add this email to BVNS_ADMIN_EMAILS on the server, or sign in with an admin account.
             </p>
           ) : null}
-          {error ? <p className="mb-4 rounded-lg border border-[#E10600] bg-[#FDECEC] px-4 py-3 text-sm text-brand">{error}</p> : null}
+          {error ? (
+            <p className="mb-4 rounded-lg border border-[#E10600] bg-[#FDECEC] px-4 py-3 text-sm text-brand">
+              {error}
+            </p>
+          ) : null}
           {view === "overview" ? (
-            <Overview orders={orders} products={products} loading={loading} query={needle} onOpen={(id) => { setSelectedId(id); setView("fulfilment"); }} />
+            <>
+              <h1 className="desk-title">Ecommerce Dashboard</h1>
+              {orders.length >= 200 && (
+                <p className="mb-4 text-sm text-gray-600">Based on the latest 200 orders.</p>
+              )}
+              <DashboardStats
+                asOf={asOf}
+                orders={orders}
+                loading={loading}
+                awaiting={awaiting}
+                onQueue={() => queue("awaiting")}
+              />
+              <OrderTable
+                key={needle}
+                orders={orders.filter(
+                  (o) => matches(o, needle) && matches(o, orderSearch.trim().toLowerCase()),
+                )}
+                loading={loading}
+                onOpen={open}
+                search={orderSearch}
+                onSearch={setOrderSearch}
+              />
+            </>
           ) : null}
           {view === "orders" ? (
             <Orders
@@ -572,24 +705,42 @@ function Desk({
               query={needle}
               onFilter={setOrderFilter}
               onRefresh={refresh}
-              onOpen={(id) => { setSelectedId(id); setView("fulfilment"); }}
+              onOpen={open}
             />
           ) : null}
           {view === "fulfilment" && selected ? (
             <Fulfilment
-              key={JSON.stringify([selected.id,selected.fulfilment_status,selected.supplier_order_ref,selected.admin_note])}
+              key={JSON.stringify([
+                selected.id,
+                selected.fulfilment_status,
+                selected.supplier_order_ref,
+                selected.admin_note,
+              ])}
               order={selected}
               api={api}
-              onSaved={(next) => setOrders((current) => current.map((order) => (order.id === next.id ? { ...order, ...next } : order)))}
+              onSaved={(next) =>
+                setOrders((current) =>
+                  current.map((order) => (order.id === next.id ? { ...order, ...next } : order)),
+                )
+              }
             />
           ) : null}
           {view === "fulfilment" && !selected ? (
             <p className="text-sm text-ink-muted">Choose an order from the list.</p>
           ) : null}
           {view === "catalog" ? (
-            <Catalog products={products} loading={loading} query={needle} api={api} onChanged={refresh} onImport={() => setView("import")} />
+            <Catalog
+              products={products}
+              loading={loading}
+              query={needle}
+              api={api}
+              onChanged={refresh}
+              onImport={() => setView("import")}
+            />
           ) : null}
-          {view === "import" ? <ImportPanel api={api} onImported={refresh} onOpenCatalog={() => setView("catalog")} /> : null}
+          {view === "import" ? (
+            <ImportPanel api={api} onImported={refresh} onOpenCatalog={() => setView("catalog")} />
+          ) : null}
         </main>
       </div>
     </div>
@@ -605,202 +756,104 @@ function PageTitle({ title, lede }: { title: string; lede: string }) {
   );
 }
 
-function Stat({ label, value, delta }: { label: string; value: string; delta: string }) {
+function matches(o: OrderRow, q: string) {
   return (
-    <article className="rounded-2xl border border-[#E4E7EF] bg-white p-4 shadow-[0_8px_24px_rgba(20,40,30,0.06)]">
-      <p className="text-[13px] font-medium text-ink-muted">{label}</p>
-      <p className="mt-2 text-[26px] font-bold leading-8">{value}</p>
-      <p className="mt-2 text-xs font-medium text-forest">{delta}</p>
-    </article>
+    !q ||
+    [o.reference, o.customer_name, o.email, o.phone, o.delivery_town, o.supplier_order_ref]
+      .join(" ")
+      .toLowerCase()
+      .includes(q)
   );
 }
-
-function Overview({
-  orders,
-  products,
-  loading,
-  query,
-  onOpen,
-}: {
-  orders: OrderRow[];
-  products: ProductRow[];
-  loading: boolean;
-  query: string;
-  onOpen: (id: number) => void;
-}) {
-  const now = new Date();
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  const paidToday = orders.filter((order) => order.status === "paid" && sameDay(new Date(order.paid_at || order.created_at), now));
-  const paidYesterday = orders.filter((order) => order.status === "paid" && sameDay(new Date(order.paid_at || order.created_at), yesterday));
-  const revenueToday = paidToday.reduce((sum, order) => sum + order.total_kes, 0);
-  const revenueYesterday = paidYesterday.reduce((sum, order) => sum + order.total_kes, 0);
-  const createdToday = orders.filter((order) => sameDay(new Date(order.created_at), now));
-  const createdYesterday = orders.filter((order) => sameDay(new Date(order.created_at), yesterday));
-  const awaiting = orders.filter((order) => order.status === "paid" && (order.fulfilment_status === "new" || order.fulfilment_status === "ordered"));
-  const supplierProducts = products.filter((product) => product.source === "aliexpress" || product.source === "ebay");
-  const pulledToday = supplierProducts.filter((product) => product.created_at && sameDay(new Date(product.created_at), now)).length;
-  const recent = orders
-    .filter((order) => !query || `${order.reference} ${order.customer_name} ${order.delivery_town}`.toLowerCase().includes(query))
-    .slice(0, 5);
-  const revenueDelta =
-    revenueYesterday === 0
-      ? revenueToday === 0
-        ? "No paid orders yet"
-        : "No paid orders yesterday"
-      : `${revenueToday - revenueYesterday >= 0 ? "+" : ""}${Math.round(((revenueToday - revenueYesterday) / revenueYesterday) * 1000) / 10}% vs yesterday`;
-
-  return (
-    <div>
-      <PageTitle title="Overview" lede="Today in the shop. Revenue is Paystack. The queue is what still needs a supplier order." />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Paid revenue" value={loading ? "—" : kes(revenueToday)} delta={revenueDelta} />
-        <Stat label="Orders today" value={loading ? "—" : String(createdToday.length)} delta={`${createdToday.length - createdYesterday.length >= 0 ? "+" : ""}${createdToday.length - createdYesterday.length} vs yesterday`} />
-        <Stat
-          label="Awaiting fulfilment"
-          value={loading ? "—" : String(awaiting.length)}
-          delta={`${awaiting.filter((order) => order.fulfilment_status === "ordered").length} ordered · ${awaiting.filter((order) => order.fulfilment_status === "new").length} new`}
-        />
-        <Stat label="Supplier listings" value={loading ? "—" : String(supplierProducts.length)} delta={pulledToday ? `+${pulledToday} pulled today` : "No new pulls today"} />
-      </div>
-      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(240px,1fr)]">
-        <OrdersChart orders={orders} todayCount={createdToday.length} yesterdayCount={createdYesterday.length} />
-        <WeekChart orders={orders} />
-      </div>
-      <h2 className="mb-3 mt-6 text-base font-semibold">Recent orders</h2>
-      <OrderTable orders={recent} loading={loading} onOpen={onOpen} compact />
-    </div>
-  );
-}
-
-const CHART_HOURS = [8, 9, 10, 11, 12, 13, 14, 15];
-
-function hourLabel(hour: number): string {
-  if (hour === 12) return "12p";
-  return hour < 12 ? `${hour}a` : `${hour - 12}p`;
-}
-
-function OrdersChart({ orders, todayCount, yesterdayCount }: { orders: OrderRow[]; todayCount: number; yesterdayCount: number }) {
-  const now = new Date();
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  const counts = (day: Date) => CHART_HOURS.map((hour) => orders.filter((order) => {
-    const created = new Date(order.created_at);
-    return sameDay(created, day) && created.getHours() === hour;
-  }).length);
-  const today = counts(now);
-  const prior = counts(yesterday);
-  const max = Math.max(1, ...today, ...prior);
-
-  return (
-    <section className="rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-[0_8px_24px_rgba(20,40,30,0.06)]">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold">Orders</h2>
-          <p className="mt-1 text-[13px] text-ink-muted">Today {todayCount} · Yesterday {yesterdayCount}</p>
-        </div>
-        <div className="flex items-center gap-3 text-xs font-medium text-ink-muted">
-          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-forest/35" /> Yesterday</span>
-          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-forest" /> Today</span>
-        </div>
-      </div>
-      <div className="mt-4 flex h-40 items-end justify-between gap-2">
-        {CHART_HOURS.map((hour, index) => (
-          <div key={hour} className="flex flex-1 flex-col items-center justify-end gap-1.5">
-            <div className="flex items-end gap-0.5">
-              <div className="w-2.5 rounded-sm bg-forest/35" style={{ height: Math.max(8, Math.round((prior[index] / max) * 110)) }} />
-              <div className="w-2.5 rounded-sm bg-forest" style={{ height: Math.max(8, Math.round((today[index] / max) * 110)) }} />
-            </div>
-            <span className="text-[11px] text-ink-muted">{hourLabel(hour)}</span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function WeekChart({ orders }: { orders: OrderRow[] }) {
-  const days = Array.from({ length: 7 }, (_, index) => {
-    const day = new Date();
-    day.setHours(0, 0, 0, 0);
-    day.setDate(day.getDate() - (6 - index));
-    return day;
-  });
-  const amounts = days.map((day) =>
-    orders
-      .filter((order) => order.status === "paid" && sameDay(new Date(order.paid_at || order.created_at), day))
-      .reduce((sum, order) => sum + order.total_kes, 0)
-  );
-  const max = Math.max(1, ...amounts);
-  const total = amounts.reduce((sum, amount) => sum + amount, 0);
-
-  return (
-    <section className="rounded-2xl border border-[#E4E7EF] bg-white p-5 shadow-[0_8px_24px_rgba(20,40,30,0.06)]">
-      <h2 className="text-base font-semibold">Last 7 days</h2>
-      <p className="mt-2 text-[22px] font-bold leading-7 text-forest">{kes(total)} paid</p>
-      <div className="mt-4 flex h-[140px] items-end justify-between gap-2">
-        {days.map((day, index) => (
-          <div key={day.toISOString()} className="flex flex-1 flex-col items-center justify-end gap-1.5">
-            <div
-              className="w-3.5 rounded-sm bg-forest"
-              style={{ height: amounts[index] === 0 ? 4 : Math.max(12, Math.round((amounts[index] / max) * 100)) }}
-            />
-            <span className="text-[11px] text-ink-muted">{day.toLocaleDateString("en-KE", { weekday: "short" }).slice(0, 3)}</span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 function OrderTable({
   orders,
   loading,
   onOpen,
-  compact = false,
+  search,
+  onSearch,
 }: {
   orders: OrderRow[];
   loading: boolean;
   onOpen: (id: number) => void;
-  compact?: boolean;
+  search?: string;
+  onSearch?: (s: string) => void;
 }) {
+  const [index, setIndex] = useState(0);
+  const pages = Math.max(1, Math.ceil(orders.length / 10)),
+    page = Math.min(index, pages - 1);
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#E4E7EF] bg-white shadow-[0_8px_24px_rgba(20,40,30,0.06)]">
+    <section className="desk-card desk-orders">
+      {onSearch && (
+        <div className="desk-row">
+          <h2>
+            <ShoppingBag size={20} />
+            All Orders
+          </h2>
+          <label className="desk-search">
+            <Search size={16} />
+            <input
+              type="search"
+              placeholder="Search orders..."
+              aria-label="Filter orders table"
+              value={search}
+              onChange={(e) => {
+                setIndex(0);
+                onSearch(e.target.value);
+              }}
+            />
+          </label>
+        </div>
+      )}
       <div className="overflow-x-auto">
-        <table className="min-w-full text-left text-[13px]">
-          <thead className="bg-[#F3F7F4] text-ink-muted">
+        <table>
+          <thead>
             <tr>
-              <th className="px-4 py-3 font-medium">Reference</th>
-              <th className="px-4 py-3 font-medium">Customer</th>
-              {compact ? null : <th className="px-4 py-3 font-medium">Town</th>}
-              <th className="px-4 py-3 font-medium">Total</th>
-              {compact ? null : <th className="px-4 py-3 font-medium">Payment</th>}
-              <th className="px-4 py-3 font-medium">Fulfilment</th>
+              {["Order ID", "Customer", "Date", "Amount", "Payment", "Status", "Actions"].map((h) => (
+                <th key={h}>{h}</th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {loading ? (
+            {loading || !orders.length ? (
               <tr>
-                <td className="px-4 py-8 text-ink-muted" colSpan={compact ? 4 : 6}>Loading orders…</td>
-              </tr>
-            ) : orders.length === 0 ? (
-              <tr>
-                <td className="px-4 py-8 text-ink-muted" colSpan={compact ? 4 : 6}>No orders here yet.</td>
+                <td colSpan={7} className="text-center text-gray-500">
+                  {loading ? "Loading orders..." : "No matching orders."}
+                </td>
               </tr>
             ) : (
-              orders.map((order) => (
-                <tr key={order.id} onClick={() => onOpen(order.id)} className="cursor-pointer border-t border-[#E4E7EF] hover:bg-[#F3F7F4]">
-                  <td className="px-4 py-3 font-semibold">{shortRef(order.reference)}</td>
-                  <td className="px-4 py-3">{order.customer_name}</td>
-                  {compact ? null : <td className="px-4 py-3">{order.delivery_town}</td>}
-                  <td className="px-4 py-3">{kes(order.total_kes)}</td>
-                  {compact ? null : (
-                    <td className="px-4 py-3">
-                      <Pill tone={order.status}>{PAYMENT_LABEL[order.status]}</Pill>
-                    </td>
-                  )}
-                  <td className="px-4 py-3">
-                    <Pill tone={order.fulfilment_status}>{order.fulfilment_status}</Pill>
+              orders.slice(page * 10, page * 10 + 10).map((o) => (
+                <tr key={o.id} onClick={() => onOpen(o.id)}>
+                  <td>
+                    <button title={o.reference}>#{shortRef(o.reference)}</button>
+                  </td>
+                  <td>
+                    <div className="desk-person">
+                      <span>{o.customer_name?.slice(0, 1).toUpperCase()}</span>
+                      <div>
+                        {o.customer_name}
+                        <small>{o.delivery_town}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    {new Date(o.created_at).toLocaleDateString("en-KE", {
+                      timeZone: "Africa/Nairobi",
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </td>
+                  <td>{kes(o.total_kes)}</td>
+                  <td>
+                    <span className={"pay " + o.status}>{PAYMENT_LABEL[o.status]}</span>
+                  </td>
+                  <td>
+                    <Pill tone={o.fulfilment_status}>{o.fulfilment_status}</Pill>
+                  </td>
+                  <td>
+                    <button aria-label={"Open order " + shortRef(o.reference)}>
+                      <ChevronRight size={18} />
+                    </button>
                   </td>
                 </tr>
               ))
@@ -808,7 +861,18 @@ function OrderTable({
           </tbody>
         </table>
       </div>
-    </div>
+      {pages > 1 && (
+        <footer>
+          <button disabled={!page} onClick={() => setIndex(page - 1)}>
+            Previous
+          </button>
+          {page + 1} / {pages}
+          <button disabled={page === pages - 1} onClick={() => setIndex(page + 1)}>
+            Next
+          </button>
+        </footer>
+      )}
+    </section>
   );
 }
 
@@ -831,15 +895,24 @@ function Orders({
 }) {
   const filters = [
     ["paid", "Paid"],
+    ["awaiting", "Awaiting fulfilment"],
     ["review", "Needs review"],
     ["pending", "Pending"],
     ["failed", "Failed"],
     ["all", "All"],
   ] as const;
   const visible = orders.filter((order) => {
+    if (filter === "awaiting")
+      return (
+        order.status === "paid" &&
+        ["new", "ordered"].includes(order.fulfilment_status) &&
+        matches(order, query)
+      );
     if (filter !== "all" && order.status !== filter) return false;
     if (!query) return true;
-    return `${order.reference} ${order.customer_name} ${order.delivery_town} ${order.email} ${order.phone}`.toLowerCase().includes(query);
+    return `${order.reference} ${order.customer_name} ${order.delivery_town} ${order.email} ${order.phone}`
+      .toLowerCase()
+      .includes(query);
   });
 
   return (
@@ -861,11 +934,15 @@ function Orders({
             {label}
           </button>
         ))}
-        <button type="button" onClick={onRefresh} className="inline-flex items-center gap-1 rounded-lg border border-[#E4E7EF] bg-white px-4 py-2.5 text-sm font-semibold">
+        <button
+          type="button"
+          onClick={onRefresh}
+          className="inline-flex items-center gap-1 rounded-lg border border-[#E4E7EF] bg-white px-4 py-2.5 text-sm font-semibold"
+        >
           <RefreshCw className="h-4 w-4" /> Refresh
         </button>
       </div>
-      <OrderTable orders={visible} loading={loading} onOpen={onOpen} />
+      <OrderTable key={filter + query} orders={visible} loading={loading} onOpen={onOpen} />
     </div>
   );
 }
