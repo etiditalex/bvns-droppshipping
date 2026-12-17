@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Mail, ShieldCheck, KeyRound } from "lucide-react";
+import { Mail, ShieldCheck } from "lucide-react";
+import Passkeys from "./Passkeys";
 import GoogleSignIn from "./GoogleSignIn";
 import Link from "next/link";
 
@@ -221,6 +222,7 @@ export function VerifyEmail({
           </button>
         </div>
       )}
+      {!popup && !sent && <Passkeys onSuccess={completeSignIn} />}
       {!popup && !sent && <GoogleSignIn onSuccess={completeSignIn} />}
       {popup && (
         <>
@@ -231,10 +233,7 @@ export function VerifyEmail({
             <>
               <div className="login-divider">Or continue with</div>
               <div className="login-methods">
-                <button type="button" disabled>
-                  <KeyRound size={43} color="#1976ee" aria-hidden />
-                  Passkey<small>Coming soon</small>
-                </button>
+                <Passkeys compact onSuccess={completeSignIn} />
                 <GoogleSignIn compact onSuccess={completeSignIn} />
               </div>
               <p className="login-country">
@@ -297,6 +296,7 @@ export default function Account({ popup = false }: { popup?: boolean }) {
                 </button>
               </div>
               {message && <p role="alert">{message}</p>}
+              <Passkeys key={email} />
               <h2 className="mb-3 mt-8 text-lg font-semibold">Recent orders</h2>
               {!orders.length && (
                 <p className="text-sm text-gray-600">
