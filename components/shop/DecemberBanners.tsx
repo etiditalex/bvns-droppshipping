@@ -1,11 +1,15 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import styles from "./DecemberBanners.module.css";
 
-const slides = [
+import { formatKes, type Product } from "@/lib/dropship/catalog";
+import { productPath } from "@/lib/dropship/shop-search";
+import { canOptimizeRemoteImage } from "@/lib/image-hosts";
+
+const campaigns = [
   [
     "Duvets & Bed Sheets",
     "Cosy nights in",
@@ -31,11 +35,85 @@ const slides = [
     "air fryer",
   ],
 ];
-export default function DecemberBanners() {
-  const [index, setIndex] = useState(0);
+
+const featured = [
+  /\b(?:tv|tvs|televisions?|smarttv)\b/i,
+  /\b(?:shoes?|sneakers?|trainers?|loafers?|boots?|sandals?)\b/i,
+];
+function groupProducts(products: Product[]) {
+  const groups = new Map<string, Product[]>([
+    ["TV", []],
+    ["Shoes", []],
+  ]);
+  for (const p of products) {
+    if (!p.inStock || !p.image || !p.name.trim() || !(p.price > 0)) continue;
+    const tv =
+      featured[0].test(p.name) &&
+      !/\b(remote|mount|bracket|stand|box|stick|cable|antenna|adapter|cover|backlight)\b/i.test(
+        p.name,
+      );
+    const shoe =
+      featured[1].test(p.name) &&
+      !/\b(rack|organizer|cleaner|bag|laces|insole)\b/i.test(p.name);
+    const key = tv ? "TV" : shoe ? "Shoes" : "category:" + p.category;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(p);
+  }
+  return [...groups.values()].filter((g) => g.length);
+}
+
+export default function DecemberBanners({ products }: { products: Product[] }) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const groups = useMemo(
+    () => groupProducts(products.filter((p) => !failed.includes(p.image))),
+    [products, failed],
+  );
+  const [position, setPosition] = useState(0);
+  const [backward, setBackward] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [hover, setHover] = useState(false);
   const [focused, setFocused] = useState(false);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+  const count = campaigns.length + Math.min(4, groups.length);
+  const index = position % count;
+  const round = Math.floor(position / count);
+  const featuredGroups = groups.slice(0, 2);
+  const others = groups.slice(2);
+  const selected = [
+    ...featuredGroups,
+    ...Array.from(
+      { length: Math.min(2, others.length) },
+      (_, i) => others[(round * 2 + i) % others.length],
+    ),
+  ];
+  const slides = campaigns.flatMap(([title, tag, desc, q], i) => {
+    const base = {
+      title,
+      tag,
+      desc,
+      src: "/december/" + i + ".webp",
+      href: "/?q=" + encodeURIComponent(q),
+      live: false,
+    };
+    const group = selected[i];
+    if (!group) return [base];
+    const p = group[round % group.length];
+    return [
+      base,
+      {
+        title: p.name,
+        tag: formatKes(p.price),
+        desc: p.category,
+        src: p.image,
+        href: productPath(p.id),
+        live: true,
+      },
+    ];
+  });
+  function move(delta: number) {
+    setBackward(delta < 0);
+    setPosition((n) => (n + delta < 0 ? count - 1 : n + delta));
+  }
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setPaused(motion.matches);
@@ -44,41 +122,90 @@ export default function DecemberBanners() {
     return () => motion.removeEventListener("change", update);
   }, []);
   useEffect(() => {
-    if (paused || hover || focused) return;
+    if (paused || focused) return;
     const timer = setInterval(() => {
-      if (!document.hidden) setIndex((i) => (i + 1) % slides.length);
-    }, 6000);
+      if (!document.hidden && !start.current) {
+        setBackward(false);
+        setPosition((n) => n + 1);
+      }
+    }, 5000);
     return () => clearInterval(timer);
-  }, [paused, hover, focused]);
+  }, [paused, focused, position]);
   return (
     <section
       className={styles.wrap}
       aria-label="December collections"
       aria-roledescription="carousel"
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
     >
-      <div className={styles.stage}>
-        {slides.map(([title, tag, desc, q], i) => (
+      <div
+        className={styles.stage}
+        data-backward={backward}
+        onTouchStart={(e) => {
+          const touch = e.touches[0];
+          swiped.current = false;
+          start.current =
+            e.touches.length === 1
+              ? { x: touch.clientX, y: touch.clientY }
+              : null;
+        }}
+        onTouchCancel={() => {
+          start.current = null;
+        }}
+        onTouchEnd={(e) => {
+          const point = start.current;
+          start.current = null;
+          if (!point) return;
+          const dx = e.changedTouches[0].clientX - point.x,
+            dy = e.changedTouches[0].clientY - point.y;
+          if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            swiped.current = true;
+            move(dx < 0 ? 1 : -1);
+          }
+        }}
+        onClickCapture={(e) => {
+          if (swiped.current && e.detail) {
+            e.preventDefault();
+            e.stopPropagation();
+            swiped.current = false;
+          }
+        }}
+        onPointerDown={() => {
+          swiped.current = false;
+        }}
+      >
+        {slides.map(({ title, tag, desc, src, href, live }, i) => (
           <Link
             prefetch={false}
             className={styles.slide}
+            data-live={live}
             data-active={i === index}
             aria-hidden={i !== index}
             tabIndex={i === index ? 0 : -1}
-            key={title}
-            href={"/?q=" + encodeURIComponent(q)}
-            onFocus={() => setFocused(true)}
+            key={href}
+            href={href}
+            onFocus={(e) =>
+              setFocused(e.currentTarget.matches(":focus-visible"))
+            }
             onBlur={() => setFocused(false)}
           >
             <div className={styles.art}>
               <Image
-                src={"/december/" + i + ".webp"}
+                src={src}
                 alt=""
                 width={627}
                 height={627}
-                unoptimized
+                sizes="(max-width:720px) 48vw, 420px"
+                referrerPolicy="no-referrer"
+                unoptimized={!live || !canOptimizeRemoteImage(src)}
                 priority={i === 0}
+                onError={
+                  live
+                    ? () =>
+                        setFailed((prev) =>
+                          prev.includes(src) ? prev : [...prev, src],
+                        )
+                    : undefined
+                }
               />
             </div>
             <div className={styles.flags} aria-hidden>
@@ -91,10 +218,10 @@ export default function DecemberBanners() {
               <i />
               <i />
               <i />
-              <b>★</b>
+              <b>&#9733;</b>
             </div>
             <span className={styles.stars} aria-hidden>
-              ✦
+              &#10022;
             </span>
             <div className={styles.copy}>
               <strong>Hello December</strong>
@@ -102,21 +229,20 @@ export default function DecemberBanners() {
               <h2>{title}</h2>
               <b>{tag}</b>
               <p>{desc}</p>
-              <span>Shop now &nbsp; →</span>
+              <span>Shop now &nbsp; &rarr;</span>
             </div>
           </Link>
         ))}
       </div>
       <div className={styles.controls}>
-        {slides.map(([name], i) => (
+        {slides.map(({ title: name, href }, i) => (
           <button
             type="button"
-            key={name}
+            key={href}
             aria-label={"Show " + name}
             aria-pressed={i === index}
             onClick={() => {
-              setIndex(i);
-              setPaused(true);
+              move(i - index);
             }}
           >
             <i />

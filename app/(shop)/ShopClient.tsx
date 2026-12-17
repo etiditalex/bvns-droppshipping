@@ -256,7 +256,7 @@ export default function ShopClient({
       {browsing ? (
         <div className="market-home">
           <div className="market-wrap">
-            <div id="trending"><DecemberBanners /></div>
+            <div id="trending"><DecemberBanners products={products} /></div>
             <section className="promo promo-compact">
               <div>
                 <h1 className="sr-only">

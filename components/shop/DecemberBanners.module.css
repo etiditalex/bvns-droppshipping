@@ -236,3 +236,89 @@
     text-shadow: 36cqw 32cqw #ffcf38;
   }
 }
+.stage {
+  touch-action: pan-y pinch-zoom;
+}
+.slide {
+  transition: opacity 0.35s;
+}
+.slide[data-active="true"] {
+  z-index: 1;
+  animation: enterBanner 0.46s ease-out;
+  background: #dc0101;
+}
+.stage[data-backward="true"] .slide {
+  --entry: -100%;
+}
+@keyframes enterBanner {
+  from {
+    transform: translateX(var(--entry, 100%));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.slide[data-live="true"] .art {
+  mask-image: none;
+  top: 8%;
+  left: 56%;
+  width: 32%;
+  height: 84%;
+  background: white;
+  border-radius: 1.4cqw;
+  overflow: hidden;
+}
+.slide[data-live="true"] .art img {
+  height: 100%;
+  object-fit: scale-down;
+}
+.slide[data-live="true"] .copy h2 {
+  font-size: 2.65cqw;
+  max-width: 46cqw;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.slide[data-live="true"] .copy small {
+  margin-bottom: 1.1cqw;
+}
+.slide[data-live="true"] .copy p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: 46cqw;
+}
+.slide[data-live="true"] .copy span {
+  margin-top: 1cqw;
+}
+@container (max-width:720px) {
+  .slide[data-live="true"] .art {
+    left: 54%;
+    width: 44%;
+    height: 78%;
+    top: 12%;
+    border-radius: 3cqw;
+  }
+  .slide[data-live="true"] .copy h2 {
+    font-size: 4.15cqw;
+    -webkit-line-clamp: 3;
+  }
+  .slide[data-live="true"] .copy small {
+    margin-bottom: 2.5cqw;
+  }
+  .slide[data-live="true"] .copy span {
+    margin-top: 2.5cqw;
+  }
+  .controls button {
+    width: min(32px, 10cqw);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .slide[data-active="true"] {
+    transition: none;
+    animation: none;
+  }
+}
