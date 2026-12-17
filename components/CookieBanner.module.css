@@ -1,0 +1,92 @@
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1000;
+  background: white;
+  color: #181818;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -6px 32px #0002;
+  max-height: 88dvh;
+  overflow: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+  overscroll-behavior: contain;
+}
+.sheet h2 {
+  text-align: center;
+  font-weight: 600;
+  font-size: clamp(18px, 1.4vw, 26px);
+  line-height: 1.5;
+  padding: 16px;
+  border-bottom: 1px solid #eee;
+}
+.info {
+  padding: 20px 18px 0;
+  font-size: clamp(15px, 1.15vw, 21px);
+  line-height: 1.5;
+}
+.info a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.info label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 600;
+  margin-top: 16px;
+}
+.info input {
+  width: 20px;
+  height: 20px;
+  accent-color: #d52031;
+}
+.actions {
+  display: grid;
+  gap: clamp(12px, 1vw, 18px);
+  padding: clamp(24px, 4vw, 84px) 1.55vw 10px;
+}
+.actions button {
+  background: #d52031;
+  color: white;
+  border-radius: 99px;
+  min-height: clamp(50px, 3.6vw, 66px);
+  font-size: clamp(17px, 1.26vw, 24px);
+  font-weight: 600;
+  cursor: pointer;
+}
+.actions button:hover {
+  background: #b71929;
+}
+.actions .custom,
+.actions .custom:hover {
+  background: white;
+  color: #181818;
+  font-size: clamp(15px, 1.1vw, 20px);
+  font-weight: 400;
+  min-height: 38px;
+}
+.custom span {
+  font-size: 1.3em;
+  vertical-align: -1px;
+}
+@media (max-width: 700px) {
+  .actions {
+    padding-inline: 16px;
+  }
+  .info {
+    padding-top: 14px;
+  }
+  .sheet h2 {
+    padding: 13px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet {
+    animation: rise 0.22s ease-out;
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(100%);
+    }
+  }
+}

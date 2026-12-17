@@ -49,7 +49,7 @@ export default function Contents({
     </ol>
   );
   return (
-    <nav aria-label="Privacy policy sections" className={styles.contents}>
+    <nav aria-label="Policy sections" className={styles.contents}>
       <div>{list}</div>
       <details>
         <summary>On this page</summary>

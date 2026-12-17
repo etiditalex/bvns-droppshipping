@@ -108,7 +108,7 @@ export default function ShopFooter() {
           <Column heading="Company" links={COMPANY_LINKS} />
           <Link href="/" className="col-span-2 mx-auto self-center md:col-span-1"><Image src="/brand/bvns-logo.jpg" alt="BVNS" width={175} height={54} className="rounded bg-white p-2"/></Link>
           <Column heading="Support" links={SUPPORT_LINKS.slice(0,3)} />
-          <Column heading="Legal" links={[{href:"/terms",label:"Terms"},SUPPORT_LINKS[3]]} />
+          <Column heading="Legal" links={[{href:"/terms",label:"Terms"},SUPPORT_LINKS[3],{href:'/cookies',label:'Cookies'}]} />
         </div>
 
         <p className="order-3 w-full border-t border-green-200 pt-5 text-xs text-ink-muted">© 2026 {SITE_NAME}. All rights reserved.</p>

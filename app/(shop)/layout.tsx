@@ -1,4 +1,4 @@
-import VisitTracker from "@/components/VisitTracker";
+import CookieBanner from "@/components/CookieBanner";
 import "../market.css";
 import { Suspense } from "react";
 import MarketHeader from "@/components/MarketHeader";
@@ -10,7 +10,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   const departments = await getShopDepartments();
   return (
     <div className="min-h-screen bg-white pb-[calc(4rem+env(safe-area-inset-bottom))] text-ink md:pb-0">
-      <Suspense fallback={null}><VisitTracker /></Suspense>
+      <Suspense fallback={null}><CookieBanner /></Suspense>
       <Suspense fallback={<div className="h-28 border-b border-hairline bg-white" />}>
         <MarketHeader departments={departments} />
       </Suspense>

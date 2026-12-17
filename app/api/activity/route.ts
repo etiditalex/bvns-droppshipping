@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
   const path = body?.path;
   if (
     typeof path !== "string" ||
-    !/^\/(?:account|cart|contact|privacy|shipping|terms|product\/\d{1,16}|department\/[a-z0-9-]{1,90})?$/.test(
+    !/^\/(?:account|cart|contact|cookies|privacy|shipping|terms|product\/\d{1,16}|department\/[a-z0-9-]{1,90})?$/.test(
       path,
     )
   )
@@ -67,4 +67,18 @@ export async function POST(req: NextRequest) {
     sameSite: "strict",
   });
   return res;
+}
+
+export async function DELETE(req: NextRequest) {
+  if (req.headers.get("origin") !== req.nextUrl.origin)
+    return new NextResponse(null, { status: 403 });
+  const response = new NextResponse(null, { status: 204 });
+  response.cookies.set("bvns_visit", "", {
+    path: "/api/activity",
+    maxAge: 0,
+    httpOnly: true,
+    sameSite: "strict",
+    secure: process.env.NODE_ENV === "production",
+  });
+  return response;
 }
