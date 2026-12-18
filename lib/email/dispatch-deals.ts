@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
-import { hotDeals } from "@/lib/email/hot-deals";
+import { hotDeals, HOT_DEALS_LIMIT } from "@/lib/email/hot-deals";
 import { resendFrom } from "@/lib/email/deliver";
 
 // An atomic lease prevents the immediate worker and recovery cron from overlapping.
@@ -27,7 +27,7 @@ export async function dispatchDeals(db: SupabaseClient, id: string) {
     .gt("shop_price", 0)
     .like("image_url", "https://%")
     .order("id", { ascending: false })
-    .limit(4);
+    .limit(HOT_DEALS_LIMIT);
   if (lookup) throw new Error("Hot Deals product lookup failed");
   const resend = new Resend(key);
   let cursor = job.last_token,

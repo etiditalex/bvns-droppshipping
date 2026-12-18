@@ -45,6 +45,16 @@ const job = {
   product_ids: [1],
   created_at: new Date().toISOString(),
 };
+for (let count = 1; count <= 12; count++) {
+  const products = Array.from({ length: count }, (_, i) => ({
+    ...items[0],
+    id: i + 1,
+  }));
+  const { html, text } = template.hotDeals(products, token);
+  const expected = products.slice(0, 10).map((p) => "/product/" + p.id);
+  assert.deepEqual(html.match(/\/product\/\d+/g), expected);
+  assert.deepEqual(text.match(/\/product\/\d+/g), expected);
+}
 let sends = 0;
 const db = {
   from(name) {
