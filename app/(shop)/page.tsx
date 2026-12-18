@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import ProductCard from "@/components/shop/ProductCard";
 import ShopClient from "./ShopClient";
 import JsonLd from "@/components/JsonLd";
 import ShopDropshipGuide from "@/components/ShopDropshipGuide";
@@ -48,7 +49,7 @@ export default async function HomePage() {
         inLanguage: "en-KE",
         isPartOf: { "@id": `${SITE_URL}/#website` },
         about: { "@id": `${SITE_URL}/#store` },
-        speakable: { "@type": "SpeakableSpecification", cssSelector: ["#faq"] },
+        mainEntity: { "@id": SITE_URL + "/#products" },
       },
       {
         "@type": "ItemList",
@@ -63,6 +64,7 @@ export default async function HomePage() {
       },
       {
         "@type": "ItemList",
+        "@id": SITE_URL + "/#products",
         name: SITE_NAME,
         itemListElement: items.slice(0, 50).map((item, index) => ({
           "@type": "ListItem",
@@ -78,7 +80,19 @@ export default async function HomePage() {
   return (
     <>
       <JsonLd data={jsonLd} />
-      <Suspense fallback={<div className="min-h-[50vh]" aria-busy="true" />}>
+      <Suspense
+        fallback={
+          <div className="shop-market" aria-busy="true">
+            <div className="market-wrap">
+              <div className="market-grid">
+                {items.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+            </div>
+          </div>
+        }
+      >
         <ShopClient
           promotions={promotions}
           departments={departments}

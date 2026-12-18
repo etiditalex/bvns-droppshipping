@@ -21,9 +21,7 @@ export const metadata: Metadata = {
   creator: SITE_NAME,
   publisher: SITE_NAME,
   category: "shopping",
-  alternates: {
-    types: { "text/plain": `${SITE_URL}/llms.txt` },
-  },
+
   openGraph: {
     type: "website",
     locale: "en_KE",

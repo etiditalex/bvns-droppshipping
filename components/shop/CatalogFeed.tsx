@@ -14,7 +14,7 @@ export function useCatalog(params: string, initial?: CatalogPage) {
   if (request.params !== params) load({ params, offset: 0 });
   const same = state.params === params;
   const next = same ? state.next : 0;
-  const ref = useRef<HTMLButtonElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const ctl = new AbortController();
     async function run() {
@@ -82,17 +82,33 @@ export function useCatalog(params: string, initial?: CatalogPage) {
   }, [params, busy, error, next, same]);
   const more =
     next !== null ? (
-      <div className="my-5 text-center">
+      <div ref={ref} className="my-5 text-center">
         {error && <p role="alert">{error}</p>}
-        <button
-          ref={ref}
-          type="button"
-          disabled={busy}
-          className="market-more mx-auto rounded-full bg-[#d52031] px-6 py-2 text-white"
-          onClick={() => load({ params, offset: next })}
-        >
-          {busy ? "Loading..." : error ? "Try again" : "View more"}
-        </button>
+        {initial &&
+        new URLSearchParams(params).has("department") &&
+        next > 0 ? (
+          <a
+            href={"?page=" + (1 + next / 24)}
+            aria-disabled={busy}
+            className="market-more mx-auto rounded-full bg-[#d52031] px-6 py-2 text-white"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              if (!busy) load({ params, offset: next });
+            }}
+          >
+            {busy ? "Loading..." : error ? "Try again" : "View more"}
+          </a>
+        ) : (
+          <button
+            type="button"
+            disabled={busy}
+            className="market-more mx-auto rounded-full bg-[#d52031] px-6 py-2 text-white"
+            onClick={() => load({ params, offset: next })}
+          >
+            {busy ? "Loading..." : error ? "Try again" : "View more"}
+          </button>
+        )}
       </div>
     ) : null;
   return {

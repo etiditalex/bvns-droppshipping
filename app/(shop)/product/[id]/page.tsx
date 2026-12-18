@@ -16,24 +16,22 @@ import {
 } from "@/lib/dropship/shop-search";
 import { publicClient } from "@/lib/supabase/public";
 import { kenyaOffer, pageMetadata } from "@/lib/seo";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { DELIVERY_WINDOW } from "@/lib/dropship/shipping";
+import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 300;
 
 function asNumberId(raw: string | undefined): number | null {
-  const n = Math.trunc(Number(raw));
-  if (!Number.isFinite(n) || n <= 0) return null;
+  if (!raw || !/^[1-9]\d*$/.test(raw)) return null;
+  const n = Number(raw);
+  if (!Number.isSafeInteger(n) || n <= 0) return null;
   return n;
 }
 
 const fetchProductById = cache(async (id: number) => {
   const supabase = publicClient();
   if (!supabase) return null;
-  try {
-    return await loadProductById(supabase, id);
-  } catch {
-    return null;
-  }
+  return loadProductById(supabase, id);
 });
 
 export async function generateMetadata({
@@ -48,25 +46,26 @@ export async function generateMetadata({
   const product = await fetchProductById(id);
   if (!product) return { title: "Product" };
 
-  const department = departmentForProduct(product.category, product.name);
-  const title = `${product.name} in Kenya | ${SITE_NAME}`;
+  const name = product.name.replace(/\s+/g, " ").trim();
+  const short = (limit: number) =>
+    name.length <= limit
+      ? name
+      : name.slice(0, limit).replace(/\s+\S*$/, "") + "...";
+  const title = short(58) + " in Kenya | BVNS";
   const description =
-    `${product.name} in Kenya${department ? `. ${department.title}` : ""}. ${formatKes(product.price)}. ${
-      product.inStock ? "In stock" : "Out of stock"
-    }. ${product.description.trim() || "View product details and delivery options for Kenya."}`.slice(
-      0,
-      160,
-    );
-
+    short(72) +
+    " at " +
+    formatKes(product.price) +
+    ". " +
+    (product.inStock
+      ? "In stock. Estimated delivery in Kenya takes " + DELIVERY_WINDOW + "."
+      : "Out of stock. Check availability at BVNS Kenya.");
   return pageMetadata({
     title,
     description,
     path: productPath(product.id),
-    image: product.image || undefined,
-    imageAlt: product.name,
-    keywords: [product.name, department?.title, "Kenya", SITE_NAME].filter(
-      (item): item is string => Boolean(item),
-    ),
+    image: product.image || product.gallery[0],
+    imageAlt: name,
   });
 }
 
@@ -102,6 +101,7 @@ export default async function ProductPage({
     "@graph": [
       {
         "@type": "BreadcrumbList",
+        "@id": url + "#breadcrumbs",
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Shop", item: SITE_URL },
           ...(department
@@ -123,10 +123,26 @@ export default async function ProductPage({
         ],
       },
       {
-        "@type": "Product",
+        "@type": "ItemPage",
+        "@id": url + "#page",
+        url,
         name: product.name,
-        image: product.image ? [product.image] : undefined,
-        description: product.description || undefined,
+        inLanguage: "en-KE",
+        isPartOf: { "@id": SITE_URL + "/#website" },
+        breadcrumb: { "@id": url + "#breadcrumbs" },
+        mainEntity: { "@id": url + "#product" },
+      },
+      {
+        "@type": "Product",
+        "@id": url + "#product",
+        mainEntityOfPage: { "@id": url + "#page" },
+        color: product.colors.length ? product.colors : undefined,
+        size: product.sizes.length ? product.sizes : undefined,
+        name: product.name,
+        image: Array.from(
+          new Set([product.image, ...product.gallery].filter(Boolean)),
+        ),
+        description: product.description || product.name,
         category: department?.title || product.category || undefined,
         sku: String(product.id),
         url,

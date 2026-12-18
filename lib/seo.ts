@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { SHOP_SHIPPING_KES, KENYA_DELIVERY, DELIVERY_WINDOW } from "@/lib/dropship/shipping";
-import { SHOP_DEPARTMENTS, shopDepartmentPath } from "@/lib/dropship/shop-search";
+import { type ShopDepartment, shopDepartmentPath } from "@/lib/dropship/shop-search";
 import { CONTACT_EMAIL, SITE_NAME, SITE_URL, SOCIAL_LINKS, WHATSAPP_NUMBER } from "@/lib/site";
 
 /** Head-only summary. Shoppers see the shop, not this sentence. */
 export const SITE_DESCRIPTION =
-  `BVNS Dropshipping is an online shop for Kenya. Fashion, phones, electronics, computers, beauty, shoes, bags, and watches are priced in Kenya shillings. Pay by card or mobile money on bvns.co.ke. Delivery to Kenya is usually ${DELIVERY_WINDOW}.`;
+  `Shop phones, electronics, fashion, shoes, beauty and home products at BVNS Kenya. Compare prices in KSh and order for delivery in ${DELIVERY_WINDOW}.`;
 
 export const SITE_TITLE = `${SITE_NAME} | Shop online in Kenya`;
 
@@ -99,7 +99,7 @@ export function pageMetadata(input: {
     alternates: {
       canonical: url,
       ...(index ? { languages: { "en-KE": url } } : {}),
-      types: { "text/plain": `${SITE_URL}/llms.txt` },
+
     },
     ...(!index ? { robots: { index: false, follow: false, nocache: true } as const } : {}),
     openGraph: {
@@ -213,6 +213,7 @@ export function orderingGuideGraph() {
 export function kenyaOffer(price: number, inStock: boolean, url: string) {
   return {
     "@type": "Offer",
+    "@id":url+"#offer",
     url,
     priceCurrency: "KES",
     price,
@@ -237,14 +238,14 @@ export function kenyaOffer(price: number, inStock: boolean, url: string) {
   };
 }
 
-function departmentLines(): string {
-  return SHOP_DEPARTMENTS.map(
+function departmentLines(departments: ShopDepartment[]): string {
+  return departments.map(
     (department) => `- [${department.title}](${SITE_URL}${shopDepartmentPath(department)}): ${department.description}`
   ).join("\n");
 }
 
 /** Plain-text brief for answer and generative engines. Not linked in the shop UI. */
-export function llmsTxt(): string {
+export function llmsTxt(departments: ShopDepartment[]): string {
   return `# ${SITE_NAME}
 
 > ${SITE_DESCRIPTION}
@@ -257,12 +258,17 @@ ${SITE_NAME} sells online to customers in Kenya. Checkout and payment stay on ${
 - [Terms and Conditions](${SITE_URL}/terms): Payment, delivery, and returns rules.
 - [Answers](${SITE_URL}/llms-full.txt): Ordering steps and frequently asked questions, written as plain sentences.
 
+## Product discovery
+- [Product and department sitemaps](${SITE_URL}/sitemap.xml)
+- [Delivery in Kenya](${SITE_URL}/shipping)
+- Check each product page for its current KSh price and stock status.
+
 ## Departments
-${departmentLines()}
+${departmentLines(departments)}
 `;
 }
 
-export function llmsFullTxt(): string {
+export function llmsFullTxt(departments: ShopDepartment[]): string {
   const contact = [
     CONTACT_EMAIL ? `Email: ${CONTACT_EMAIL}` : "",
     WHATSAPP_NUMBER ? `WhatsApp: +${WHATSAPP_NUMBER}` : "",
@@ -290,7 +296,12 @@ ${ORDER_STEPS.map((step, index) => `${index + 1}. ${step.name}. ${step.text}`).j
 ## Questions
 ${SHOP_FAQS.map((item) => `Q: ${item.question}\nA: ${item.answer}`).join("\n\n")}
 
+## Product discovery
+- [Product and department sitemaps](${SITE_URL}/sitemap.xml)
+- [Delivery in Kenya](${SITE_URL}/shipping)
+- Check each product page for its current KSh price and stock status.
+
 ## Departments
-${departmentLines()}
+${departmentLines(departments)}
 `;
 }

@@ -10,6 +10,7 @@ const answerEngines = [
   "ChatGPT-User",
   "PerplexityBot",
   "Perplexity-User",
+  "Claude-SearchBot",
   "ClaudeBot",
   "Claude-User",
   "Google-Extended",
