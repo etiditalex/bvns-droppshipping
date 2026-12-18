@@ -8,7 +8,9 @@ export const dynamic = "force-dynamic";
 /** Paystack webhook. Set this URL in Paystack: Settings → API Keys & Webhooks. */
 export async function POST(req: Request) {
   const rawBody = await req.text();
-  if (!validWebhookSignature(rawBody, req.headers.get("x-paystack-signature"))) {
+  if (
+    !validWebhookSignature(rawBody, req.headers.get("x-paystack-signature"))
+  ) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 
@@ -20,10 +22,19 @@ export async function POST(req: Request) {
   }
 
   const reference = String(event.data?.reference ?? "");
-  if (event.event === "charge.success" && ORDER_REFERENCE_PATTERN.test(reference)) {
+  if (
+    event.event === "charge.success" &&
+    ORDER_REFERENCE_PATTERN.test(reference)
+  ) {
     const admin = adminClient();
-    if (!admin) return NextResponse.json({ error: "Storage not configured" }, { status: 500 });
-    await settleOrder(admin, reference);
+    if (!admin)
+      return NextResponse.json(
+        { error: "Storage not configured" },
+        { status: 500 },
+      );
+    const status = await settleOrder(admin, reference);
+    if (!status || status === "pending")
+      return NextResponse.json({ received: false }, { status: 503 });
   }
 
   return NextResponse.json({ received: true });

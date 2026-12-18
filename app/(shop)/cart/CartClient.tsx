@@ -16,6 +16,8 @@ import {
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
+import { formatKes as format } from "@/lib/dropship/catalog";
+import { display, quote, minimumCharge } from "@/lib/money";
 import { useCart } from "@/contexts/CartContext";
 import { canOptimizeRemoteImage } from "@/lib/image-hosts";
 import { DELIVERY_WINDOW, SHOP_SHIPPING_KES } from "@/lib/dropship/shipping";
@@ -42,7 +44,7 @@ export default function CartClient() {
     updateQuantity,
     refreshPrices,
     clearCart,
-    getTotalPrice,
+
     getTotalItems,
   } = useCart();
 
@@ -94,8 +96,10 @@ export default function CartClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ref]);
 
-  const subtotal = getTotalPrice();
-  const total = subtotal + SHOP_SHIPPING_KES;
+  const currency = "KES";
+  const shown = quote(cart, SHOP_SHIPPING_KES);
+  const totalLabel = display(shown.total, currency);
+  const belowMinimum = shown.total < minimumCharge.KES;
 
   const onCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -115,6 +119,8 @@ export default function CartClient() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          currency,
+          expectedAmount: shown.total,
           customer: { firstName, lastName, email, phone, town, address, notes },
           cart: cart.map((item) => ({
             id: item.id,
@@ -159,10 +165,10 @@ export default function CartClient() {
           cart
             .map(
               (item) =>
-                `• ${item.name}${item.size ? ` (Size: ${item.size})` : ""}${item.color ? ` (Color: ${item.color})` : ""}\n  Quantity: ${item.quantity}\n  Price: KSh ${item.price.toLocaleString("en-KE")} each\n`,
+                `• ${item.name}${item.size ? ` (Size: ${item.size})` : ""}${item.color ? ` (Color: ${item.color})` : ""}\n  Quantity: ${item.quantity}\n  Price: ${format(item.price)} each\n`,
             )
             .join("\n") +
-          `\nTotal: KSh ${total.toLocaleString("en-KE")}\n\nPlease confirm my order.`,
+          `\nTotal: ${totalLabel}\n\nPlease confirm my order.`,
       )}`
     : null;
 
@@ -288,7 +294,7 @@ export default function CartClient() {
                         </p>
                       ) : null}
                       <p className="text-xl font-bold text-ink">
-                        KSh {item.price.toLocaleString("en-KE")}
+                        {format(item.price)}
                       </p>
                     </div>
                     <div className="mt-3 flex items-center justify-between">
@@ -355,9 +361,7 @@ export default function CartClient() {
               <h2>Checkout</h2>
               <div className="mb-5 flex flex-wrap justify-between gap-2 border-b pb-4">
                 <span>Order total ({getTotalItems()})</span>
-                <strong className="text-lg">
-                  KSh {total.toLocaleString("en-KE")}
-                </strong>
+                <strong className="text-lg">{totalLabel}</strong>
               </div>
               {accountError ||
                 (accountEmail === null ? (
@@ -512,8 +516,7 @@ export default function CartClient() {
                       </div>
 
                       <p className="rounded-lg bg-gray-50 p-3 text-xs text-gray-600">
-                        You will pay securely on Paystack by card or mobile
-                        money, then return here.
+                        Pay securely in KES by card or mobile money through Paystack.
                       </p>
 
                       {error ? (
@@ -564,29 +567,38 @@ export default function CartClient() {
                         <div className="flex justify-between text-gray-600">
                           <span>Subtotal ({getTotalItems()} items)</span>
                           <span className="font-semibold">
-                            KSh {subtotal.toLocaleString("en-KE")}
+                            {display(shown.subtotal, currency)}
                           </span>
                         </div>
                         {SHOP_SHIPPING_KES > 0 ? (
                           <div className="flex justify-between text-gray-600">
                             <span>Delivery</span>
                             <span className="font-semibold">
-                              KSh {SHOP_SHIPPING_KES.toLocaleString("en-KE")}
+                              {display(shown.shipping, currency)}
                             </span>
                           </div>
                         ) : null}
                         <div className="flex justify-between text-xl font-bold text-gray-900">
                           <span>Total</span>
-                          <span>KSh {total.toLocaleString("en-KE")}</span>
+                          <span>{totalLabel}</span>
                         </div>
                         <p className="text-xs text-gray-500">
                           Prices are confirmed again when you check out.
                         </p>
                       </div>
 
+                      {belowMinimum && (
+                        <p role="alert" className="text-sm text-red-700">
+                          Minimum payment{" "}
+                          {display(minimumCharge.KES, currency)}.{" "}
+                          Add items to continue.
+                        </p>
+                      )}
                       <button
                         type="submit"
-                        disabled={submitting || cart.length === 0}
+                        disabled={
+                          submitting || belowMinimum || cart.length === 0
+                        }
                         className="btn-primary flex w-full items-center justify-center gap-2 py-3 disabled:opacity-60"
                       >
                         {submitting ? (
@@ -595,7 +607,7 @@ export default function CartClient() {
                             Starting payment…
                           </>
                         ) : (
-                          "Pay with Paystack"
+                          "Pay " + totalLabel + " with Paystack"
                         )}
                       </button>
                     </form>

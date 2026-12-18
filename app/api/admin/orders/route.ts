@@ -13,10 +13,23 @@ export async function GET(req: NextRequest) {
   if ("error" in auth) return auth.error;
 
   const status = req.nextUrl.searchParams.get("status") ?? "";
-  let query = auth.admin.from("orders").select(ORDER_COLUMNS).order("created_at", { ascending: false }).limit(200);
-  if (STATUS_FILTERS.has(status)) query = query.eq("status", status);
-
-  const { data, error } = await query;
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ orders: data ?? [] }, { headers: { "Cache-Control": "no-store" } });
+  function load(columns: string) {
+    let query = admin
+      .from("orders")
+      .select(columns)
+      .order("created_at", { ascending: false })
+      .limit(200);
+    if (STATUS_FILTERS.has(status)) query = query.eq("status", status);
+    return query;
+  }
+  const admin = auth.admin;
+  let result = await load(ORDER_COLUMNS + ",charge_subunit");
+  if (result.error?.code === "42703") result = await load(ORDER_COLUMNS);
+  const { data, error } = result;
+  if (error)
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json(
+    { orders: data ?? [] },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

@@ -8,6 +8,7 @@ import type { Session } from "@supabase/supabase-js";
 import "./desk.css";
 import { DashboardStats } from "./DashboardStats";
 import { OrderFigures, OrderBreakdown } from "./OrderBreakdown";
+import {display} from "@/lib/money";
 import Pricing from "./Pricing";
 import SiteActivity from "./SiteActivity";
 import { Percent, Activity, Globe, Bell, Menu, LogOut, ChevronRight, Store, Truck, Download, ExternalLink, LayoutGrid, Package, Pencil, Plus, RefreshCw, Search, ShoppingBag, Trash2, Upload, X } from "lucide-react";
@@ -64,6 +65,8 @@ export type OrderRow = {
   items: OrderItem[];
   shipping_kes: number;
   total_kes: number;
+  currency?:string;
+  charge_subunit?:number;
   paid_amount_kes: number | null;
   supplier_order_ref: string | null;
   admin_note: string | null;
@@ -839,7 +842,7 @@ function OrderTable({
                       year: "numeric",
                     })}
                   </td>
-                  <td>{kes(o.total_kes)}</td>
+                  <td>{kes(o.total_kes)}{o.currency==="USD"&&o.charge_subunit&&<small className="block">{display(o.charge_subunit,"USD")}</small>}</td>
                   <OrderFigures order={o} />
                   <td>
                     <span className={"pay " + o.status}>{PAYMENT_LABEL[o.status]}</span>
@@ -981,6 +984,7 @@ function Fulfilment({ order, api, onSaved }: { order: OrderRow; api: Api; onSave
             <Pill tone={order.fulfilment_status}>{order.fulfilment_status}</Pill>
           </div>
           <p className="mt-4 text-[28px] font-bold leading-8">{kes(order.total_kes)}</p>
+          {order.currency==="USD"&&order.charge_subunit&&<p>Paystack checkout {display(order.charge_subunit,"USD")}</p>}
           <p className="mt-3 text-base font-semibold">{order.customer_name}</p>
           <p className="mt-1 text-[13px] text-ink-muted">
             <a className="underline" href={`tel:+${order.phone}`}>+{order.phone}</a>

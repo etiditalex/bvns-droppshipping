@@ -31,12 +31,11 @@ export async function GET(req: Request) {
     return reply({ email: user.email });
   const db = adminClient();
   if (!db) return unavailable();
-  const { data, error } = await db
-    .from("orders")
-    .select("reference,created_at,total_kes,status,fulfilment_status")
-    .eq("customer_id", user.id)
-    .order("created_at", { ascending: false })
-    .limit(30);
+  const columns="reference,created_at,total_kes,status,fulfilment_status,currency";
+  const load=(fields:string)=>db.from("orders").select(fields).eq("customer_id",user.id).order("created_at",{ascending:false}).limit(30);
+  let result=await load(columns+",charge_subunit");
+  if(result.error?.code==="42703")result=await load(columns);
+  const {data,error}=result;
   return error ? unavailable() : reply({ email: user.email, orders: data });
 }
 export async function POST(req: Request) {

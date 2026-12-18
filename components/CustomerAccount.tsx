@@ -1,4 +1,5 @@
 "use client";
+import {display} from "@/lib/money";
 import { useEffect, useState } from "react";
 import { Mail, ShieldCheck } from "lucide-react";
 import Passkeys from "./Passkeys";
@@ -9,6 +10,8 @@ type Order = {
   reference: string;
   created_at: string;
   total_kes: number;
+  currency?:string;
+  charge_subunit?:number;
   status: string;
   fulfilment_status: string;
 };
@@ -318,7 +321,7 @@ export default function Account({ popup = false }: { popup?: boolean }) {
                         : "Payment " + o.status}
                     </p>
                   </div>
-                  <strong>KSh {o.total_kes.toLocaleString("en-KE")}</strong>
+                  <strong>{o.currency==="USD" ? o.charge_subunit ? display(o.charge_subunit,"USD") : "USD" : display(o.total_kes*100,"KES")}</strong>
                 </div>
               ))}
               <Link

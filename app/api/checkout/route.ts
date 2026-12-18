@@ -5,6 +5,7 @@ import { adminClient } from "@/lib/supabase/admin";
 import { parseCheckoutLines, priceCart } from "@/lib/orders";
 import { initializePaystack, paystackConfigured } from "@/lib/paystack";
 import { checkCheckoutRateLimit, getClientIp } from "@/lib/rate-limit";
+import { minimumCharge, display } from "@/lib/money";
 import { SHOP_SHIPPING_KES } from "@/lib/dropship/shipping";
 import { SITE_NAME } from "@/lib/site";
 
@@ -98,6 +99,12 @@ export async function POST(req: Request) {
       { status: 400 },
     );
 
+  const currency = body.currency;
+  if (currency !== "KES")
+    return NextResponse.json(
+      { error: "Only KES payments are available. Refresh your cart." },
+      { status: 409 },
+    );
   const lines = parseCheckoutLines(body.cart);
   if (!lines)
     return NextResponse.json(
@@ -118,14 +125,46 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: priced.error }, { status: 409 });
 
   const submitted = body.cart as { expectedPrice?: number }[];
-  if (priced.items.some((item, i) => submitted[i]?.expectedPrice !== item.unit_price_kes)) {
-    return NextResponse.json({
-      error: "Prices have changed. Review the updated cart before paying.",
-      prices: Object.fromEntries(priced.items.map(item => [item.product_id, item.unit_price_kes])),
-    }, { status: 409 });
+  if (
+    priced.items.some(
+      (item, i) => submitted[i]?.expectedPrice !== item.unit_price_kes,
+    )
+  ) {
+    return NextResponse.json(
+      {
+        error: "Prices have changed. Review the updated cart before paying.",
+        prices: Object.fromEntries(
+          priced.items.map((item) => [item.product_id, item.unit_price_kes]),
+        ),
+      },
+      { status: 409 },
+    );
   }
 
   const total = priced.subtotal + SHOP_SHIPPING_KES;
+  const amount = total * 100;
+  if (
+    !Number.isSafeInteger(amount) ||
+    amount <= 0 ||
+    amount !== body.expectedAmount
+  )
+    return NextResponse.json(
+      {
+        error:
+          "Your payment total has changed. Refresh and review your cart before paying.",
+      },
+      { status: 409 },
+    );
+  if (amount < minimumCharge.KES)
+    return NextResponse.json(
+      {
+        error:
+          "Paystack requires at least " +
+          display(minimumCharge.KES, currency) +
+          ". Add items to continue.",
+      },
+      { status: 400 },
+    );
   const reference = `bvns-${crypto.randomUUID().replace(/-/g, "")}`;
 
   const { error: insertError } = await admin.from("orders").insert({
@@ -142,7 +181,7 @@ export async function POST(req: Request) {
     subtotal_kes: priced.subtotal,
     shipping_kes: SHOP_SHIPPING_KES,
     total_kes: total,
-    currency: "KES",
+    currency,
   });
   if (insertError) {
     console.error("checkout: order insert failed", insertError.message);
@@ -158,7 +197,7 @@ export async function POST(req: Request) {
   const itemCount = priced.items.reduce((sum, item) => sum + item.quantity, 0);
   const paystack = await initializePaystack({
     email,
-    amountSubunit: total * 100,
+    amountSubunit: amount,
     reference,
     callbackUrl: `${origin}/cart?ref=${encodeURIComponent(reference)}`,
     metadata: {
