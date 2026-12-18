@@ -40,16 +40,24 @@ const rows = [
     unsubscribed_at: "yesterday",
   },
 ];
+const job = {
+  id: "batch1",
+  product_ids: [1],
+  created_at: new Date().toISOString(),
+};
 let sends = 0;
 const db = {
   from(name) {
-    let data = name === "products" ? items : rows;
+    let data =
+      name === "hot_deal_jobs" ? [job] : name === "products" ? items : rows;
     return new Proxy(
       {},
       {
         get(_, method, proxy) {
           if (method === "then") return (resolve) => resolve({ data });
           return (key, value) => {
+            if (method === "maybeSingle" || method === "single")
+              return { data: data[0] };
             if (method === "is" || method === "or")
               data = data.filter(
                 (r) => !r[method === "or" ? "last_digest" : key],
@@ -65,7 +73,7 @@ const db = {
   },
 };
 const admin = { "@/lib/supabase/admin": { adminClient: () => db } };
-const cron = load("app/api/cron/hot-deals/route.ts", {
+const worker = load("lib/email/dispatch-deals.ts", {
   ...admin,
   "@/lib/email/hot-deals": template,
   "@/lib/email/deliver": { resendFrom: () => "test@example.org" },
@@ -85,6 +93,10 @@ const cron = load("app/api/cron/hot-deals/route.ts", {
     },
   },
 });
+const cron = load("app/api/cron/hot-deals/route.ts", {
+  ...admin,
+  "@/lib/email/dispatch-deals": worker,
+});
 const unsub = load("app/api/newsletter/unsubscribe/route.ts", admin);
 async function test() {
   Object.assign(process.env, {
@@ -96,7 +108,9 @@ async function test() {
     headers: { Authorization: "Bearer local" },
   });
   assert.equal((await cron.GET(new Request(req.url))).status, 401);
-  assert.equal((await (await cron.GET(req)).json()).accepted, 1);
+  assert.equal(await worker.dispatchDeals(db, job.id), 1);
+  assert.ok(job.completed_at);
+  assert.equal(job.last_token, token);
   await cron.GET(req);
   assert.equal(sends, 1);
   const link = new Request(req.url + "?token=" + token);

@@ -1,5 +1,6 @@
 import { refreshShop } from "@/lib/shop-cache";
-import { NextRequest, NextResponse } from "next/server";
+import { dispatchDeals } from "@/lib/email/dispatch-deals";
+import { after, NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { checkDropshipImportRateLimit } from "@/lib/rate-limit";
 import { pullEbayIntoCatalog } from "@/lib/dropship/ebay";
@@ -8,6 +9,7 @@ import {
   pullAliExpressIntoCatalog,
 } from "@/lib/dropship/aliexpress";
 
+export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
 /** Admin import from the supplier catalog. */
@@ -48,8 +50,26 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Keep supplier imports available during rollout if the job table isn't installed yet.
+  let campaignId: string | undefined;
+  if (process.env.HOT_DEALS_ENABLED === "true" && process.env.RESEND_API_KEY) {
+    const { error } = await auth.admin
+      .from("hot_deal_jobs")
+      .select("id")
+      .limit(1);
+    if (!error) campaignId = crypto.randomUUID();
+    else console.error("Hot Deals queue unavailable", error.code);
+  }
+  const dispatch = () => {
+    const id = campaignId;
+    if (id)
+      after(async () => {
+        await dispatchDeals(auth.admin, id);
+      });
+  };
   if (body.supplier === "ebay") {
     const result = await pullEbayIntoCatalog(auth.admin, {
+      campaignId,
       query,
       category:
         typeof body.category === "string"
@@ -57,7 +77,10 @@ export async function POST(req: NextRequest) {
           : "",
       pageSize: body.pageSize ?? 30,
     });
-    if (!result.preview && result.products.length > 0) refreshShop();
+    if (!result.preview && result.products.length > 0) {
+      refreshShop();
+      dispatch();
+    }
     return NextResponse.json({
       ...result,
       pulled: result.preview ? 0 : result.products.length,
@@ -79,11 +102,15 @@ export async function POST(req: NextRequest) {
   }
 
   const result = await pullAliExpressIntoCatalog(auth.admin, {
+    campaignId,
     query,
     category: body.category,
     pageSize: body.pageSize ?? 30,
   });
-  if (result.products.length > 0) refreshShop();
+  if (result.products.length > 0) {
+    refreshShop();
+    dispatch();
+  }
 
   return NextResponse.json({
     configured: result.configured,

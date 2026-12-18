@@ -31,7 +31,7 @@ type Result = {
   status: string;
   preview?: boolean;
 };
-type Input = { query: string; category?: string; pageSize?: number; automatic?: boolean };
+type Input = { query: string; category?: string; pageSize?: number; automatic?: boolean; campaignId?: string };
 const sandbox = process.env.EBAY_ENVIRONMENT !== "production";
 const origin = sandbox ? "https://api.sandbox.ebay.com" : "https://api.ebay.com";
 // Account-deletion notices are signed by the production Notification API, even while Browse stays in sandbox.
@@ -226,7 +226,7 @@ export async function pullEbayIntoCatalog(admin: SupabaseClient, input: Input): 
     // Preserve admin changes to department, price and publication on repeat searches.
     const insert = await admin
       .from("products")
-      .upsert(drafts, { onConflict: "source,source_product_id", ignoreDuplicates: true });
+      .upsert(input.campaignId ? drafts.map(row => ({ ...row, admin_import_id: input.campaignId })) : drafts, { onConflict: "source,source_product_id", ignoreDuplicates: true });
     if (insert.error) return fail("eBay import failed. Check the products source migration.");
     const ids = drafts.map((d) => d.source_product_id);
     const read = await admin

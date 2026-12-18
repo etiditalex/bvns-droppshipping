@@ -459,7 +459,7 @@ async function fetchRawProducts(
 
 export async function pullAliExpressIntoCatalog(
   admin: SupabaseClient,
-  input: { query: string; category?: string; page?: number; pageSize?: number; automatic?: boolean }
+  input: { query: string; category?: string; page?: number; pageSize?: number; automatic?: boolean; campaignId?: string }
 ): Promise<SupplierPullResult> {
   if (!aliexpressConfigured()) {
     return { configured: false, products: [], status: "unconfigured" };
@@ -509,7 +509,7 @@ export async function pullAliExpressIntoCatalog(
 
   const { data, error } = await admin
     .from("products")
-    .upsert(drafts, { onConflict: "source,source_product_id" })
+    .upsert(input.campaignId ? drafts.map(row => ({ ...row, admin_import_id: input.campaignId })) : drafts, { onConflict: "source,source_product_id" })
     .select(PUBLIC_COLUMNS);
 
   if (error) {
