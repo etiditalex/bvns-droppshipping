@@ -58,9 +58,13 @@ export default function ShopFooter() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim() }),
       });
-      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      const json = (await res.json().catch(() => ({}))) as { error?: string; sent?: boolean };
       if (!res.ok) {
         setError(json.error ?? "The email could not be sent.");
+        return;
+      }
+      if (!json.sent) {
+        setError("No welcome email was sent. If you previously unsubscribed, contact info@bvns.co.ke to rejoin.");
         return;
       }
       setDone(true);
@@ -80,7 +84,7 @@ export default function ShopFooter() {
             <p className="mt-1.5 text-[13px] text-ink-muted">New Kenya drops, priced in KSh.</p>
           </div>
           {done ? (
-            <p className="text-sm font-medium text-forest">Check that inbox. We sent a confirmation.</p>
+            <p className="text-sm font-medium text-forest">Check your inbox or spam folder for “You&apos;re on the BVNS list”. Repeat signups may not generate another email.</p>
           ) : (
             <form onSubmit={onSubscribe} className="flex w-full max-w-md items-center gap-2">
               <label className="sr-only" htmlFor="newsletter-email">

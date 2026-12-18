@@ -1,6 +1,6 @@
 import "server-only";
 
-import { randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { render } from "@react-email/render";
 import NewsletterWelcomeEmail from "@/emails/newsletter-welcome";
 import { deliverEmail } from "@/lib/email/deliver";
@@ -15,7 +15,8 @@ export async function sendNewsletterWelcome(to: string) {
     subject: NEWSLETTER_WELCOME_SUBJECT,
     html,
     text,
-    idempotencyKey: `newsletter-${randomUUID()}`,
+    // Let Resend deduplicate concurrent submissions and retries for this address.
+    idempotencyKey: `newsletter-welcome-v2-${createHash("sha256").update(to).digest("hex")}`,
     logLabel: "Newsletter welcome",
   });
 }

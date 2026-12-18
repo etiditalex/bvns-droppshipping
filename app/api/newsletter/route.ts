@@ -48,12 +48,29 @@ export async function POST(req: Request) {
       { error: "Newsletter unavailable." },
       { status: 503 },
     );
-  if (!data.length) return NextResponse.json({ ok: true });
+  if (!data.length) {
+    // A previous signup may have saved the address before delivery failed.
+    // Never undo a prior opt-out through the public signup form.
+    const existing = await admin
+      .from("newsletter_subscribers")
+      .select("unsubscribed_at")
+      .eq("email", email)
+      .single();
+    if (existing.error || !existing.data) {
+      console.error("Newsletter status lookup failed", existing.error?.code);
+      return NextResponse.json(
+        { error: "Newsletter unavailable. Please try again later." },
+        { status: 503 },
+      );
+    }
+    if (existing.data.unsubscribed_at)
+      return NextResponse.json({ ok: true, sent: false });
+  }
   const sent = await sendNewsletterWelcome(email);
-  if (sent.error)
+  if (sent.error || !sent.id)
     return NextResponse.json(
-      { error: sent.error },
+      { error: "We couldn't send your welcome email. Please try again later." },
       { status: sent.error === "Email is not configured." ? 500 : 502 },
     );
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, sent: true });
 }
