@@ -136,7 +136,7 @@ export function DepartmentFeed({
           shop.
         </p>
       )}
-      <ul className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {products.map((p) => (
           <li key={p.id}>
             <ProductCard product={p} />

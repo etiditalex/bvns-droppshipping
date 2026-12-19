@@ -1,7 +1,6 @@
 import { cache } from "react";
 import { DELIVERY_WINDOW } from "@/lib/dropship/shipping";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import JsonLd from "@/components/JsonLd";
 import { DepartmentFeed } from "@/components/shop/CatalogFeed";
@@ -103,30 +102,12 @@ export default async function DepartmentPage(props: Props) {
   return (
     <>
       <JsonLd data={jsonLd} />
-      <div>
-        <div className="mx-auto w-full max-w-[1440px] px-4 py-8 md:px-12 lg:px-20">
-          <nav className="mb-4 text-sm text-ink-muted">
-            <Link href="/" className="font-semibold hover:text-forest">
-              Shop
-            </Link>
-            <span className="px-1.5">/</span>
-            <span className="text-ink">
-              {department.title.replace(" in Kenya", "")}
-            </span>
-          </nav>
-          <h1 className="text-left text-3xl font-bold text-ink">
-            {department.title}
-          </h1>
-          <p className="mt-2 max-w-2xl text-left text-base text-ink-muted">
-            {department.description}
-          </p>
-          <DepartmentFeed
-            key={url}
-            initial={initial}
-            department={department.id}
-          />
-        </div>
-      </div>
+      <section
+        aria-label={department.title}
+        className="mx-auto w-full max-w-[1440px] px-4 pb-8 pt-4 md:px-12 lg:px-20"
+      >
+        <DepartmentFeed key={url} initial={initial} department={department.id} />
+      </section>
     </>
   );
 }
