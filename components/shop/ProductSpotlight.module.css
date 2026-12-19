@@ -16,8 +16,8 @@
   display: grid;
   justify-items: center;
   align-items: center;
-  height: 134px;
-  background: #d52031;
+  height: 112px;
+  background: radial-gradient(ellipse at 44% 20%, #8bd1ff 0%, transparent 55%), linear-gradient(#47a4f3, #0952af);
   color: white;
   text-align: center;
   font-size: 17px;
@@ -26,7 +26,7 @@
 }
 .tile img {
   width: 100%;
-  height: 118px;
+  height: 96px;
   padding: 0 6px;
   object-fit: contain;
   filter: drop-shadow(0 3px 3px #00000033);
@@ -38,7 +38,8 @@
   height: 100%;
   padding: 0 4px;
   text-wrap: balance;
-  background: #097a4c;
+  background: linear-gradient(#0952af66, #0952af22);
+  text-shadow: 0 1px 3px #002b6077;
   color: white;
 }
 .card button {
@@ -46,14 +47,14 @@
   height: 32px;
   display: grid;
   place-items: center;
-  color: #097a4c;
+  color: #586370;
   cursor: pointer;
 }
 .card button:hover {
-  color: #d52031;
+  color: #0952af;
 }
 .card:focus-within {
-  outline: 2px solid #097a4c;
+  outline: 2px solid #0952af;
 }
 :global(
     body:has(#cookie-title, [aria-modal="true"], .product-hints, dialog[open])
@@ -67,11 +68,11 @@
     padding: 7px 7px 0;
   }
   .tile img {
-    height: 94px;
+    height: 78px;
   }
   .tile {
     font-size: 14px;
-    height: 110px;
+    height: 94px;
   }
 }
 @media (max-width: 700px) {
@@ -81,10 +82,10 @@
   }
   .tile {
     font-size: 12px;
-    height: 93px;
+    height: 78px;
   }
   .tile img {
-    height: 81px;
+    height: 66px;
   }
   .card button {
     height: 34px;
