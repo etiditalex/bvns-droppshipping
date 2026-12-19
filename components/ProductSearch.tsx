@@ -6,12 +6,36 @@ type Hint = { id: number; name: string; image: string; price: number };
 export default function ProductSearch({ query }: { query: string }) {
   const [value, setValue] = useState(query);
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<Hint[]>([]);
+  const [matches, setItems] = useState<Hint[]>([]);
+  const [limit, setLimit] = useState(6);
+  const items = matches.slice(0, limit);
   const [active, setActive] = useState(-1);
   const form = useRef<HTMLFormElement>(null);
   const id = useId();
   const term = value.trim();
   const visible = open && items.length > 0;
+  useEffect(() => {
+    if (!open) return;
+    const viewport = window.visualViewport;
+    function fit() {
+      if (!form.current) return;
+      const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      const available = bottom - form.current.getBoundingClientRect().bottom - 28;
+      const height = parseFloat(getComputedStyle(form.current).getPropertyValue("--hint-height")) || 62;
+      const count = Math.max(1, Math.min(6, Math.floor(available / height)));
+      setLimit(count);
+      setActive(index => index >= count ? -1 : index);
+    }
+    fit();
+    window.addEventListener("resize", fit);
+    viewport?.addEventListener("resize", fit);
+    viewport?.addEventListener("scroll", fit);
+    return () => {
+      window.removeEventListener("resize", fit);
+      viewport?.removeEventListener("resize", fit);
+      viewport?.removeEventListener("scroll", fit);
+    };
+  }, [open]);
   function close() {
     setOpen(false);
     setActive(-1);
@@ -101,9 +125,6 @@ export default function ProductSearch({ query }: { query: string }) {
                 ? items.length - 1
                 : active - 1;
           setActive(next);
-          document
-            .getElementById(id + "-" + next)
-            ?.scrollIntoView({ block: "nearest" });
         }}
       />
       <button aria-label="Search" onPointerDown={() => setActive(-1)}>
