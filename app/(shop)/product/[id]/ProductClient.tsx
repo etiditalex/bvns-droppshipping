@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import VerifiedFeedback from "@/components/shop/VerifiedFeedback";
 import AddProduct from "@/components/shop/AddProduct";
 import ProductCard from "@/components/shop/ProductCard";
 import Link from "next/link";
@@ -39,6 +40,7 @@ export default function ProductClient({
   });
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
+  const imported = product.source !== "catalog";
   const off = discountPercent(product.price, product.originalPrice);
   const department = departmentForProduct(product.category, product.name);
 
@@ -174,7 +176,8 @@ export default function ProductClient({
                 )}
               </p>
               {product.rating > 0 || product.orders > 0 ? (
-                <div className="mt-3 flex items-center gap-2 text-sm font-normal text-[#666666]">
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm font-normal text-[#666666]">
+                  {imported && <span>Supplier listing</span>}
                   {product.rating > 0 ? (
                     <span className="inline-flex items-center gap-1">
                       <Star className="h-3.5 w-3.5 fill-[#FFB400] text-[#FFB400]" />
@@ -331,11 +334,9 @@ export default function ProductClient({
                     Estimated delivery to Kenya is{" "}
                     <strong>{DELIVERY_WINDOW}</strong> depending on the type of
                     order.{" "}
-                    {product.source === "ebay"
-                      ? "Supplier shipping to Kenya is included. "
-                      : product.source === "aliexpress"
-                        ? "We place this order with the supplier after you pay. "
-                        : "This item ships from our own stock. "}
+                    {imported
+                      ? "This estimate starts when we place your order with the supplier. Import duties may apply separately. "
+                      : "This item ships from our own stock. "}
                     <Link href="/shipping" className="underline">
                       Shipping information
                     </Link>
@@ -347,7 +348,7 @@ export default function ProductClient({
                     : "No delivery fee is added at checkout."}
                 </li>
                 <li>
-                  <Link href="/terms" className="underline">
+                  <Link href="/terms#returns" className="underline">
                     Returns and refund terms
                   </Link>
                 </li>
@@ -355,13 +356,14 @@ export default function ProductClient({
             </section>
             <section className="purchase-panel">
               <h2>Seller information</h2>
-              <p>BVNS Dropshipping</p>
+              <p>BVNS Kenya · BVNS Dropshipping</p>
+              {imported && <p>Sourced through {product.source === "ebay" ? "eBay" : "AliExpress"}. We place your order after payment.</p>}
               <Link href="/contact">Contact support</Link>
             </section>
             <nav className="purchase-panel">
               <a href="#details">Product details</a>
               <a href="#specs">Specifications</a>
-              <a href="#feedback">Customer feedback</a>
+              <a href="#feedback">{imported ? "Supplier feedback" : "Customer feedback"}</a>
             </nav>
           </aside>
           <section className="purchase-panel" id="details">
@@ -414,7 +416,9 @@ export default function ProductClient({
             </section>
           )}
           <section className="purchase-panel" id="feedback">
-            <h2>Customer feedback</h2>
+            <VerifiedFeedback key={product.id} id={product.id} />
+            <h2>{imported ? "Supplier feedback" : "Customer feedback"}</h2>
+            {imported && <p>Ratings and sales counts come from the supplier listing. They may include buyers outside Kenya. {product.source === "aliexpress" && "AliExpress feedback is shown on a five-point scale."}</p>}
             {product.rating > 0 ? (
               <p className="flex items-center gap-2">
                 <Star fill="#f6b122" color="#f6b122" />

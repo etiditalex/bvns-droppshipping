@@ -5,8 +5,10 @@ import { Mail, ShieldCheck } from "lucide-react";
 import Passkeys from "./Passkeys";
 import GoogleSignIn from "./GoogleSignIn";
 import Link from "next/link";
+import { productPath } from "@/lib/dropship/shop-search";
 
 type Order = {
+  products?: { id: number; name: string }[];
   reference: string;
   created_at: string;
   total_kes: number;
@@ -301,7 +303,8 @@ export default function Account({ popup = false }: { popup?: boolean }) {
               </div>
               {message && <p role="alert">{message}</p>}
               <Passkeys key={email} />
-              <h2 className="mb-3 mt-8 text-lg font-semibold">Recent orders</h2>
+              <h2 id="orders" className="mb-3 mt-8 text-lg font-semibold">Recent orders</h2>
+              <p className="mb-4 text-sm text-gray-600">For a delivery update or return, <Link href="/contact" className="underline">contact support</Link> with the order reference below.</p>
               {!orders.length && (
                 <p className="text-sm text-gray-600">
                   Your orders will appear here after checkout.
@@ -317,9 +320,15 @@ export default function Account({ popup = false }: { popup?: boolean }) {
                     {new Date(o.created_at).toLocaleDateString("en-KE")}
                     <p className="mt-1 capitalize text-gray-600">
                       {o.status === "paid"
-                        ? "Paid · " + o.fulfilment_status
+                        ? "Paid · " + (o.fulfilment_status === "new" ? "Processing" : o.fulfilment_status === "ordered" ? "Ordered from supplier" : o.fulfilment_status)
                         : "Payment " + o.status}
                     </p>
+                    {o.products?.map(product => (
+                      <Link key={product.id} href={productPath(product.id) + "#feedback"}
+                        className="mt-2 block break-words text-forest underline">
+                        Product feedback · {product.name}
+                      </Link>
+                    ))}
                   </div>
                   <strong>{o.currency==="USD" ? o.charge_subunit ? display(o.charge_subunit,"USD") : "USD" : display(o.total_kes*100,"KES")}</strong>
                 </div>

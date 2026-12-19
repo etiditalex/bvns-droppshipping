@@ -23,7 +23,7 @@ export default function ProductCard({ product }: { product: Product }) {
           {product.image && (
             <Image
               src={product.image}
-              alt=""
+              alt={product.name}
               fill
               sizes="(min-width: 1440px) 320px, (min-width: 1024px) 23vw, 48vw"
               referrerPolicy="no-referrer"
@@ -59,6 +59,7 @@ export default function ProductCard({ product }: { product: Product }) {
           </div>
           {(product.rating > 0 || product.orders > 0) && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-600">
+              {product.source !== "catalog" && <span>Supplier listing</span>}
               {product.rating > 0 && (
                 <span className="inline-flex items-center gap-1">
                   <Star

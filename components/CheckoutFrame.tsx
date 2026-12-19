@@ -10,7 +10,7 @@ const groups = [
     [
       ["Contact support", "/contact"],
       ["Shipping information", "/shipping"],
-      ["Returns and refunds", "/terms"],
+      ["Returns and refunds", "/terms#returns"],
       ["Cookie settings", "/cookies"],
     ],
   ],
@@ -94,7 +94,7 @@ export default function CheckoutFrame({
             </section>
           ))}
           <section>
-            <h2>BVNS Dropshipping</h2>Shop across borders. Delivery across Kenya
+            <h2>BVNS Kenya</h2>Global Shopping Made Easy. Delivery across Kenya
             in 14–30 days.
           </section>
         </div>

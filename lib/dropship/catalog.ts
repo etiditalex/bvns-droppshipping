@@ -1,3 +1,4 @@
+import { storeTitle } from "./store-title";
 import { DELIVERY_WINDOW } from "@/lib/dropship/shipping";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -77,13 +78,13 @@ export function mapProductRow(row: Record<string, unknown>): Product {
   const originalBase = row.shop_original ?? row.original_price_kes;
   return {
     id: Number(row.id),
-    name: String(row.name ?? ""),
+    name: source === "catalog" ? String(row.name ?? "") : storeTitle(String(row.name ?? "")),
     price,
     originalPrice: originalBase == null ? null : Number(originalBase),
     image,
     gallery: gallery.filter((url) => url !== image).slice(0, 6),
     category,
-    rating: Number.isFinite(ratingRaw) ? ratingRaw : 0,
+    rating: ratingRaw > 0 && ratingRaw <= 5 ? ratingRaw : 0,
     reviews: Math.max(0, Math.trunc(Number(row.review_count ?? 0)) || 0),
     orders: Math.max(0, Math.trunc(Number(row.orders_count ?? 0)) || 0),
     description: source === "aliexpress"

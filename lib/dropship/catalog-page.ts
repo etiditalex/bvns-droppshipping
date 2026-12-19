@@ -59,7 +59,7 @@ export async function catalogPage(
     if (error) throw Error(error.message);
     for (const row of data || []) {
       const p = mapProductRow(row);
-      if (!q || match(p.name, p.price)) {
+      if (!q || match(String(row.name), p.price) || match(p.name, p.price)) {
         if (products.length === per) return { products, next: offset };
         products.push(p);
       }

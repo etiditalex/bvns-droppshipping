@@ -561,7 +561,7 @@ export default function CartClient() {
               <section className="order-box shipment">
                 <div className="shipment-row">
                   <h2>
-                    <span>Choice</span> Shipped by BVNS
+                    Your items
                   </h2>
                   <button
                     type="button"
@@ -572,6 +572,7 @@ export default function CartClient() {
                     {expanded ? "Hide" : "View"} ({getTotalItems()})
                   </button>
                 </div>
+                <p className="mb-4 text-sm leading-6 text-gray-600">International items ship from suppliers after payment and may arrive separately. Import charges may apply. <Link className="underline" href="/terms#returns">Check return terms</Link> or <Link className="underline" href="/contact">ask us before paying</Link>.</p>
                 <div className="shipment-products">
                   {cart.map((item) => (
                     <div className="parcel" key={item.key}>
@@ -650,7 +651,7 @@ export default function CartClient() {
                 </div>
                 <div className="shipment-row">
                   <Link href="/shipping">
-                    Shipping to Kenya · {DELIVERY_WINDOW}
+                    Kenya delivery · Estimated {DELIVERY_WINDOW}
                   </Link>
                   {cart.length > 1 && (
                     <button disabled={submitting} onClick={clearCart}>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
 import { getShopDepartments } from "@/lib/dropship/departments-server";
 import { shopDepartmentPath } from "@/lib/dropship/shop-search";
-import { ORDER_STEPS, orderingGuideGraph, SHOP_FAQS } from "@/lib/seo";
+import { PAYMENT_GUIDE, ORDER_STEPS, orderingGuideGraph, SHOP_FAQS } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site";
 
 export default async function ShopDropshipGuide() {
@@ -12,14 +12,11 @@ export default async function ShopDropshipGuide() {
   return (
     <section id="faq" className="shop-guide" aria-labelledby="shop-guide-title">
       <JsonLd data={orderingGuideGraph()} />
-      <details className="shop-guide-card"><summary className="cursor-pointer font-bold">Shopping guide and FAQs</summary>
-        <h2 id="shop-guide-title">{SITE_NAME} - dropshipping to Kenya</h2>
-        <p>
-          This shop is a <strong>dropshipping</strong> store. You choose a product, pay in <strong>Kenya shillings</strong>, and we
-          place the order with the supplier. The supplier then ships it to you in Kenya.
-        </p>
-
-        <h3>How an order moves</h3>
+      <div className="shop-guide-card">
+        <h2 id="shop-guide-title">How shopping with {SITE_NAME} works</h2>
+        <p>BVNS Dropshipping connects shoppers in Kenya with international suppliers. We also sell items from our own stock. For supplier orders, we arrange the purchase after you pay and the supplier ships to your address.</p>
+        <p><Link className="underline" href="/account">Check order status</Link> · <Link className="underline" href="/contact">Contact support</Link> · <Link className="underline" href="/terms#returns">Returns and refunds</Link></p>
+        <h3>How to order</h3>
         <ol className="shop-steps">
           {ORDER_STEPS.map((step) => (
             <li key={step.name}>
@@ -28,10 +25,9 @@ export default async function ShopDropshipGuide() {
           ))}
         </ol>
 
-        <h3>Prices and what you pay</h3>
+        <h3 id="payments" className="scroll-mt-40">Prices and payments</h3>
         <p>
-          Prices are shown in Kenya shillings. Pay by <strong>card</strong> or <strong>mobile money</strong>. Import charges can
-          still apply on supplier shipments, so ask us before you order if you need that confirmed.
+          Prices are shown in KSh. {PAYMENT_GUIDE} Import charges may apply separately.
         </p>
 
         {departments.length > 0 ? (
@@ -44,7 +40,7 @@ export default async function ShopDropshipGuide() {
                   <Link href={shopDepartmentPath(department)}>{department.title.replace(" in Kenya", "")}</Link>
                 </span>
               ))}
-              . Open a department to see the products already saved in that group, with prices in shillings.
+              .
             </p>
           </>
         ) : null}
@@ -67,7 +63,7 @@ export default async function ShopDropshipGuide() {
             </li>
           ))}
         </ol>
-      </details>
+      </div>
     </section>
   );
 }

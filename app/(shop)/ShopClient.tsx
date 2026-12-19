@@ -6,11 +6,12 @@ import {
   CreditCard,
   Truck,
   ChevronRight,
-  LockKeyhole,
+  PackageCheck,
   SlidersHorizontal,
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { DELIVERY_WINDOW } from "@/lib/dropship/shipping";
 import {useCatalog} from "@/components/shop/CatalogFeed";
 import type {CatalogPage} from "@/lib/dropship/catalog-page";
 import { catalogMatcher } from "@/lib/dropship/search-match";
@@ -93,17 +94,13 @@ export default function ShopClient({
           setPriceBand("all");
           setInStockOnly(false);
           setSaleOnly(false);
-          setSupplierNote(
-            `${incoming.length} supplier product${incoming.length === 1 ? "" : "s"} added to the shop.`,
-          );
+          setSupplierNote(null);
         } else if (body.configured === false) {
           setFocus({ query: q, ids: [] });
-          setSupplierNote(
-            "Supplier catalog is not connected yet. You are browsing this shop's own products.",
-          );
+          setSupplierNote(null);
         } else if (body.warning) {
           setFocus({ query: q, ids: [] });
-          setSupplierNote(body.warning);
+          setSupplierNote("Some results are unavailable. Try again in a moment.");
         } else if (!response.ok) {
           setSupplierNote("Supplier search is unavailable right now.");
         }
@@ -219,7 +216,7 @@ export default function ShopClient({
       ) : null}
       {pulling && searchQuery.trim().length >= 2 && !browsing ? (
         <p className="px-4 pt-3 text-sm text-ink-muted md:px-12 lg:px-20">
-          Searching the supplier catalog.
+          Looking for more products…
         </p>
       ) : null}
 
@@ -227,12 +224,13 @@ export default function ShopClient({
         <div className="market-home">
           <ProductSpotlight products={promotions} />
           <div className="market-wrap">
+            <div className="bvns-intro">
+              <h1>Shop across borders. Delivered to your doorstep.</h1>
+              <p>Explore electronics, fashion and home essentials from international suppliers with BVNS Kenya.</p>
+            </div>
             <div id="trending"><DecemberBanners products={promotions} /></div>
             <section className="promo promo-compact">
               <div>
-                <h1 className="sr-only">
-                  {maxOff ? "Save more with BVNS" : "Shop without borders"}
-                </h1>
                 <div className="tickets">
                   <Link href="/?view=deals#best">
                     {maxOff ? "Up to " + maxOff + "% off" : "Top deals"}
@@ -242,7 +240,7 @@ export default function ShopClient({
                     Under KSh 1,000<small>Budget picks</small>
                   </Link>
                   <Link href="/?view=rated#best">
-                    Top rated<small>Customer favourites</small>
+                    Top rated<small>By listing rating</small>
                   </Link>
                 </div>
               </div>
@@ -257,24 +255,12 @@ export default function ShopClient({
                 </Link>
               </div>
             </section>
-            <div className="guide-bar">
-              <Link href="/#faq">
-                <ShieldCheck />
-                BVNS shopping guide
-              </Link>
-              <Link href="/privacy">
-                <LockKeyhole />
-                Privacy
-              </Link>
-              <Link href="/#faq">
-                <CreditCard />
-                Payments
-              </Link>
-              <Link href="/shipping">
-                <Truck />
-                Delivery <ChevronRight />
-              </Link>
-            </div>
+            <nav className="bvns-assurances" aria-label="Shopping with BVNS Kenya">
+              <Link href="/shipping"><Truck /><span>Kenya delivery<small>Estimated {DELIVERY_WINDOW}</small></span></Link>
+              <Link href="/terms#payments"><CreditCard /><span>Secure payments<small>Paystack &amp; PayPal</small></span></Link>
+              <Link href="/account"><PackageCheck /><span>Order status<small>View recent orders</small></span></Link>
+              <Link href="/terms#returns"><ShieldCheck /><span>Returns &amp; refunds<small>Check eligibility</small></span></Link>
+            </nav>
             <section id="best">
               <h2>Explore your interests</h2>
               <div className="pill-row">

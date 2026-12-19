@@ -825,3 +825,21 @@ html:has(.purchase-dialog[open]) {
 .order-trust a{font-size:13px;color:#555}
 @media(max-width:900px){.order-grid{grid-template-columns:minmax(0,1fr);gap:14px}.order-side{position:static}.order-box{padding:18px}.order-box h2{font-size:18px}.shipment-row{font-size:14px}.shipment-products{gap:12px}.order-column{gap:12px}}
 @media(max-width:400px){.order-box{padding:14px}.shipment-row h2{font-size:16px}.shipment-row h2 span{display:none}.parcel,.parcel-photo{width:110px}.parcel-photo{height:110px}}
+
+/* Storefront introduction and order help */
+.bvns-intro{padding:14px 0 18px;text-align:center}
+.bvns-intro h1{margin:0;color:#16231e;font-size:clamp(21px,2.1vw,32px);font-weight:600;line-height:1.18;letter-spacing:-.035em;text-wrap:balance}
+.bvns-intro p{margin:7px auto 0;color:#535d57;font-size:clamp(13px,1.1vw,15px);line-height:1.5;text-wrap:balance}
+.bvns-assurances{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #dcece3;border-radius:12px;background:#f6fbf8;padding:6px;margin:12px 0 24px}
+.bvns-assurances a{display:flex;align-items:center;justify-content:center;gap:12px;color:#193f30;padding:10px 5px;font-size:14px;font-weight:600;line-height:1.4;border-radius:8px}
+.bvns-assurances a:hover,.bvns-assurances a:focus-visible{background:#e4f3ea;text-decoration:underline}
+.bvns-assurances svg{width:23px;height:23px;color:#087549;flex:none}
+.bvns-assurances small{display:block;color:#4c6257;font-size:12px;font-weight:400}
+#faq,#orders{scroll-margin-top:145px}
+@media(max-width:800px){
+.bvns-assurances{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:18px}
+.bvns-assurances a{justify-content:flex-start;gap:7px;font-size:clamp(11px,3.25vw,14px)}
+.bvns-assurances small{font-size:clamp(10px,2.85vw,12px)}
+.bvns-assurances svg{width:18px;height:18px}
+.bvns-intro{padding:10px 0 14px}
+}

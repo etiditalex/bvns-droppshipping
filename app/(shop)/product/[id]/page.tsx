@@ -51,7 +51,7 @@ export async function generateMetadata({
     name.length <= limit
       ? name
       : name.slice(0, limit).replace(/\s+\S*$/, "") + "...";
-  const title = short(58) + " in Kenya | BVNS";
+  const title = short(55) + " | BVNS Kenya";
   const description =
     short(72) +
     " at " +

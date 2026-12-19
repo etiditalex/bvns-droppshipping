@@ -31,12 +31,27 @@ export async function GET(req: Request) {
     return reply({ email: user.email });
   const db = adminClient();
   if (!db) return unavailable();
-  const columns="reference,created_at,total_kes,status,fulfilment_status,currency";
+  const columns="reference,created_at,total_kes,status,fulfilment_status,currency,items";
   const load=(fields:string)=>db.from("orders").select(fields).eq("customer_id",user.id).order("created_at",{ascending:false}).limit(30);
   let result=await load(columns+",charge_subunit");
   if(result.error?.code==="42703")result=await load(columns);
   const {data,error}=result;
-  return error ? unavailable() : reply({ email: user.email, orders: data });
+  if (error) return unavailable();
+  // Order snapshots also contain private supplier and pricing information.
+  const orders = (data ?? []).map(row => {
+    const { items, ...order } = row as unknown as {
+      items: {product_id: number; name: string}[];
+      status: string;
+      fulfilment_status: string;
+    };
+    const delivered = order.status === "paid" && order.fulfilment_status === "delivered";
+    const products = delivered && Array.isArray(items)
+      ? items.filter(item => Number.isSafeInteger(item?.product_id))
+        .map(item => ({ id: item.product_id, name: String(item.name || "Product") }))
+      : [];
+    return { ...order, products: [...new Map(products.map(p => [p.id, p])).values()] };
+  });
+  return reply({ email: user.email, orders });
 }
 export async function POST(req: Request) {
   if (

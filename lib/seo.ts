@@ -7,19 +7,19 @@ import { CONTACT_EMAIL, SITE_NAME, SITE_URL, SOCIAL_LINKS, WHATSAPP_NUMBER } fro
 export const SITE_DESCRIPTION =
   `Shop phones, electronics, fashion, shoes, beauty and home products at BVNS Kenya. Compare prices in KSh and order for delivery in ${DELIVERY_WINDOW}.`;
 
-export const SITE_TITLE = `${SITE_NAME} | Shop online in Kenya`;
+export const SITE_TITLE = `${SITE_NAME} | Shop Global Products at Affordable Prices`;
 
 export const OG_IMAGE = {
   url: "/brand/og.jpg",
   width: 1200,
   height: 630,
-  alt: "BVNS. Shop Without Borders.",
+  alt: "BVNS. Global Shopping Made Easy.",
 } as const;
 
 export const SITE_KEYWORDS = [
   "BVNS",
   "BVNS Dropshipping",
-  "Shop Without Borders",
+  "Global Shopping Made Easy",
   "online shopping Kenya",
   "buy online Kenya",
   "Kenya shillings",
@@ -29,48 +29,22 @@ export const SITE_KEYWORDS = [
   "electronics Kenya",
 ];
 
+export const PAYMENT_GUIDE = "Pay in Kenyan shillings by mobile money or card through Paystack. Where available, PayPal charges in US dollars. Check the USD total before you confirm.";
+
 export const ORDER_STEPS = [
-  {
-    name: "Choose a product",
-    text: "Search the shop or open a department and pick the item you want.",
-  },
-  {
-    name: "Check out on this site",
-    text: `Add it to your cart and enter your delivery details in Kenya. You pay ${SITE_NAME} here. You are not sent to a supplier website to pay.`,
-  },
-  {
-    name: "Pay in Kenya shillings",
-    text: "Pay by card or mobile money through Paystack. The price and the charge are in Kenya shillings.",
-  },
-  {
-    name: "Wait for delivery",
-    text: `${SITE_NAME} places the order with the supplier, and the supplier ships it to your address. Delivery to Kenya is usually ${DELIVERY_WINDOW}.`,
-  },
+  { name: "Choose your item", text: "Check the photos, specifications, size and colour before adding it to your cart." },
+  { name: "Confirm delivery", text: "Sign in, enter your Kenyan address and phone number, then check the delivery fee and total." },
+  { name: "Choose how to pay", text: PAYMENT_GUIDE },
+  { name: "Follow your order", text: "Open My account to see your payment and order status. Keep your order reference for support." },
 ] as const;
 
 export const SHOP_FAQS = [
-  {
-    question: "How can I place an order?",
-    answer: `Browse the shop, open a product, and add it to your cart. Check out on this site and pay by card or mobile money. ${SITE_NAME} then places the order with the supplier.`,
-  },
-  {
-    question: "What payment methods do you accept?",
-    answer: "Card and mobile money through Paystack. The price and the charge are in Kenya shillings.",
-  },
-  {
-    question: "How long does delivery take?",
-    answer:
-      `Estimated delivery to Kenya is ${DELIVERY_WINDOW} depending on the type of order.`,
-  },
-  {
-    question: "Do you offer refunds or returns?",
-    answer:
-      "Ask us before you order if you need the return rules for a product. Supplier items are not held in our own storeroom, so what can be returned depends on the supplier. Contact us and we will tell you the next step.",
-  },
-  {
-    question: "Is my payment handled on this site?",
-    answer: `Yes. You pay ${SITE_NAME} in Kenya shillings through Paystack. You are not sent to the supplier's website to pay.`,
-  },
+  { question: "Where do my products come from?", answer: "BVNS Kenya offers items from international suppliers and our own stock. For imported items, we place your order with the supplier after payment. Items may arrive separately." },
+  { question: "How can I pay?", answer: PAYMENT_GUIDE },
+  { question: "How long does delivery take?", answer: "Allow an estimated " + DELIVERY_WINDOW + " for delivery in Kenya. For imports, the estimate starts when we place your order with the supplier. Customs clearance can affect arrival dates." },
+  { question: "Could I pay anything extra?", answer: "Checkout shows the delivery fee. Customs duties and other import charges may be payable separately. Ask us about your item before paying." },
+  { question: "Can I cancel or return an item?", answer: "Contact us promptly with your order reference. Cancellation may be unavailable once the supplier has your order. Return conditions vary by item. Approved refunds go back to your original payment method." },
+  { question: "What if my order is late or damaged?", answer: "Check Recent orders in My account. Send support your order reference and a description of the problem. For damage, keep the packaging and include clear photos." },
 ] as const;
 
 const STORE_ID = `${SITE_URL}/#store`;
@@ -129,8 +103,8 @@ export function siteGraph() {
         "@type": "OnlineStore",
         "@id": STORE_ID,
         name: SITE_NAME,
-        alternateName: ["BVNS", "BVNS Kenya"],
-        slogan: "Shop Without Borders.",
+        alternateName: ["BVNS", "BVNS Dropshipping"],
+        slogan: "Global Shopping Made Easy.",
         url: SITE_URL,
         description: SITE_DESCRIPTION,
         image: `${SITE_URL}${OG_IMAGE.url}`,
@@ -196,7 +170,7 @@ export function orderingGuideGraph() {
       {
         "@type": "HowTo",
         name: `How to order from ${SITE_NAME}`,
-        description: `Order on ${SITE_NAME} for delivery in Kenya. Pay in Kenya shillings on this website.`,
+        description: `Order on ${SITE_NAME} for delivery in Kenya. Choose a payment method at checkout.`,
         inLanguage: "en-KE",
         step: ORDER_STEPS.map((step, index) => ({
           "@type": "HowToStep",
@@ -250,7 +224,7 @@ export function llmsTxt(departments: ShopDepartment[]): string {
 
 > ${SITE_DESCRIPTION}
 
-${SITE_NAME} sells online to customers in Kenya. Checkout and payment stay on ${SITE_URL}. The brand line is Shop Without Borders.
+${SITE_NAME} sells online to customers in Kenya. Checkout starts on ${SITE_URL}. Paystack or PayPal processes payment. The brand line is Global Shopping Made Easy.
 
 ## Shop
 - [Home](${SITE_URL}/): Departments, prices in Kenya shillings, and checkout.
@@ -281,13 +255,13 @@ export function llmsFullTxt(departments: ShopDepartment[]): string {
 Site: ${SITE_URL}
 Name: ${SITE_NAME}
 Also called: BVNS
-Slogan: Shop Without Borders.
+Slogan: Global Shopping Made Easy.
 Country: Kenya
 Language: English (en-KE)
 Currency: Kenya shillings (KES)
-Payment: card or mobile money through Paystack, on ${SITE_URL}
+Payment: ${PAYMENT_GUIDE}
 Delivery: usually ${DELIVERY_WINDOW} to an address in Kenya, after the order is placed with the supplier
-Model: dropshipping. The supplier ships the product. ${SITE_NAME} takes payment on this website.
+Model: international dropshipping and own-stock products.
 Delivery fee shown at checkout: KSh ${SHOP_SHIPPING_KES}
 ${contact ? `\n${contact}\n` : ""}
 ## How to order

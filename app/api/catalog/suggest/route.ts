@@ -1,3 +1,4 @@
+import { storeTitle } from "@/lib/dropship/store-title";
 import { publicClient } from "@/lib/supabase/public";
 
 export async function GET(req: Request) {
@@ -13,7 +14,7 @@ export async function GET(req: Request) {
   if (!db) return Response.json([]);
   let query = db
     .from("products")
-    .select("id,name,image_url,shop_price")
+    .select("id,name,image_url,shop_price,source")
     .eq("is_active", true)
     .eq("in_stock", true)
     .gt("shop_price", 0);
@@ -49,7 +50,7 @@ export async function GET(req: Request) {
     .slice(0, 6)
     .map((row) => ({
       id: row.id,
-      name: row.name,
+      name: row.source === "catalog" ? row.name : storeTitle(row.name),
       price: row.shop_price,
       image: row.image_url?.startsWith("https://") ? row.image_url : "",
     }));

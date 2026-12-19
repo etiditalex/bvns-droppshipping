@@ -1,4 +1,5 @@
 "use client";
+import { DELIVERY_WINDOW } from "@/lib/dropship/shipping";
 import { AccountTrigger } from "./AccountTrigger";
 import ProductSearch from "./ProductSearch";
 import Image from "next/image";
@@ -35,12 +36,12 @@ export default function MarketHeader({
       <div className="market-info">
         <div className="market-wrap">
           <Link href="/shipping">
-            <Truck /> Delivery to Kenya
+            <Truck /> Kenya delivery · Est. {DELIVERY_WINDOW}
           </Link>
           <span>
             <MapPin /> Prices in KSh
           </span>
-          <Link href="/#faq">Shopping guide</Link>
+          <Link href="/#faq">How to shop</Link>
           <Link href="/contact">Customer support</Link>
         </div>
       </div>

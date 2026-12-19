@@ -4,7 +4,7 @@ import { DELIVERY_WINDOW, SHOP_SHIPPING_KES } from "@/lib/dropship/shipping";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "BVNS | Kenya Shipping Information",
+  title: "Shipping Information | BVNS Kenya",
   description: `Delivery to Kenya takes an estimated ${DELIVERY_WINDOW}, depending on the type of order. Check shipping costs, address details and where to get help.`,
   path: "/shipping",
 });
@@ -12,7 +12,7 @@ export const metadata = pageMetadata({
 export default function ShippingPage() {
   return (
     <article className={styles.shipping}>
-      <h1>BVNS | Shipping Info</h1>
+      <h1>BVNS Kenya | Shipping Info</h1>
       <section>
         <h2>Delivery times in Kenya</h2>
         <p>
@@ -61,8 +61,7 @@ export default function ShippingPage() {
             ? `A delivery fee of KSh ${SHOP_SHIPPING_KES.toLocaleString("en-KE")} is added at checkout.`
             : "BVNS does not add a delivery fee at checkout."}{" "}
           Review the total in your <Link href="/cart">shopping cart</Link>{" "}
-          before paying. Prices and checkout charges are shown in Kenyan
-          shillings (KSh).
+          before paying. Prices are shown in Kenyan shillings (KSh). Paystack charges in KES. If you choose PayPal, check the exchange rate and USD total before you pay.
         </p>
         <p>
           Some shipments may also attract import duties or other charges. If you

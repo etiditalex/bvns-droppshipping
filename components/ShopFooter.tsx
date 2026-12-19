@@ -13,13 +13,13 @@ const SHOP_LINKS = [
 const COMPANY_LINKS = [
   { href: "/#faq", label: "About BVNS" },
   { href: "/shipping", label: "Kenya shipping" },
-  { href: "/contact", label: "Careers" },
-  { href: "/contact", label: "Press" },
+  { href: "/account", label: "Order status" },
+  { href: "/terms#payments", label: "Payment options" },
 ];
 
 const SUPPORT_LINKS = [
   { href: "/#faq", label: "Help center" },
-  { href: "/terms", label: "Returns" },
+  { href: "/terms#returns", label: "Returns & refunds" },
   { href: "/contact", label: "Contact" },
   { href: "/privacy", label: "Privacy" },
 ];
@@ -81,7 +81,7 @@ export default function ShopFooter() {
         <div className="order-2 flex w-full flex-col items-center gap-3 text-center">
           <div>
             <p className="text-sm font-bold text-ink">Join our newsletter</p>
-            <p className="mt-1.5 text-[13px] text-ink-muted">New Kenya drops, priced in KSh.</p>
+            <p className="mt-1.5 text-[13px] text-ink-muted">Get new arrivals and deals by email.</p>
           </div>
           {done ? (
             <p className="text-sm font-medium text-forest">Check your inbox or spam folder for “You&apos;re on the BVNS list”. Repeat signups may not generate another email.</p>
@@ -110,12 +110,12 @@ export default function ShopFooter() {
         <div className="order-1 grid w-full grid-cols-2 gap-6 md:gap-4 lg:gap-8 md:grid-cols-[1fr_1fr_1.5fr_1fr_1fr]">
           <Column heading="Shop" links={SHOP_LINKS} />
           <Column heading="Company" links={COMPANY_LINKS} />
-          <Link href="/" className="col-span-2 mx-auto self-center md:col-span-1"><Image src="/brand/bvns-logo.jpg" alt="BVNS" width={175} height={54} className="rounded bg-white p-2"/></Link>
+          <Link href="/" className="col-span-2 mx-auto self-center text-center md:col-span-1"><Image src="/brand/bvns-logo.jpg" alt="BVNS Kenya" width={175} height={54} className="mx-auto rounded bg-white p-2"/><span className="mt-2 block text-xs">Global Shopping Made Easy.</span></Link>
           <Column heading="Support" links={SUPPORT_LINKS.slice(0,3)} />
           <Column heading="Legal" links={[{href:"/terms",label:"Terms"},SUPPORT_LINKS[3],{href:'/cookies',label:'Cookies'}]} />
         </div>
 
-        <p className="order-3 w-full border-t border-green-200 pt-5 text-xs text-ink-muted">© 2026 {SITE_NAME}. All rights reserved.</p>
+        <p className="order-3 w-full border-t border-green-200 pt-5 text-xs text-ink-muted">© {new Date().getFullYear()} {SITE_NAME} · BVNS Dropshipping. All rights reserved.</p>
       </div>
     </footer>
   );

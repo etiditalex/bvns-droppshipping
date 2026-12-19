@@ -40,7 +40,7 @@ export default function TermsPage() {
           place your order with the supplier, who ships it to the delivery address you gave at checkout.
         </p>
 
-        <h2>Prices and payment</h2>
+        <h2 id="payments" className="scroll-mt-40">Prices and payment</h2>
         <ul>
           <li>Prices are in Kenya shillings and are confirmed when you check out.</li>
           <li>Paystack processes KES payments. Where available, PayPal processes USD payments at the exchange rate shown before checkout. We do not see or store your card details.</li>
@@ -54,7 +54,7 @@ export default function TermsPage() {
           <Link className="underline" href="/shipping">View Kenya shipping information</Link>.
         </p>
 
-        <h2>Cancellations, returns and refunds</h2>
+        <h2 id="returns" className="scroll-mt-40">Cancellations, returns and refunds</h2>
         <p>
           Contact us as soon as possible if you need to cancel. Once an order has been placed with the supplier it may not be
           possible to cancel it. Returns depend on the supplier’s rules for that product; contact us and we will explain the
