@@ -178,11 +178,13 @@ export default function AdminClient() {
   const [denied, setDenied] = useState<string | null>(null);
 
   const [timedOut, setTimedOut] = useState(false);
+  const [hint, setHint] = useState<string | null>(null);
 
   useEffect(() => {
     if (!supabase) return;
     let stop: (() => void) | undefined;
     let expiring = false;
+    const ready = window.setTimeout(() => setChecking(false), 1500);
     function expire() {
       if (expiring || !supabase) return;
       expiring = true;
@@ -194,7 +196,7 @@ export default function AdminClient() {
         void supabase.auth.signOut({ scope: "local" }).finally(() => { expiring = false; });
       });
     }
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
       stop?.();
       stop = undefined;
       setChecking(false);
@@ -204,14 +206,27 @@ export default function AdminClient() {
         return;
       }
       if (!activeAdminSession(next.access_token)) {
-        expire();
-        return;
+        // setSession emits SIGNED_IN; start the idle window instead of treating
+        // a just-verified login as already expired.
+        if (event === "SIGNED_IN") {
+          try {
+            beginAdminSession(next.access_token);
+          } catch {
+            expire();
+            return;
+          }
+        } else {
+          expire();
+          return;
+        }
       }
       setTimedOut(false);
+      setHint(null);
       setSession(next);
       stop = watchAdminActivity(next.access_token, expire);
     });
     return () => {
+      window.clearTimeout(ready);
       stop?.();
       data.subscription.unsubscribe();
     };
@@ -226,9 +241,12 @@ export default function AdminClient() {
       const headers = new Headers(init.headers);
       headers.set("Authorization", `Bearer ${token}`);
       if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
-      const res = await fetch(path, { ...init, headers, cache: "no-store" });
+      const res = await fetch(path, { ...init, headers, cache: "no-store", credentials: "same-origin" });
       const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-      if (res.status === 401 && json.reauthenticate) await supabase.auth.signOut({scope:"local"});
+      if (res.status === 401 && json.reauthenticate) {
+        setHint("Sign in again to verify your admin session.");
+        await supabase.auth.signOut({ scope: "local" });
+      }
       if (res.status === 403) setDenied(String(json.error ?? "This account is not allowed to manage the shop."));
       if (!res.ok) throw new Error(String(json.error ?? `Request failed (${res.status})`));
       return json;
@@ -245,11 +263,19 @@ export default function AdminClient() {
     );
   }
 
-  if (checking) {
-    return <SignInScreen note="Checking session…" busy />;
-  }
-
-  if (!session) return <SignInScreen note={timedOut ? "Signed out after 5 minutes of inactivity. Sign in again to continue." : undefined} />;
+  if (!session)
+    return (
+      <SignInScreen
+        note={
+          checking
+            ? "Checking session…"
+            : timedOut
+              ? "Signed out after 5 minutes of inactivity. Sign in again to continue."
+              : hint ?? undefined
+        }
+        busy={checking}
+      />
+    );
 
   return (
     <Desk
@@ -258,7 +284,11 @@ export default function AdminClient() {
       denied={denied}
       onSignOut={async () => {
         setDenied(null);
-        localStorage.removeItem(idleKey(session.access_token));
+        try {
+          localStorage.removeItem(idleKey(session.access_token));
+        } catch {
+          /* ignore a malformed leftover token */
+        }
         await supabase.auth.signOut();
       }}
     />
@@ -307,11 +337,23 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
         if (res.status === 401 && (json.error ?? "").toLowerCase().includes("sign in again")) setStep("password");
         return;
       }
-      beginAdminSession(json.access_token);
-      const { error: sessionError } = await supabase.auth.setSession({
+      try {
+        beginAdminSession(json.access_token);
+      } catch {
+        /* setSession below stamps the idle key from the live token */
+      }
+      const { data: started, error: sessionError } = await supabase.auth.setSession({
         access_token: json.access_token,
         refresh_token: json.refresh_token,
       });
+      if (started.session) {
+        try {
+          beginAdminSession(started.session.access_token);
+        } catch {
+          setError("Session expired. Sign in again.");
+          return;
+        }
+      }
       if (sessionError) setError("Session expired. Sign in again.");
     } catch {
       setError(step === "password" ? "Email or password is incorrect." : "That code is incorrect.");
@@ -357,7 +399,7 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
             type="email"
             autoComplete="username"
             required
-            disabled={disabled || busy || step === "code"}
+            disabled={disabled || step === "code"}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             className="mt-1.5 w-full rounded-md border border-[#cdd6d2] px-3 py-3 text-base outline-none focus:border-[#087549] focus:ring-2 focus:ring-green-100 disabled:bg-[#F3F7F4]"
@@ -370,7 +412,7 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
             type="password"
             autoComplete="current-password"
             required
-            disabled={disabled || busy || step === "code"}
+            disabled={disabled || step === "code"}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             className="mt-1.5 w-full rounded-md border border-[#cdd6d2] px-3 py-3 text-base outline-none focus:border-[#087549] focus:ring-2 focus:ring-green-100 disabled:bg-[#F3F7F4]"
@@ -387,7 +429,7 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
                 autoComplete="one-time-code"
                 pattern="[0-9]{6}"
                 required
-                disabled={disabled || busy}
+                disabled={disabled}
                 value={code}
                 onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
                 className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm tracking-[0.3em] outline-none focus:border-forest"
@@ -398,7 +440,7 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
           {error ? <p role="alert" className="mt-3 text-sm text-brand">{error}</p> : null}
           <button
             type="submit"
-            disabled={disabled || busy || working}
+            disabled={disabled || working}
             className="mt-7 min-h-12 w-full rounded-md bg-[#087549] px-4 py-3 font-semibold text-white hover:bg-[#065f3b] disabled:opacity-60"
           >
             {busy ? "Checking session…" : working ? (step === "code" ? "Checking…" : "Signing in…") : step === "code" ? "Confirm code" : "Sign in"}

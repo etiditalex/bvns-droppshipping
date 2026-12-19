@@ -10,6 +10,13 @@ export function browserClient(): SupabaseClient | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return null;
-  client = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "bvns-admin-auth" } });
+  client = createClient(url, key, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+      storageKey: "bvns-admin-auth",
+    },
+  });
   return client;
 }

@@ -100,7 +100,7 @@ export function DashboardStats({
               <Icon size={20} />
             </span>
             <div className="desk-spark" aria-hidden title="Last seven days">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" minWidth={40} minHeight={40}>
                 <LineChart
                   data={week}
                   margin={{ top: 5, right: 2, bottom: 4, left: 2 }}
@@ -155,7 +155,7 @@ export function DashboardStats({
           <span>Orders</span>
         </div>
         <div style={{ height: 205 }}>
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" minWidth={120} minHeight={160}>
             <LineChart
               data={points}
               margin={{ top: 8, right: 0, bottom: 2, left: 0 }}
@@ -214,7 +214,7 @@ export function DashboardStats({
         <div className="desk-area">
           <h3>Paid orders &middot; Last 7 days</h3>
           <div style={{ height: 210 }}>
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" minWidth={120} minHeight={160}>
               <AreaChart
                 data={week}
                 margin={{ top: 10, right: 12, left: 0, bottom: 3 }}

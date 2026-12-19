@@ -48,4 +48,18 @@ const c=tab();const stop=c.start();
 now+=200000;c.window.fire("touchstart");now+=100000;c.tick();assert.equal(c.expired(),0);
 stop();now+=199999;c.start();assert.equal(c.expired(),0);
 now+=1;c.document.fire("visibilitychange");assert.equal(c.expired(),1);
+
+function jwt(claims) {
+  return "hdr." + Buffer.from(JSON.stringify(claims)).toString("base64url") + ".sig";
+}
+const fat = jwt({ session_id: "sid-0", sub: "sub-0", extra: "++//??==0" });
+assert.match(fat.split(".")[1], /[-_]/);
+assert.notEqual(fat.split(".")[1].length % 4, 0);
+const d = tab();
+d.api.beginAdminSession(fat);
+assert.equal(d.api.activeAdminSession(fat), true);
+const onlySub = jwt({ sub: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee" });
+d.api.beginAdminSession(onlySub);
+assert.equal(d.api.activeAdminSession(onlySub), true);
+assert.equal(d.api.idleKey(fat), "bvns-admin-activity:sid-0");
 console.log("Passed: five-minute boundary, cross-tab activity, synthetic input, delayed click, reload, touch and wake.");

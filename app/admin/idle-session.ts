@@ -1,12 +1,19 @@
 export const ADMIN_IDLE_MS = 5 * 60 * 1000;
 
+function jwtPayload(token: string): { session_id?: string; sid?: string; sub?: string } {
+  const part = token.split(".")[1] ?? "";
+  const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+  return JSON.parse(atob(padded)) as { session_id?: string; sid?: string; sub?: string };
+}
+
 // Use the stable Supabase session identifier so refreshing a token cannot
 // restart the timer. This identifier is used only for local UI state.
 export function idleKey(token: string): string {
-  const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-  const { session_id } = JSON.parse(atob(payload));
-  if (!session_id) throw new Error("Missing admin session ID");
-  return "bvns-admin-activity:" + session_id;
+  const payload = jwtPayload(token);
+  const id = payload.session_id || payload.sid || payload.sub;
+  if (!id) throw new Error("Missing admin session ID");
+  return "bvns-admin-activity:" + id;
 }
 
 export function beginAdminSession(token: string) {

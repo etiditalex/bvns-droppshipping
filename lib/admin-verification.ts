@@ -18,10 +18,11 @@ function digest(value: string) {
 // Only use with a Supabase-verified token or the server's encrypted challenge.
 function session(token: string) {
   const payload = JSON.parse(
-    Buffer.from(token.split(".")[1], "base64url").toString(),
-  );
-  if (!payload.session_id || !payload.sub) throw Error("Missing session");
-  return digest(JSON.stringify([payload.sub, payload.session_id]));
+    Buffer.from(token.split(".")[1] ?? "", "base64url").toString(),
+  ) as { session_id?: string; sid?: string; jti?: string; sub?: string };
+  const sid = payload.session_id || payload.sid || payload.jti || payload.sub;
+  if (!payload.sub || !sid) throw Error("Missing session");
+  return digest(JSON.stringify([payload.sub, sid]));
 }
 export function markVerified(res: NextResponse, token: string) {
   const until = Date.now() + ttl * 1000;
@@ -32,7 +33,7 @@ export function markVerified(res: NextResponse, token: string) {
       path: "/api/admin",
       maxAge: ttl,
       httpOnly: true,
-      sameSite: "strict",
+      sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
     },
   );
@@ -40,12 +41,13 @@ export function markVerified(res: NextResponse, token: string) {
 }
 export function verified(req: Request, token: string) {
   try {
-    const value = req.headers
+    const raw = req.headers
       .get("cookie")
       ?.split(";")
       .map((c) => c.trim())
       .find((c) => c.startsWith(proofName + "="))
       ?.slice(proofName.length + 1);
+    const value = raw ? decodeURIComponent(raw) : "";
     if (!value || !/^\d{13}\.[a-f0-9]{64}$/.test(value)) return false;
     const [until, mac] = value.split(".");
     return (
@@ -111,7 +113,7 @@ export async function registerChallenge(
         .lt("attempts", 5)
         .select("sid")
         .single()
-    : await db.from("admin_code_checks").insert(row);
+    : await db.from("admin_code_checks").upsert(row, { onConflict: "sid" });
   return !result.error;
 }
 export async function consumeChallenge(c: AdminChallenge, correct: boolean) {
