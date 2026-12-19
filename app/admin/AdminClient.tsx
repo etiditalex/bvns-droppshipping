@@ -10,8 +10,9 @@ import { DashboardStats } from "./DashboardStats";
 import { OrderFigures, OrderBreakdown } from "./OrderBreakdown";
 import {display} from "@/lib/money";
 import Pricing from "./Pricing";
+import EmailCampaigns from "./EmailCampaigns";
 import SiteActivity from "./SiteActivity";
-import { Percent, Activity, Globe, Bell, Menu, LogOut, ChevronRight, Store, Truck, Download, ExternalLink, LayoutGrid, Package, Pencil, Plus, RefreshCw, Search, ShoppingBag, Trash2, Upload, X } from "lucide-react";
+import { Mail, Percent, Activity, Globe, Bell, Menu, LogOut, ChevronRight, Store, Truck, Download, ExternalLink, LayoutGrid, Package, Pencil, Plus, RefreshCw, Search, ShoppingBag, Trash2, Upload, X } from "lucide-react";
 import { browserClient } from "@/lib/supabase/browser";
 import { FULFILMENT_STATUSES } from "@/lib/fulfilment";
 import { shopSellingPrice } from "@/lib/dropship/catalog";
@@ -83,11 +84,12 @@ type PulledProduct = {
   category: string;
 };
 
-type View = "pricing" | "activity" | "ip" | "overview" | "orders" | "fulfilment" | "catalog" | "import";
+type View = "campaigns" | "pricing" | "activity" | "ip" | "overview" | "orders" | "fulfilment" | "catalog" | "import";
 type Api = (path: string, init?: RequestInit) => Promise<Record<string, unknown>>;
 
 const NAV: { id: Exclude<View, "fulfilment">; label: string; icon: typeof LayoutGrid }[] = [
   { id: "overview", label: "Overview", icon: LayoutGrid },
+  { id: "campaigns", label: "Email Campaigns", icon: Mail },
   { id: "activity", label: "Site Activity", icon: Activity },
   { id: "ip", label: "IP", icon: Globe },
   { id: "orders", label: "Orders", icon: ShoppingBag },
@@ -670,6 +672,7 @@ function Desk({
               {error}
             </p>
           ) : null}
+          {view === "campaigns" && !denied && <EmailCampaigns api={api} key={reloadKey} />}
           {view === "pricing" && !denied && <Pricing api={api} count={supplierCount} key={reloadKey} />}
           {(view==="activity"||view==="ip")&&!denied&&<SiteActivity key={view+reloadKey} api={api} ip={view==="ip"} />}
           {view === "overview" ? (

@@ -53,7 +53,7 @@ export async function POST(req: Request) {
     // Never undo a prior opt-out through the public signup form.
     const existing = await admin
       .from("newsletter_subscribers")
-      .select("unsubscribed_at")
+      .select("*")
       .eq("email", email)
       .single();
     if (existing.error || !existing.data) {
@@ -65,6 +65,20 @@ export async function POST(req: Request) {
     }
     if (existing.data.unsubscribed_at)
       return NextResponse.json({ ok: true, sent: false });
+    if (existing.data.campaign_only) {
+      const joined = await admin
+        .from("newsletter_subscribers")
+        .update({ campaign_only: false, created_at: new Date().toISOString() })
+        .eq("email", email)
+        .is("unsubscribed_at", null)
+        .select("email")
+        .single();
+      if (joined.error)
+        return NextResponse.json(
+          { error: "Newsletter unavailable." },
+          { status: 503 },
+        );
+    }
   }
   const sent = await sendNewsletterWelcome(email);
   if (sent.error || !sent.id)

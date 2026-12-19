@@ -29,7 +29,7 @@ function badge(p: Deal) {
   return discount ? discount + "% OFF" : "NEW";
 }
 export const HOT_DEALS_LIMIT = 10;
-export function hotDeals(products: Deal[], token: string) {
+export function hotDeals(products: Deal[], token: string, subject?: string) {
   const items = products.slice(0, HOT_DEALS_LIMIT);
   const unsubscribe =
     SITE_URL + "/api/newsletter/unsubscribe?token=" + encodeURIComponent(token);
@@ -75,9 +75,9 @@ ${table(`<td width="61%" bgcolor="#f7f7f7" style="text-align:left;padding:14px">
 <h2 style="color:${green};margin:42px 0 10px">${social.length ? "Follow Us" : "Explore BVNS"}</h2>
 <p style="font-size:14px;margin:0 0 26px">${social.length ? "Get new finds and shopping tips from BVNS." : "Browse the store or get help with delivery."}</p>
 ${table(links.map((l) => `<td style="padding:4px"><a class="tile" href="${esc(l.href)}" style="display:block;padding:34px 0;background:${l.color};color:white;font-weight:bold;text-decoration:none">${l.label} ↗</a></td>`).join(""))}
-<div style="padding:30px 0;color:#545454;font-size:12px">You subscribed to the BVNS Dropshipping newsletter.<br>Kenya &nbsp; | &nbsp; <a href="${unsubscribe}" style="color:#545454">Unsubscribe</a></div></div></div></body></html>`;
+<div style="padding:30px 0;color:#545454;font-size:12px">You opted in to BVNS marketing emails.<br>Kenya &nbsp; | &nbsp; <a href="${unsubscribe}" style="color:#545454">Unsubscribe</a></div></div></div></body></html>`;
   return {
-    subject: "BVNS Hot Deals | New arrivals in Kenya",
+    subject: subject || "BVNS Hot Deals | New arrivals in Kenya",
     html,
     text: [
       "BVNS Hot Deals",

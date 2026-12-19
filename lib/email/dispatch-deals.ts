@@ -14,7 +14,7 @@ export async function dispatchDeals(db: SupabaseClient, id: string) {
     .eq("id", id)
     .is("completed_at", null)
     .lt("lease_until", new Date().toISOString())
-    .select("product_ids,created_at,last_token")
+    .select("*")
     .maybeSingle();
   if (error) throw new Error("Unable to claim Hot Deals job");
   if (!job) return 0;
@@ -40,14 +40,23 @@ export async function dispatchDeals(db: SupabaseClient, id: string) {
       .lte("created_at", job.created_at)
       .order("unsubscribe_token")
       .limit(50);
+    if ("campaign_subject" in job) query = query.eq("campaign_only", false);
     if (cursor) query = query.gt("unsubscribe_token", cursor);
-    const { data: rows, error } = await query;
+    const {
+      data: rows,
+      error,
+    }: {
+      data: { email: string; unsubscribe_token: string }[] | null;
+      error: unknown;
+    } = job.campaign_subject
+      ? await db.rpc("campaign_batch", { campaign: id, cursor_token: cursor })
+      : await query;
     if (error) throw new Error("Hot Deals subscriber lookup failed");
-    if (!rows.length) break;
+    if (!rows?.length) break;
     const batch = rows.map((r) => ({
       from: resendFrom(),
       to: r.email,
-      ...hotDeals(items, r.unsubscribe_token),
+      ...hotDeals(items, r.unsubscribe_token, job.campaign_subject),
     }));
     const result = await resend.batch.send(batch, {
       idempotencyKey: "hot-" + id + "-" + (cursor || "start"),
@@ -59,7 +68,12 @@ export async function dispatchDeals(db: SupabaseClient, id: string) {
     cursor = rows[rows.length - 1].unsubscribe_token;
     const saved = await db
       .from("hot_deal_jobs")
-      .update({ last_token: cursor })
+      .update({
+        last_token: cursor,
+        ...(job.campaign_subject
+          ? { accepted_count: job.accepted_count + accepted + rows.length }
+          : {}),
+      })
       .eq("id", id)
       .eq("lease_until", lease)
       .select("id")

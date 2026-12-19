@@ -93,6 +93,8 @@ const worker = load("lib/email/dispatch-deals.ts", {
         send: async (mails) => {
           assert.equal(mails.length, 1);
           assert.equal(mails[0].to, rows[0].email);
+          if (job.campaign_subject)
+            assert.equal(mails[0].subject, job.campaign_subject);
           assert.match(mails[0].html, /25% OFF/);
           assert.ok(!mails[0].html.includes("<script>"));
           assert.ok(mails[0].headers["List-Unsubscribe"].includes(token));
@@ -123,6 +125,21 @@ async function test() {
   assert.equal(job.last_token, token);
   await cron.GET(req);
   assert.equal(sends, 1);
+  Object.assign(job, {
+    id: "csv-job",
+    campaign_subject: "BVNS Shoes and phones",
+    last_token: null,
+    completed_at: null,
+    accepted_count: 0,
+  });
+  db.rpc = async (name, args) => {
+    assert.equal(name, "campaign_batch");
+    assert.equal(args.campaign, job.id);
+    return { data: [rows[0]] };
+  };
+  assert.equal(await worker.dispatchDeals(db, job.id), 1);
+  assert.equal(job.accepted_count, 1);
+  assert.equal(sends, 2);
   const link = new Request(req.url + "?token=" + token);
   unsub.GET();
   assert.ok(!rows[0].unsubscribed_at);
