@@ -314,8 +314,7 @@ export default function ProductClient({
                 <p className="mb-2 text-xs font-semibold uppercase">Payment</p>
                 <p className="flex gap-2 text-gray-600">
                   <ShieldCheck className="h-5 w-5 shrink-0 text-forest" />
-                  Pay by card or mobile money through Paystack in Kenyan
-                  shillings.
+                  Pay in KES through Paystack or in USD with PayPal where available.
                 </p>
               </div>
             </div>

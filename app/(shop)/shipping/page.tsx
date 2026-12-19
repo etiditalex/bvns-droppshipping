@@ -31,7 +31,7 @@ export default function ShippingPage() {
       <section>
         <h2>What happens after you pay</h2>
         <p>
-          Once Paystack confirms your payment, BVNS places your order with the
+          Once the payment provider confirms your payment, BVNS places your order with the
           supplier. The supplier prepares the item and sends it to the delivery
           address you provided. A payment receipt confirms that you paid. Your
           order status tells you whether the item has shipped.

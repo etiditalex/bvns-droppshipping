@@ -922,7 +922,7 @@ function Orders({
     <div>
       <PageTitle
         title="Orders"
-        lede="Paid orders are ready to buy from suppliers. Review means Paystack settled a different amount. Pending has not been paid."
+        lede="Paid orders are ready to buy from suppliers. Check review orders before fulfilment. Pending has not been paid."
       />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {filters.map(([value, label]) => (
@@ -987,7 +987,7 @@ function Fulfilment({ order, api, onSaved }: { order: OrderRow; api: Api; onSave
             <Pill tone={order.fulfilment_status}>{order.fulfilment_status}</Pill>
           </div>
           <p className="mt-4 text-[28px] font-bold leading-8">{kes(order.total_kes)}</p>
-          {order.currency==="USD"&&order.charge_subunit&&<p>Paystack checkout {display(order.charge_subunit,"USD")}</p>}
+          {order.currency==="USD"&&order.charge_subunit&&<p>{order.reference.startsWith("bvns-pp-")?"PayPal":"Paystack"} checkout {display(order.charge_subunit,"USD")}</p>}
           <p className="mt-3 text-base font-semibold">{order.customer_name}</p>
           <p className="mt-1 text-[13px] text-ink-muted">
             <a className="underline" href={`tel:+${order.phone}`}>+{order.phone}</a>
@@ -1001,7 +1001,7 @@ function Fulfilment({ order, api, onSaved }: { order: OrderRow; api: Api; onSave
           </p>
           {order.status === "review" ? (
             <p className="mt-3 rounded-lg bg-[#FEF3C7] px-3 py-2 text-xs text-[#92400E]">
-              Paystack reported {order.paid_amount_kes != null ? kes(order.paid_amount_kes) : "a different amount"}. Check the transaction before fulfilling.
+              {order.reference.startsWith("bvns-pp-")?"PayPal payment requires verification. Sandbox payments must not be fulfilled.":"Check the Paystack amount."} Check the transaction before fulfilling.
             </p>
           ) : (
             <p className="mt-3 text-[13px] text-forest">

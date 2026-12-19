@@ -20,3 +20,13 @@ export function display(amount: number, currency: Currency) {
         })
     : "KSh " + (amount / 100).toLocaleString("en-KE");
 }
+export function usdCents(kesMinor: number, rate: number) {
+  const scaled = Math.round(rate * 10000);
+  if (
+    !Number.isSafeInteger(kesMinor * 10000) ||
+    !Number.isSafeInteger(scaled) ||
+    scaled <= 0
+  )
+    return 0;
+  return Math.round((kesMinor * 10000) / scaled);
+}

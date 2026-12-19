@@ -5,7 +5,8 @@ import { adminClient } from "@/lib/supabase/admin";
 import { parseCheckoutLines, priceCart } from "@/lib/orders";
 import { initializePaystack, paystackConfigured } from "@/lib/paystack";
 import { checkCheckoutRateLimit, getClientIp } from "@/lib/rate-limit";
-import { minimumCharge, display } from "@/lib/money";
+import { paypalRate, startPaypal } from "@/lib/paypal";
+import { minimumCharge, display, usdCents } from "@/lib/money";
 import { SHOP_SHIPPING_KES } from "@/lib/dropship/shipping";
 import { SITE_NAME } from "@/lib/site";
 
@@ -100,9 +101,16 @@ export async function POST(req: Request) {
     );
 
   const currency = body.currency;
-  if (currency !== "KES")
+  const paypal = body.provider === "paypal";
+  const rate = paypalRate();
+  if (
+    paypal
+      ? currency !== "USD" || !rate || rate !== body.rate
+      : currency !== "KES" ||
+        (body.provider !== undefined && body.provider !== "paystack")
+  )
     return NextResponse.json(
-      { error: "Only KES payments are available. Refresh your cart." },
+      { error: "Payment options or exchange rate changed. Refresh your cart." },
       { status: 409 },
     );
   const lines = parseCheckoutLines(body.cart);
@@ -113,7 +121,7 @@ export async function POST(req: Request) {
     );
 
   const admin = adminClient();
-  if (!admin || !paystackConfigured()) {
+  if (!admin || (!paypal && !paystackConfigured())) {
     return NextResponse.json(
       { error: "Checkout is not available right now." },
       { status: 503 },
@@ -142,7 +150,7 @@ export async function POST(req: Request) {
   }
 
   const total = priced.subtotal + SHOP_SHIPPING_KES;
-  const amount = total * 100;
+  const amount = paypal ? usdCents(total * 100, rate!) : total * 100;
   if (
     !Number.isSafeInteger(amount) ||
     amount <= 0 ||
@@ -155,17 +163,17 @@ export async function POST(req: Request) {
       },
       { status: 409 },
     );
-  if (amount < minimumCharge.KES)
+  if (!paypal && amount < minimumCharge.KES)
     return NextResponse.json(
       {
         error:
           "Paystack requires at least " +
-          display(minimumCharge.KES, currency) +
+          display(minimumCharge.KES, "KES") +
           ". Add items to continue.",
       },
       { status: 400 },
     );
-  const reference = `bvns-${crypto.randomUUID().replace(/-/g, "")}`;
+  const reference = `bvns-${paypal ? "pp-" : ""}${crypto.randomUUID().replace(/-/g, "")}`;
 
   const { error: insertError } = await admin.from("orders").insert({
     reference,
@@ -182,6 +190,13 @@ export async function POST(req: Request) {
     shipping_kes: SHOP_SHIPPING_KES,
     total_kes: total,
     currency,
+    ...(paypal
+      ? {
+          paypal_environment: process.env.PAYPAL_ENV,
+          charge_subunit: amount,
+          paypal_usd_to_kes: rate,
+        }
+      : {}),
   });
   if (insertError) {
     console.error("checkout: order insert failed", insertError.message);
@@ -195,30 +210,49 @@ export async function POST(req: Request) {
     process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin
   ).replace(/\/$/, "");
   const itemCount = priced.items.reduce((sum, item) => sum + item.quantity, 0);
-  const paystack = await initializePaystack({
-    email,
-    amountSubunit: amount,
-    reference,
-    callbackUrl: `${origin}/cart?ref=${encodeURIComponent(reference)}`,
-    metadata: {
-      order_reference: reference,
-      custom_fields: [
-        { display_name: "Store", variable_name: "store", value: SITE_NAME },
-        {
-          display_name: "Order",
-          variable_name: "order",
-          value: reference.slice(-10).toUpperCase(),
-        },
-        {
-          display_name: "Items",
-          variable_name: "items",
-          value: String(itemCount),
-        },
-      ],
-    },
-  }).catch(() => null);
+  const payment = await (
+    paypal
+      ? startPaypal(admin, reference, amount, {
+          name: firstName + " " + lastName,
+          address,
+          town,
+        })
+      : initializePaystack({
+          email,
+          amountSubunit: amount,
+          reference,
+          callbackUrl: `${origin}/cart?ref=${encodeURIComponent(reference)}`,
+          metadata: {
+            order_reference: reference,
+            custom_fields: [
+              {
+                display_name: "Store",
+                variable_name: "store",
+                value: SITE_NAME,
+              },
+              {
+                display_name: "Order",
+                variable_name: "order",
+                value: reference.slice(-10).toUpperCase(),
+              },
+              {
+                display_name: "Items",
+                variable_name: "items",
+                value: String(itemCount),
+              },
+            ],
+          },
+        })
+  ).catch((err) => {
+    console.error(
+      "Payment initialization failed",
+      paypal ? "paypal" : "paystack",
+      paypal && err instanceof Error ? err.message : "",
+    );
+    return null;
+  });
 
-  if (!paystack) {
+  if (!payment) {
     await admin
       .from("orders")
       .update({ status: "failed" })
@@ -232,6 +266,6 @@ export async function POST(req: Request) {
 
   return NextResponse.json({
     reference,
-    authorization_url: paystack.authorizationUrl,
+    authorization_url: payment.authorizationUrl,
   });
 }

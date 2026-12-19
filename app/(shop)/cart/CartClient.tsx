@@ -17,7 +17,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { formatKes as format } from "@/lib/dropship/catalog";
-import { display, quote, minimumCharge } from "@/lib/money";
+import { display, quote, minimumCharge, usdCents } from "@/lib/money";
 import { useCart } from "@/contexts/CartContext";
 import { canOptimizeRemoteImage } from "@/lib/image-hosts";
 import { DELIVERY_WINDOW, SHOP_SHIPPING_KES } from "@/lib/dropship/shipping";
@@ -31,10 +31,22 @@ import { WHATSAPP_NUMBER } from "@/lib/site";
 
 type OrderStatus = "pending" | "paid" | "failed" | "review";
 
-const REFERENCE_PATTERN = /^bvns-[a-f0-9]{32}$/;
+const REFERENCE_PATTERN = /^bvns-(?:pp-)?[a-f0-9]{32}$/;
 
 export default function CartClient() {
   const searchParams = useSearchParams();
+  const token = searchParams?.get("token");
+  const [config, setConfig] = useState<{
+    rate: number | null;
+    sandbox: boolean;
+  }>({ rate: null, sandbox: false });
+  const [paypal, setPaypal] = useState(false);
+  useEffect(() => {
+    fetch("/api/paypal", { cache: "no-store" })
+      .then((r) => r.json())
+      .then(setConfig)
+      .catch(() => {});
+  }, []);
   const rawRef = searchParams?.get("ref") ?? null;
   const ref = rawRef && REFERENCE_PATTERN.test(rawRef) ? rawRef : null;
 
@@ -70,10 +82,15 @@ export default function CartClient() {
     const poll = async () => {
       attempts += 1;
       try {
-        const res = await fetch(
-          `/api/checkout/status?ref=${encodeURIComponent(ref)}`,
-          { cache: "no-store" },
-        );
+        const res = ref.startsWith("bvns-pp-")
+          ? await fetch("/api/paypal", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ reference: ref, token }),
+            })
+          : await fetch(`/api/checkout/status?ref=${encodeURIComponent(ref)}`, {
+              cache: "no-store",
+            });
         const json = (await res.json()) as { status?: OrderStatus };
         if (cancelled) return;
         if (json.status) setOrderStatus(json.status);
@@ -94,12 +111,13 @@ export default function CartClient() {
     };
     // clearCart is stable enough for this one-shot confirmation; re-running would restart polling.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ref]);
+  }, [ref, token]);
 
   const currency = "KES";
   const shown = quote(cart, SHOP_SHIPPING_KES);
   const totalLabel = display(shown.total, currency);
-  const belowMinimum = shown.total < minimumCharge.KES;
+  const usd = config.rate ? usdCents(shown.total, config.rate) : 0;
+  const belowMinimum = paypal ? usd < 1 : shown.total < minimumCharge.KES;
 
   const onCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -119,8 +137,10 @@ export default function CartClient() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          currency,
-          expectedAmount: shown.total,
+          provider: paypal ? "paypal" : "paystack",
+          rate: paypal ? config.rate : undefined,
+          currency: paypal ? "USD" : currency,
+          expectedAmount: paypal ? usd : shown.total,
           customer: { firstName, lastName, email, phone, town, address, notes },
           cart: cart.map((item) => ({
             id: item.id,
@@ -149,7 +169,7 @@ export default function CartClient() {
           : new Error();
       }
       if (json.authorization_url?.startsWith("https://")) {
-        window.location.href = json.authorization_url;
+        window.location.assign(json.authorization_url);
         return;
       }
       throw new Error();
@@ -192,6 +212,11 @@ export default function CartClient() {
           </p>
         </div>
 
+        {searchParams?.get("paypal") === "cancelled" && (
+          <p role="status" className="mb-4 rounded-xl bg-amber-50 p-4">
+            PayPal checkout cancelled. Your cart is saved.
+          </p>
+        )}
         {ref && orderStatus ? (
           <div className="mb-6">
             {orderStatus === "paid" || orderStatus === "review" ? (
@@ -199,12 +224,14 @@ export default function CartClient() {
                 <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-700" />
                 <div>
                   <p className="text-lg font-bold text-gray-900">
-                    Payment received. Thank you!
+                    {orderStatus === "review"
+                      ? "Payment under review"
+                      : "Payment received. Thank you!"}
                   </p>
                   <p className="mt-1 text-gray-700">
-                    We will place your order with the supplier and contact you
-                    with delivery updates. Paystack has emailed your payment
-                    receipt.
+                    {orderStatus === "review"
+                      ? "Please contact BVNS with your order reference before making another payment."
+                      : "We will contact you with delivery updates."}
                   </p>
                   <p className="mt-2 text-sm text-gray-600">
                     Order reference:{" "}
@@ -515,9 +542,45 @@ export default function CartClient() {
                         />
                       </div>
 
-                      <p className="rounded-lg bg-gray-50 p-3 text-xs text-gray-600">
-                        Pay securely in KES by card or mobile money through Paystack.
-                      </p>
+                      <fieldset className="grid gap-2" disabled={submitting}>
+                        <legend className="mb-2 font-semibold">
+                          Payment method
+                        </legend>
+                        <label className="flex items-center gap-3 rounded-xl border p-3 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="provider"
+                            checked={!paypal}
+                            onChange={() => setPaypal(false)}
+                          />
+                          <span>
+                            <strong>Paystack · KES</strong>
+                            <small className="block">
+                              Card or mobile money · {totalLabel}
+                            </small>
+                          </span>
+                        </label>
+                        {config.rate && (
+                          <label className="flex items-center gap-3 rounded-xl border p-3 cursor-pointer">
+                            <input
+                              type="radio"
+                              name="provider"
+                              checked={paypal}
+                              onChange={() => setPaypal(true)}
+                            />
+                            <span>
+                              <strong className="text-[#003087]">
+                                PayPal · USD{" "}
+                                {config.sandbox ? "(Sandbox test)" : ""}
+                              </strong>
+                              <small className="block">
+                                {display(usd, "USD")} · 1 USD = KSh{" "}
+                                {config.rate}
+                              </small>
+                            </span>
+                          </label>
+                        )}
+                      </fieldset>
 
                       {error ? (
                         <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-red-700">
@@ -590,8 +653,10 @@ export default function CartClient() {
                       {belowMinimum && (
                         <p role="alert" className="text-sm text-red-700">
                           Minimum payment{" "}
-                          {display(minimumCharge.KES, currency)}.{" "}
-                          Add items to continue.
+                          {paypal
+                            ? "US$0.01"
+                            : display(minimumCharge.KES, currency)}
+                          . Add items to continue.
                         </p>
                       )}
                       <button
@@ -606,6 +671,8 @@ export default function CartClient() {
                             <Loader2 className="h-5 w-5 animate-spin" />
                             Starting payment…
                           </>
+                        ) : paypal ? (
+                          "Pay " + display(usd, "USD") + " with PayPal"
                         ) : (
                           "Pay " + totalLabel + " with Paystack"
                         )}

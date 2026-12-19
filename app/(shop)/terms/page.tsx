@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 const title = `Terms and Conditions | ${SITE_NAME}`;
-const description = `Terms for buying from ${SITE_NAME}: Kenya shilling prices, Paystack checkout, delivery to Kenya, and returns.`;
+const description = `Terms for buying from ${SITE_NAME}: Kenya shilling prices, Paystack and PayPal checkout, delivery to Kenya, and returns.`;
 
 export const metadata = pageMetadata({
   title,
@@ -43,7 +43,7 @@ export default function TermsPage() {
         <h2>Prices and payment</h2>
         <ul>
           <li>Prices are in Kenya shillings and are confirmed when you check out.</li>
-          <li>Payment is processed by Paystack. We do not see or store your card details.</li>
+          <li>Paystack processes KES payments. Where available, PayPal processes USD payments at the exchange rate shown before checkout. We do not see or store your card details.</li>
           <li>Import duties or charges may apply to some shipments. Ask us before ordering if you need them confirmed.</li>
         </ul>
 

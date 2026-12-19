@@ -23,7 +23,7 @@ const sections = [
     "Google sign-in. When you choose Google, we verify your sign-in and store your Google account identifier and verified email to create or match your BVNS account. We do not receive your Google password.",
     "Passkeys. If you add a passkey, we store its identifier, public key, verification counter and dates of creation and use. Your device handles your fingerprint, face or PIN. BVNS never receives them. You can remove a passkey in My Account.",
     "Shopping and delivery details. We collect the items, sizes, colours and quantities you select, your name, phone number, town, address and any delivery notes you enter. Include only details that will help the courier reach you.",
-    "Payments. We record your order reference, amount, payment status and transaction details returned by Paystack. Paystack handles your card or mobile money payment. BVNS does not store your full card number or PIN.",
+    "Payments. We record your order reference, amount, payment status and transaction details returned by Paystack or PayPal. The selected provider handles your payment. BVNS does not store your full card number or PIN.",
     "Browsing and support. We process search terms to find products and use IP addresses to limit repeated requests. If you contact us, we receive the details you choose to share, such as a description of a missing item or a photo of a damaged parcel.",
   ],
   [
@@ -36,7 +36,7 @@ const sections = [
   [
     "sharing",
     "Who receives your information",
-    "Supabase supports account and order storage. Resend delivers verification codes and newsletter emails. Paystack receives your checkout email, payment amount and order reference to process and confirm payment.",
+    "Supabase supports account and order storage. Resend delivers verification codes and newsletter emails. Paystack receives your checkout email, payment amount and order reference to process and confirm payment. If you choose PayPal, we share your delivery name, address, order reference and USD total with PayPal.",
     "Suppliers and delivery partners receive the details needed to fulfil your order, such as your selected items, name, phone number and delivery address. A supplier search may also send your search terms to a marketplace such as AliExpress. Avoid entering personal details in the search bar.",
     "If you choose WhatsApp or a social media link, the platform processes information under its own privacy policy. Review the message and any order details before sending.",
   ],
