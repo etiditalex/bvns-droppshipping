@@ -1,5 +1,6 @@
 "use client";
 
+import CheckoutProblem from "./error";
 import { AccountDialog } from "@/components/AccountTrigger";
 import { useCustomer } from "@/components/CustomerAccount";
 import { useEffect, useState } from "react";
@@ -8,7 +9,6 @@ import {
   Trash2,
   Plus,
   Minus,
-  ArrowLeft,
   AlertCircle,
   CheckCircle2,
   Loader2,
@@ -192,26 +192,10 @@ export default function CartClient() {
       )}`
     : null;
 
+  if (accountError && !ref && cart.length) return <CheckoutProblem />;
   return (
     <div className="purchase-body">
       <div className="purchase-wrap">
-        <div className="mb-4">
-          <Link
-            href="/"
-            className="mb-4 inline-flex items-center gap-2 font-semibold text-forest hover:text-forest-dark"
-          >
-            <ArrowLeft className="h-5 w-5" />
-            <span>Continue shopping</span>
-          </Link>
-          <h1 className="text-2xl font-semibold text-[#191919]">
-            Shopping cart
-          </h1>
-          <p className="mt-2 text-gray-600">
-            {getTotalItems()} {getTotalItems() === 1 ? "item" : "items"} in your
-            cart
-          </p>
-        </div>
-
         {searchParams?.get("paypal") === "cancelled" && (
           <p role="status" className="mb-4 rounded-xl bg-amber-50 p-4">
             PayPal checkout cancelled. Your cart is saved.
@@ -272,7 +256,7 @@ export default function CartClient() {
         ) : null}
 
         {cart.length === 0 ? (
-          <div className="rounded-xl bg-white p-12 text-center shadow-sm">
+          <div className="py-8 text-center">
             <ShoppingCart className="mx-auto mb-4 h-20 w-20 text-gray-300" />
             <h2 className="mb-2 text-2xl font-bold text-gray-900">
               Your cart is empty
@@ -287,6 +271,7 @@ export default function CartClient() {
         ) : (
           <div className="cart-layout">
             <div className="min-w-0 space-y-3">
+              <h2 className="px-1 text-lg font-semibold">Your products</h2>
               {cart.map((item) => (
                 <div
                   key={item.key}
@@ -385,7 +370,7 @@ export default function CartClient() {
             </div>
 
             <div className="purchase-panel cart-checkout">
-              <h2>Checkout</h2>
+              <h2>Order summary</h2>
               <div className="mb-5 flex flex-wrap justify-between gap-2 border-b pb-4">
                 <span>Order total ({getTotalItems()})</span>
                 <strong className="text-lg">{totalLabel}</strong>

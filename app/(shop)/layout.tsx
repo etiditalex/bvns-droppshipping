@@ -1,3 +1,4 @@
+import CheckoutFrame from "@/components/CheckoutFrame";
 import CookieBanner from "@/components/CookieBanner";
 import "../market.css";
 import { Suspense } from "react";
@@ -6,17 +7,36 @@ import MobileDock from "@/components/MobileDock";
 import ShopFooter from "@/components/ShopFooter";
 import { getShopDepartments } from "@/lib/dropship/departments-server";
 
-export default async function ShopLayout({ children }: { children: React.ReactNode }) {
+export default async function ShopLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const departments = await getShopDepartments();
   return (
-    <div className="min-h-screen bg-white pb-[calc(4rem+env(safe-area-inset-bottom))] text-ink md:pb-0">
-      <Suspense fallback={null}><CookieBanner /></Suspense>
-      <Suspense fallback={<div className="h-28 border-b border-hairline bg-white" />}>
-        <MarketHeader departments={departments} />
+    <>
+      <Suspense fallback={null}>
+        <CookieBanner />
       </Suspense>
-      <main>{children}</main>
-      <ShopFooter />
-      <MobileDock />
-    </div>
+      <CheckoutFrame
+        header={
+          <Suspense
+            fallback={
+              <div className="h-28 border-b border-hairline bg-white" />
+            }
+          >
+            <MarketHeader departments={departments} />
+          </Suspense>
+        }
+        footer={
+          <>
+            <ShopFooter />
+            <MobileDock />
+          </>
+        }
+      >
+        {children}
+      </CheckoutFrame>
+    </>
   );
 }
