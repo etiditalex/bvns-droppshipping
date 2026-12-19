@@ -497,8 +497,14 @@ export default function CartClient() {
                         setError(null);
                       }}
                     />
-                    <span className="payment-mark mpesa">M-PESA</span>
-                    <strong>M-PESA</strong>
+                    <Image
+                      src="/paystack.svg"
+                      alt="Paystack"
+                      width={116}
+                      height={21}
+                      className="checkout-paystack"
+                      unoptimized
+                    />
                   </label>
                   <label>
                     <input
@@ -520,6 +526,12 @@ export default function CartClient() {
                         <i aria-label="Mastercard" role="img" />
                       </span>
                     </span>
+                  </label>
+                  <label className="checkout-unavailable">
+                    <input type="radio" disabled />
+                    <span className="payment-mark" aria-hidden="true">G Pay</span>
+                    <strong>Google Pay</strong>
+                    <span>Unavailable</span>
                   </label>
                   {config.rate && (
                     <label>

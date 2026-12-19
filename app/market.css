@@ -785,7 +785,10 @@ html:has(.purchase-dialog[open]) {
 .payment-choices strong{font-size:16px;font-weight:650}
 .payment-choices small{display:block;margin-top:4px;color:#555}
 .payment-mark,.card-brands>*{width:32px;height:23px;border:1px solid #eee;border-radius:3px;display:grid;place-items:center;background:white}
-.mpesa{font-size:7px;color:#078644;font-weight:800}
+.payment-choices .checkout-paystack{width:116px;height:auto;margin-left:2px}
+.payment-choices .checkout-unavailable{color:#737373;font-size:12px;gap:clamp(6px,2vw,12px);flex-wrap:wrap}
+.checkout-unavailable .payment-mark{font-size:10px}
+.payment-choices .checkout-unavailable input{cursor:not-allowed}
 .pp{font-weight:900;font-style:italic;color:#003087;text-shadow:2px 2px #40b8ec;font-size:17px}
 .card-brands{display:flex;gap:5px;margin-top:8px}
 .card-brands>*{width:26px;height:16px;color:#1f42aa;font-size:9px;font-style:italic}
