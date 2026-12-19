@@ -10,6 +10,10 @@ import {
   Plus,
   Minus,
   AlertCircle,
+  CreditCard,
+  ShieldCheck,
+  LockKeyhole,
+  ChevronDown,
   CheckCircle2,
   Loader2,
 } from "lucide-react";
@@ -40,7 +44,23 @@ export default function CartClient() {
     rate: number | null;
     sandbox: boolean;
   }>({ rate: null, sandbox: false });
-  const [paypal, setPaypal] = useState(false);
+  const [method, setMethod] = useState<
+    "mobile_money" | "card" | "paypal" | null
+  >(null);
+  const paypal = method === "paypal";
+  const [editing, setEditing] = useState(false);
+  const [hasAddress, setHasAddress] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  function editAddress() {
+    if (!email) {
+      setSignInOpen(true);
+      return;
+    }
+    setEditing(true);
+    requestAnimationFrame(() =>
+      document.getElementById("cart-first-name")?.focus(),
+    );
+  }
   useEffect(() => {
     fetch("/api/paypal", { cache: "no-store" })
       .then((r) => r.json())
@@ -124,6 +144,15 @@ export default function CartClient() {
     if (cart.length === 0) return;
     setError(null);
 
+    if (!email || !hasAddress || editing) {
+      editAddress();
+      return;
+    }
+    if (!method) {
+      setError("Choose a payment method.");
+      document.getElementById("pay-mobile")?.focus();
+      return;
+    }
     if (!agreedToTerms) {
       setError("Please agree to the Terms and Conditions before continuing.");
       return;
@@ -138,6 +167,7 @@ export default function CartClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           provider: paypal ? "paypal" : "paystack",
+          channel: paypal ? undefined : method,
           rate: paypal ? config.rate : undefined,
           currency: paypal ? "USD" : currency,
           expectedAmount: paypal ? usd : shown.total,
@@ -269,414 +299,465 @@ export default function CartClient() {
             </Link>
           </div>
         ) : (
-          <div className="cart-layout">
-            <div className="min-w-0 space-y-3">
-              <h2 className="px-1 text-lg font-semibold">Your products</h2>
-              {cart.map((item) => (
-                <div
-                  key={item.key}
-                  className="grid grid-cols-[5rem_minmax(0,1fr)] gap-3 purchase-panel sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-5"
-                >
-                  <div className="relative aspect-square w-full">
-                    {item.image ? (
-                      <Image
-                        src={item.image}
-                        alt={item.name}
-                        fill
-                        sizes="128px"
-                        referrerPolicy="no-referrer"
-                        unoptimized={!canOptimizeRemoteImage(item.image)}
-                        className="rounded-lg object-scale-down object-center p-1"
-                      />
-                    ) : null}
-                  </div>
-                  <div className="flex flex-1 flex-col justify-between">
-                    <div>
-                      <h3 className="mb-1 text-base font-medium text-gray-900 sm:text-lg">
-                        {item.name}
-                      </h3>
-                      <p className="mb-1 text-sm text-gray-600">
-                        {item.category}
-                      </p>
-                      {item.size || item.color ? (
-                        <p className="mb-1 text-xs text-gray-500">
-                          {item.size ? `Size: ${item.size}` : ""}
-                          {item.size && item.color ? " • " : ""}
-                          {item.color ? `Color: ${item.color}` : ""}
-                        </p>
-                      ) : null}
-                      <p className="text-xl font-bold text-ink">
-                        {format(item.price)}
-                      </p>
+          <div className="order-grid">
+            <div className="order-column">
+              <section className="order-box">
+                <h2>Shipping address</h2>
+                {editing && email ? (
+                  <form
+                    className="space-y-4 pt-4"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (
+                        !firstName.trim() ||
+                        !lastName.trim() ||
+                        !town.trim() ||
+                        !phone.trim() ||
+                        address.trim().length < 5
+                      ) {
+                        setError(
+                          "Complete all shipping details and enter a full delivery address.",
+                        );
+                        return;
+                      }
+                      setHasAddress(true);
+                      setEditing(false);
+                      setError(null);
+                    }}
+                  >
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <label
+                          htmlFor="cart-first-name"
+                          className="mb-2 block text-sm font-medium text-gray-700"
+                        >
+                          First name
+                        </label>
+                        <input
+                          id="cart-first-name"
+                          className="field"
+                          value={firstName}
+                          onChange={(e) => setFirstName(e.target.value)}
+                          autoComplete="given-name"
+                          required
+                          maxLength={60}
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="cart-last-name"
+                          className="mb-2 block text-sm font-medium text-gray-700"
+                        >
+                          Last name
+                        </label>
+                        <input
+                          id="cart-last-name"
+                          className="field"
+                          value={lastName}
+                          onChange={(e) => setLastName(e.target.value)}
+                          autoComplete="family-name"
+                          required
+                          maxLength={60}
+                        />
+                      </div>
                     </div>
-                    <div className="mt-3 flex items-center justify-between">
-                      <div className="flex items-center gap-3">
+                    <div>
+                      <label
+                        htmlFor="cart-email"
+                        className="mb-2 block text-sm font-medium text-gray-700"
+                      >
+                        Email
+                      </label>
+                      <input
+                        id="cart-email"
+                        type="email"
+                        className="field"
+                        value={email}
+                        readOnly
+                        autoComplete="email"
+                        placeholder="you@example.com"
+                        required
+                        maxLength={120}
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="cart-phone"
+                        className="mb-2 block text-sm font-medium text-gray-700"
+                      >
+                        Phone number
+                      </label>
+                      <input
+                        id="cart-phone"
+                        type="tel"
+                        className="field"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        autoComplete="tel"
+                        placeholder="07XXXXXXXX"
+                        required
+                        maxLength={20}
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="cart-town"
+                        className="mb-2 block text-sm font-medium text-gray-700"
+                      >
+                        Town / county
+                      </label>
+                      <input
+                        id="cart-town"
+                        className="field"
+                        value={town}
+                        onChange={(e) => setTown(e.target.value)}
+                        autoComplete="address-level2"
+                        placeholder="e.g. Nairobi"
+                        required
+                        maxLength={80}
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="cart-address"
+                        className="mb-2 block text-sm font-medium text-gray-700"
+                      >
+                        Delivery address
+                      </label>
+                      <textarea
+                        id="cart-address"
+                        className="field min-h-[80px]"
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        autoComplete="street-address"
+                        placeholder="Street, building, apartment, landmark"
+                        required
+                        maxLength={300}
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="cart-notes"
+                        className="mb-2 block text-sm font-medium text-gray-700"
+                      >
+                        Order notes (optional)
+                      </label>
+                      <textarea
+                        id="cart-notes"
+                        className="field min-h-[60px]"
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
+                        maxLength={500}
+                      />
+                    </div>
+                    <button className="btn-primary" type="submit">
+                      Use this address
+                    </button>
+                  </form>
+                ) : (
+                  <div className="shipping-line">
+                    {hasAddress && (
+                      <p>
+                        <strong>
+                          {firstName} {lastName}
+                        </strong>{" "}
+                        · {phone}
+                        <br />
+                        {address}, {town}, Kenya
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      className="order-link"
+                      disabled={accountEmail === null || submitting}
+                      onClick={editAddress}
+                    >
+                      {hasAddress ? (
+                        "Edit address"
+                      ) : (
+                        <>
+                          <Plus size={19} strokeWidth={1.5} /> Add new address
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+              </section>
+              <section className="order-box payment-choices">
+                <h2>Payment Methods</h2>
+                <fieldset disabled={submitting} aria-label="Payment methods">
+                  <label>
+                    <input
+                      id="pay-mobile"
+                      type="radio"
+                      name="provider"
+                      checked={method === "mobile_money"}
+                      onChange={() => {
+                        setMethod("mobile_money");
+                        setError(null);
+                      }}
+                    />
+                    <span className="payment-mark mpesa">M-PESA</span>
+                    <strong>M-PESA</strong>
+                  </label>
+                  <label>
+                    <input
+                      type="radio"
+                      name="provider"
+                      checked={method === "card"}
+                      onChange={() => {
+                        setMethod("card");
+                        setError(null);
+                      }}
+                    />
+                    <span className="payment-mark">
+                      <CreditCard size={20} />
+                    </span>
+                    <span>
+                      <strong>Add a new card</strong>
+                      <span className="card-brands">
+                        <b>VISA</b>
+                        <i aria-label="Mastercard" role="img" />
+                      </span>
+                    </span>
+                  </label>
+                  {config.rate && (
+                    <label>
+                      <input
+                        type="radio"
+                        name="provider"
+                        checked={paypal}
+                        onChange={() => {
+                          setMethod("paypal");
+                          setError(null);
+                        }}
+                      />
+                      <span className="payment-mark pp">P</span>
+                      <span>
+                        <strong>PayPal</strong>
+                        {config.sandbox ? " (Sandbox test)" : ""}
+                        {paypal && (
+                          <small>
+                            {display(usd, "USD")} · 1 USD = KSh {config.rate}
+                          </small>
+                        )}
+                      </span>
+                    </label>
+                  )}
+                </fieldset>
+              </section>
+              <section className="order-box shipment">
+                <div className="shipment-row">
+                  <h2>
+                    <span>Choice</span> Shipped by BVNS
+                  </h2>
+                  <button
+                    type="button"
+                    className="order-link"
+                    aria-expanded={expanded}
+                    onClick={() => setExpanded(!expanded)}
+                  >
+                    {expanded ? "Hide" : "View"} ({getTotalItems()})
+                  </button>
+                </div>
+                <div className="shipment-products">
+                  {cart.map((item) => (
+                    <div className="parcel" key={item.key}>
+                      <button
+                        type="button"
+                        aria-label={"View " + item.name}
+                        title={item.name}
+                        onClick={() => setExpanded(true)}
+                        className="parcel-photo"
+                      >
+                        {item.image ? (
+                          <Image
+                            src={item.image}
+                            alt={item.name}
+                            fill
+                            sizes="120px"
+                            unoptimized={!canOptimizeRemoteImage(item.image)}
+                            referrerPolicy="no-referrer"
+                            className="object-contain"
+                          />
+                        ) : (
+                          item.name
+                        )}
+                      </button>
+                      <strong>{format(item.price)}</strong>
+                      <div className="parcel-qty">
                         <button
-                          type="button"
+                          aria-label="Decrease quantity"
+                          disabled={submitting || item.quantity <= 1}
                           onClick={() =>
                             updateQuantity(item.key, item.quantity - 1)
                           }
-                          className="flex h-8 w-8 items-center justify-center rounded bg-red-50 hover:bg-red-100"
-                          aria-label="Decrease quantity"
                         >
-                          <Minus className="h-4 w-4 text-gray-700" />
+                          <Minus size={14} />
                         </button>
-                        <span className="w-8 text-center text-lg font-semibold text-gray-900">
-                          {item.quantity}
-                        </span>
+                        {item.quantity}
                         <button
-                          type="button"
-                          disabled={item.quantity >= MAX_LINE_QUANTITY}
+                          aria-label="Increase quantity"
+                          disabled={
+                            submitting || item.quantity >= MAX_LINE_QUANTITY
+                          }
                           onClick={() =>
                             updateQuantity(item.key, item.quantity + 1)
                           }
-                          className="flex h-8 w-8 items-center justify-center rounded bg-red-50 hover:bg-red-100 disabled:opacity-40"
-                          aria-label="Increase quantity"
                         >
-                          <Plus className="h-4 w-4 text-gray-700" />
+                          <Plus size={14} />
                         </button>
                       </div>
+                      {expanded && (
+                        <>
+                          <Link
+                            className="block text-sm"
+                            href={"/product/" + item.id}
+                          >
+                            {item.name}
+                          </Link>
+                          <small>
+                            {[item.size, item.color]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </small>
+                        </>
+                      )}
                       <button
                         type="button"
+                        disabled={submitting}
+                        aria-label={"Remove " + item.name}
+                        className="flex items-center gap-1 text-xs text-gray-600"
                         onClick={() => removeFromCart(item.key)}
-                        className="rounded-lg p-2 text-red-600 hover:bg-red-50"
-                        aria-label="Remove item"
                       >
-                        <Trash2 className="h-5 w-5" />
+                        <Trash2 size={13} />
+                        Remove
                       </button>
                     </div>
-                  </div>
+                  ))}
                 </div>
-              ))}
-              <button
-                type="button"
-                onClick={clearCart}
-                className="font-semibold text-red-600 hover:text-red-700"
-              >
-                Clear cart
-              </button>
-              <section className="purchase-panel">
-                <h2>Delivery to Kenya</h2>
-                <p>
-                  Allow <strong>{DELIVERY_WINDOW}</strong> for delivery
-                  depending on the type of order.
-                </p>
-                <div className="mt-3 flex flex-wrap gap-5">
-                  <Link href="/shipping">Shipping information</Link>
-                  <Link href="/terms">Returns and refunds</Link>
-                  <Link href="/contact">Contact support</Link>
+                <div className="shipment-row">
+                  <Link href="/shipping">
+                    Shipping to Kenya · {DELIVERY_WINDOW}
+                  </Link>
+                  {cart.length > 1 && (
+                    <button disabled={submitting} onClick={clearCart}>
+                      Clear cart
+                    </button>
+                  )}
                 </div>
               </section>
             </div>
-
-            <div className="purchase-panel cart-checkout">
-              <h2>Order summary</h2>
-              <div className="mb-5 flex flex-wrap justify-between gap-2 border-b pb-4">
-                <span>Order total ({getTotalItems()})</span>
-                <strong className="text-lg">{totalLabel}</strong>
-              </div>
-              {accountError ||
-                (accountEmail === null ? (
-                  "Checking your account..."
-                ) : !email ? (
-                  <>
-                    <button
-                      type="button"
-                      className="purchase-cta"
-                      aria-haspopup="dialog"
-                      onClick={() => setSignInOpen(true)}
-                    >
-                      Register/Sign in to checkout
-                    </button>
-                    {signInOpen && (
-                      <AccountDialog
-                        onClose={() => setSignInOpen(false)}
-                        onVerified={(verified) => {
-                          setEmail(verified);
-                          setSignInOpen(false);
-                        }}
-                      />
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <form onSubmit={onCheckout} className="space-y-4">
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div>
-                          <label
-                            htmlFor="cart-first-name"
-                            className="mb-2 block text-sm font-medium text-gray-700"
-                          >
-                            First name
-                          </label>
-                          <input
-                            id="cart-first-name"
-                            className="field"
-                            value={firstName}
-                            onChange={(e) => setFirstName(e.target.value)}
-                            autoComplete="given-name"
-                            required
-                            maxLength={60}
-                          />
-                        </div>
-                        <div>
-                          <label
-                            htmlFor="cart-last-name"
-                            className="mb-2 block text-sm font-medium text-gray-700"
-                          >
-                            Last name
-                          </label>
-                          <input
-                            id="cart-last-name"
-                            className="field"
-                            value={lastName}
-                            onChange={(e) => setLastName(e.target.value)}
-                            autoComplete="family-name"
-                            required
-                            maxLength={60}
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="cart-email"
-                          className="mb-2 block text-sm font-medium text-gray-700"
-                        >
-                          Email
-                        </label>
-                        <input
-                          id="cart-email"
-                          type="email"
-                          className="field"
-                          value={email}
-                          readOnly
-                          autoComplete="email"
-                          placeholder="you@example.com"
-                          required
-                          maxLength={120}
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="cart-phone"
-                          className="mb-2 block text-sm font-medium text-gray-700"
-                        >
-                          Phone number
-                        </label>
-                        <input
-                          id="cart-phone"
-                          type="tel"
-                          className="field"
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          autoComplete="tel"
-                          placeholder="07XXXXXXXX"
-                          required
-                          maxLength={20}
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="cart-town"
-                          className="mb-2 block text-sm font-medium text-gray-700"
-                        >
-                          Town / county
-                        </label>
-                        <input
-                          id="cart-town"
-                          className="field"
-                          value={town}
-                          onChange={(e) => setTown(e.target.value)}
-                          autoComplete="address-level2"
-                          placeholder="e.g. Nairobi"
-                          required
-                          maxLength={80}
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="cart-address"
-                          className="mb-2 block text-sm font-medium text-gray-700"
-                        >
-                          Delivery address
-                        </label>
-                        <textarea
-                          id="cart-address"
-                          className="field min-h-[80px]"
-                          value={address}
-                          onChange={(e) => setAddress(e.target.value)}
-                          autoComplete="street-address"
-                          placeholder="Street, building, apartment, landmark"
-                          required
-                          maxLength={300}
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="cart-notes"
-                          className="mb-2 block text-sm font-medium text-gray-700"
-                        >
-                          Order notes (optional)
-                        </label>
-                        <textarea
-                          id="cart-notes"
-                          className="field min-h-[60px]"
-                          value={notes}
-                          onChange={(e) => setNotes(e.target.value)}
-                          maxLength={500}
-                        />
-                      </div>
-
-                      <fieldset className="grid gap-2" disabled={submitting}>
-                        <legend className="mb-2 font-semibold">
-                          Payment method
-                        </legend>
-                        <label className="flex items-center gap-3 rounded-xl border p-3 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="provider"
-                            checked={!paypal}
-                            onChange={() => setPaypal(false)}
-                          />
-                          <span>
-                            <strong>Paystack · KES</strong>
-                            <small className="block">
-                              Card or mobile money · {totalLabel}
-                            </small>
-                          </span>
-                        </label>
-                        {config.rate && (
-                          <label className="flex items-center gap-3 rounded-xl border p-3 cursor-pointer">
-                            <input
-                              type="radio"
-                              name="provider"
-                              checked={paypal}
-                              onChange={() => setPaypal(true)}
-                            />
-                            <span>
-                              <strong className="text-[#003087]">
-                                PayPal · USD{" "}
-                                {config.sandbox ? "(Sandbox test)" : ""}
-                              </strong>
-                              <small className="block">
-                                {display(usd, "USD")} · 1 USD = KSh{" "}
-                                {config.rate}
-                              </small>
-                            </span>
-                          </label>
-                        )}
-                      </fieldset>
-
-                      {error ? (
-                        <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-red-700">
-                          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
-                          <span className="text-sm">{error}</span>
-                        </div>
-                      ) : null}
-
-                      <div className="flex items-start gap-2">
-                        <input
-                          id="cart-terms"
-                          type="checkbox"
-                          checked={agreedToTerms}
-                          onChange={(e) => setAgreedToTerms(e.target.checked)}
-                          className="mt-1 h-4 w-4 rounded border-gray-300"
-                        />
-                        <label
-                          htmlFor="cart-terms"
-                          className="text-xs text-gray-700"
-                        >
-                          I agree to the{" "}
-                          <a
-                            href="/terms"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-forest underline"
-                          >
-                            Terms and Conditions
-                          </a>
-                          .
-                        </label>
-                      </div>
-
-                      <p className="text-xs text-gray-600">
-                        See how we use your order details in our{" "}
-                        <Link
-                          href="/privacy"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-forest underline"
-                        >
-                          Privacy Policy
-                        </Link>
-                        .
-                      </p>
-                      <div className="space-y-3 border-t border-gray-200 pt-4">
-                        <div className="flex justify-between text-gray-600">
-                          <span>Subtotal ({getTotalItems()} items)</span>
-                          <span className="font-semibold">
-                            {display(shown.subtotal, currency)}
-                          </span>
-                        </div>
-                        {SHOP_SHIPPING_KES > 0 ? (
-                          <div className="flex justify-between text-gray-600">
-                            <span>Delivery</span>
-                            <span className="font-semibold">
-                              {display(shown.shipping, currency)}
-                            </span>
-                          </div>
-                        ) : null}
-                        <div className="flex justify-between text-xl font-bold text-gray-900">
-                          <span>Total</span>
-                          <span>{totalLabel}</span>
-                        </div>
-                        <p className="text-xs text-gray-500">
-                          Prices are confirmed again when you check out.
-                        </p>
-                      </div>
-
-                      {belowMinimum && (
-                        <p role="alert" className="text-sm text-red-700">
-                          Minimum payment{" "}
-                          {paypal
-                            ? "US$0.01"
-                            : display(minimumCharge.KES, currency)}
-                          . Add items to continue.
-                        </p>
-                      )}
-                      <button
-                        type="submit"
-                        disabled={
-                          submitting || belowMinimum || cart.length === 0
-                        }
-                        className="btn-primary flex w-full items-center justify-center gap-2 py-3 disabled:opacity-60"
-                      >
-                        {submitting ? (
-                          <>
-                            <Loader2 className="h-5 w-5 animate-spin" />
-                            Starting payment…
-                          </>
-                        ) : paypal ? (
-                          "Pay " + display(usd, "USD") + " with PayPal"
-                        ) : (
-                          "Pay " + totalLabel + " with Paystack"
-                        )}
-                      </button>
-                    </form>
-
-                    {whatsappHref ? (
-                      <a
-                        href={whatsappHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-4 block w-full py-2 text-center text-sm text-gray-600 hover:text-forest"
-                      >
-                        Or order via WhatsApp
-                      </a>
-                    ) : null}
-                  </>
-                ))}
-            </div>
+            <aside className="order-column order-side">
+              <form className="order-box summary" onSubmit={onCheckout}>
+                <h2>Summary</h2>
+                <div>
+                  <span>Subtotal</span>
+                  <strong>{display(shown.subtotal, currency)}</strong>
+                </div>
+                <div>
+                  <span>Promo codes</span>
+                  <details>
+                    <summary>
+                      Info <ChevronDown size={14} />
+                    </summary>
+                    <p>
+                      Any product discounts are included in the listed prices.
+                      No extra codes are available.
+                    </p>
+                  </details>
+                </div>
+                <div>
+                  <span>Shipping fee</span>
+                  <strong>
+                    {shown.shipping
+                      ? display(shown.shipping, currency)
+                      : "Free"}
+                  </strong>
+                </div>
+                <div className="grand-total">
+                  <span>Total</span>
+                  <strong>{totalLabel}</strong>
+                </div>
+                {paypal && (
+                  <p>
+                    PayPal charge <strong>{display(usd, "USD")}</strong>
+                  </p>
+                )}
+                {belowMinimum && (
+                  <p role="alert">
+                    Minimum payment{" "}
+                    {paypal ? "US$0.01" : display(minimumCharge.KES, currency)}
+                  </p>
+                )}
+                {error && (
+                  <p className="text-red-700" role="alert">
+                    {error}
+                  </p>
+                )}
+                <button
+                  className="place-order"
+                  type="submit"
+                  disabled={accountEmail === null || submitting || belowMinimum}
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin" /> Starting
+                      payment…
+                    </>
+                  ) : (
+                    "Place order"
+                  )}
+                </button>
+                <label className="terms-confirm">
+                  <input
+                    type="checkbox"
+                    id="cart-terms"
+                    checked={agreedToTerms}
+                    onChange={(e) => setAgreedToTerms(e.target.checked)}
+                  />
+                  <span>
+                    I have read and agree to the{" "}
+                    <Link href="/terms">Terms of Use</Link> and{" "}
+                    <Link href="/privacy">Privacy Policy</Link>.
+                  </span>
+                </label>
+                {whatsappHref && (
+                  <a
+                    className="order-link mt-3 text-sm"
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Order via WhatsApp
+                  </a>
+                )}
+              </form>
+              <section className="order-box order-trust">
+                <h2>
+                  <ShieldCheck size={27} color="#d52031" />
+                  BVNS
+                </h2>
+                <p>
+                  Payments are processed securely by{" "}
+                  {paypal ? "PayPal" : "Paystack"}. BVNS never stores your card
+                  number or PIN.
+                </p>
+                <Link href="/contact">
+                  <LockKeyhole size={15} /> Customer support
+                </Link>
+              </section>
+            </aside>
+            {signInOpen && (
+              <AccountDialog
+                onClose={() => setSignInOpen(false)}
+                onVerified={(verified) => {
+                  setEmail(verified);
+                  setSignInOpen(false);
+                  setEditing(true);
+                }}
+              />
+            )}
           </div>
         )}
       </div>

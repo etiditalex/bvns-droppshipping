@@ -764,3 +764,61 @@ html:has(.purchase-dialog[open]) {
   .product-hints a > :first-child { grid-row:span 2; }
 }
 .product-hints { container-type:inline-size; }
+
+/* Order review */
+.order-grid {display:grid;grid-template-columns:minmax(0,2.05fr) minmax(340px,1fr);gap:24px;align-items:start;line-height:1.4;color:#222}
+.order-column{display:grid;gap:14px;min-width:0}
+.order-box{background:white;min-width:0;padding:20px 28px 24px}
+.order-box h2{font-size:20px;line-height:28px;font-weight:700;letter-spacing:-.4px}
+.order-box button:not(:disabled),.order-box summary,.payment-choices label{cursor:pointer}
+.shipping-line,.shipment-row,.summary>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.shipping-line{margin-top:16px;flex-wrap:wrap}
+.order-link,.terms-confirm a,.summary details summary:hover{color:#326ad4}
+.order-link{display:inline-flex;align-items:center;gap:8px;font-weight:500}
+.shipping-line .order-link{font-size:17px}
+.order-box .field{display:block;width:100%;border:1px solid #ddd;padding:10px;border-radius:5px}
+.payment-choices{padding-bottom:18px}
+.payment-choices h2{margin-bottom:14px}
+.payment-choices label{display:flex;align-items:center;gap:12px;min-height:58px;padding:15px 2px;border-bottom:1px solid #f1f1f1}
+.payment-choices label:last-child{border:0}
+.payment-choices input{width:23px;height:23px;accent-color:#d52031;cursor:pointer}
+.payment-choices strong{font-size:16px;font-weight:650}
+.payment-choices small{display:block;margin-top:4px;color:#555}
+.payment-mark,.card-brands>*{width:32px;height:23px;border:1px solid #eee;border-radius:3px;display:grid;place-items:center;background:white}
+.mpesa{font-size:7px;color:#078644;font-weight:800}
+.pp{font-weight:900;font-style:italic;color:#003087;text-shadow:2px 2px #40b8ec;font-size:17px}
+.card-brands{display:flex;gap:5px;margin-top:8px}
+.card-brands>*{width:26px;height:16px;color:#1f42aa;font-size:9px;font-style:italic}
+.card-brands i{background:radial-gradient(circle at 36% 50%,#eb001b 5px,transparent 6px),radial-gradient(circle at 64% 50%,#ffad00 5px,transparent 6px)}
+.shipment-row h2{display:flex;align-items:center;gap:6px}
+.shipment-row h2 span{font-size:12px;background:#ffe66c;border-radius:2px;padding:2px 5px;line-height:16px}
+.shipment-row .order-link{white-space:nowrap}
+.shipment-products{display:flex;gap:22px;flex-wrap:wrap;margin:14px 0 20px}
+.parcel{display:flex;flex-direction:column;width:120px;gap:6px}
+.parcel-photo{position:relative;width:120px;height:120px;border-radius:5px;overflow:hidden;background:#fafafa}
+.parcel-qty{display:flex;align-items:center;justify-content:space-between;border:1px solid #eee}
+.parcel-qty button{display:grid;place-items:center;width:32px;height:30px}
+.parcel-qty button:disabled{opacity:.35}
+.shipment-row:last-child{font-size:14px;font-weight:600}
+.order-side{gap:18px;position:sticky;top:14px}
+.summary{padding:22px 28px 20px}
+.summary>div{margin-top:16px;font-weight:500}
+.summary h2+div{margin-top:10px}
+.summary>div strong,.summary details{font-size:14px;font-weight:600}
+.summary details{max-width:58%;text-align:right}
+.summary details summary{display:flex;align-items:center;justify-content:flex-end;list-style:none}
+.summary details p{font-weight:400;color:#666}
+.summary .grand-total{margin:27px 0 12px;font-size:18px;font-weight:650}
+.summary .grand-total strong{font-size:23px}
+.summary>p{margin:10px 0;font-size:14px}
+.place-order{display:flex;align-items:center;justify-content:center;gap:8px;background:#e60032;color:#fff;width:100%;border-radius:36px;min-height:54px;font-size:18px;font-weight:750}
+.place-order:hover{background:#ce002d}
+.place-order:disabled{opacity:.6}
+.terms-confirm{display:flex;align-items:flex-start;gap:9px;color:#707070;font-size:13px;line-height:19px;margin-top:18px}
+.terms-confirm input{margin-top:3px;accent-color:#d52031}
+.order-trust{padding:18px 20px 24px}
+.order-trust h2,.order-trust a{display:flex;gap:6px;align-items:center}
+.order-trust p{color:#666;margin:16px 0}
+.order-trust a{font-size:13px;color:#555}
+@media(max-width:900px){.order-grid{grid-template-columns:minmax(0,1fr);gap:14px}.order-side{position:static}.order-box{padding:18px}.order-box h2{font-size:18px}.shipment-row{font-size:14px}.shipment-products{gap:12px}.order-column{gap:12px}}
+@media(max-width:400px){.order-box{padding:14px}.shipment-row h2{font-size:16px}.shipment-row h2 span{display:none}.parcel,.parcel-photo{width:110px}.parcel-photo{height:110px}}

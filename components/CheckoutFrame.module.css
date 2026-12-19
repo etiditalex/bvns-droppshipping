@@ -19,7 +19,7 @@
   display: grid;
   place-items: center;
   position: absolute;
-  left: max(10px, calc((100% - 1068px) / 2));
+  left: max(10px, calc((100% - 1416px) / 2));
   height: 48px;
   width: 48px;
   cursor: pointer;
@@ -29,34 +29,21 @@
   height: 42px;
 }
 .strip {
-  height: 36px;
+  height: 4px;
   background: #181818;
 }
 .page main {
-  max-width: 1088px;
+  max-width: 1464px;
   margin: auto;
   min-height: 227px;
 }
 .page :global(.purchase-body) {
   min-height: 0;
   background: transparent;
-  padding: 24px;
+  padding: 14px 24px 48px;
 }
 .page :global(.purchase-wrap) {
   width: 100%;
-}
-.page :global(.purchase-panel) {
-  box-shadow: none;
-}
-.page
-  :global(.cart-checkout)
-  :is(button[type="submit"], :global(.purchase-cta)) {
-  border-radius: 40px;
-}
-@media (min-width: 920px) {
-  .page :global(.cart-layout) {
-    grid-template-columns: minmax(0, 1fr) 41%;
-  }
 }
 .footer {
   background: #e9e9e9;
@@ -107,7 +94,7 @@
     height: 32px;
   }
   .strip {
-    height: 24px;
+    height: 4px;
   }
   .page :global(.purchase-body) {
     padding: 16px 14px;

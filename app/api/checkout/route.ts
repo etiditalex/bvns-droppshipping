@@ -220,6 +220,10 @@ export async function POST(req: Request) {
       : initializePaystack({
           email,
           amountSubunit: amount,
+          channel:
+            body.channel === "card" || body.channel === "mobile_money"
+              ? body.channel
+              : undefined,
           reference,
           callbackUrl: `${origin}/cart?ref=${encodeURIComponent(reference)}`,
           metadata: {

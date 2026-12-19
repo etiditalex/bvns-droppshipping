@@ -17,6 +17,7 @@ export function paystackConfigured(): boolean {
 export async function initializePaystack(input: {
   email: string;
   amountSubunit: number;
+  channel?: "mobile_money" | "card";
   reference: string;
   callbackUrl: string;
   metadata: Record<string, unknown>;
@@ -33,7 +34,7 @@ export async function initializePaystack(input: {
       currency: "KES",
       reference: input.reference,
       callback_url: input.callbackUrl,
-      channels: ["card", "mobile_money"],
+      channels: input.channel ? [input.channel] : ["card", "mobile_money"],
       metadata: input.metadata,
     }),
     signal: AbortSignal.timeout(15000),
