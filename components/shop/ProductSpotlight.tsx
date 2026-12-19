@@ -18,6 +18,7 @@ export default function ProductSpotlight({
 }) {
   const [shown, setShown] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [message, setMessage] = useState(false);
   const [step, setStep] = useState(0);
   const [failed, setFailed] = useState<string[]>([]);
   const [photo, setPhoto] = useState<{
@@ -58,16 +59,22 @@ export default function ProductSpotlight({
   useEffect(() => {
     if (
       !shown ||
-      !source ||
+      !photo ||
+      photo.item.id !== next?.id ||
       paused ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     )
       return;
-    const timer = setInterval(() => {
-      if (!document.hidden) setStep((n) => n + 1);
-    }, 6000);
+    const timer = setInterval(
+      () => {
+        if (document.hidden) return;
+        if (message) setStep((n) => n + 1);
+        setMessage(!message);
+      },
+      message ? 2000 : 4000,
+    );
     return () => clearInterval(timer);
-  }, [shown, source, paused]);
+  }, [shown, photo, next, paused, message]);
   useEffect(() => {
     if (!shown || !source || !next) return;
     const item = next;
@@ -92,6 +99,7 @@ export default function ProductSpotlight({
   if (!shown || !next || !photo || failed.includes(photo.item.image))
     return null;
   const { item: product, caption } = photo;
+  const showMessage = message || product.id !== next.id;
   return (
     <aside
       className={styles.card}
@@ -108,16 +116,19 @@ export default function ProductSpotlight({
         aria-label={caption + " — " + product.name}
         title={product.name}
       >
-        <Image
-          key={product.id}
-          src={photo.src}
-          alt=""
-          unoptimized
-          width={96}
-          height={84}
-          onError={() => setFailed((prev) => [...prev, product.image])}
-        />
-        <span>{caption}</span>
+        {showMessage ? (
+          <span>{caption}</span>
+        ) : (
+          <Image
+            key={product.id}
+            src={photo.src}
+            alt=""
+            unoptimized
+            width={96}
+            height={84}
+            onError={() => setFailed((prev) => [...prev, product.image])}
+          />
+        )}
       </Link>
       <button
         type="button"
