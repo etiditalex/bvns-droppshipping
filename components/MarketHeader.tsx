@@ -1,5 +1,6 @@
 "use client";
 import { AccountTrigger } from "./AccountTrigger";
+import ProductSearch from "./ProductSearch";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -7,7 +8,7 @@ import {
   Truck,
   Headset,
   ShoppingCart,
-  Search,
+
   ChevronDown,
   Star,
   ThumbsUp,
@@ -104,20 +105,7 @@ export default function MarketHeader({
             </div>
           </details>
         </nav>
-        <form role="search" action="/">
-          <input
-            key={query}
-            defaultValue={query}
-            type="search"
-            name="q"
-            placeholder="Search products"
-            aria-label="Search products"
-            required
-          />
-          <button aria-label="Search">
-            <Search size={20} />
-          </button>
-        </form>
+        <ProductSearch key={path + ":" + query} query={query} />
         <AccountTrigger key={path}/>
         <Link href="/contact">
           <Headset size={23} />
