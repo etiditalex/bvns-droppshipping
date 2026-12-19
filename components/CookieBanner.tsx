@@ -8,7 +8,7 @@ const key = "bvns:visit-analytics";
 
 function readChoice() {
   try {
-    const saved = sessionStorage.getItem(key);
+    const saved = localStorage.getItem(key);
     return saved === "yes" ? true : saved === "no" ? false : null;
   } catch {
     return null;
@@ -33,17 +33,22 @@ export default function CookieBanner() {
     function onShow(event: PageTransitionEvent) {
       if (event.persisted) restore();
     }
+    function onStorage(event: StorageEvent) {
+      if (event.key === key || event.key === null) restore();
+    }
     restore();
+    window.addEventListener("storage", onStorage);
     window.addEventListener("bvns-settings", open);
     window.addEventListener("pageshow", onShow);
     return () => {
+      window.removeEventListener("storage", onStorage);
       window.removeEventListener("bvns-settings", open);
       window.removeEventListener("pageshow", onShow);
     };
   }, []);
   function save(enabled: boolean) {
     try {
-      sessionStorage.setItem(key, enabled ? "yes" : "no");
+      localStorage.setItem(key, enabled ? "yes" : "no");
     } catch {
       // Keep the choice in the shared layout when storage is blocked.
     }

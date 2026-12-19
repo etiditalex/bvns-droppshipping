@@ -31,8 +31,8 @@ const sections = [
   [
     "choices",
     "Your cookie choices",
-    "Accept All allows analytics for this visit. Reject All keeps essential storage active and asks your browser to remove the visit cookie. You can continue shopping either way.",
-    "Choose Customise Cookies to switch site analytics on or off, then select Save preferences. Your browser remembers your choice in session storage as you browse and refresh this tab. A new tab session asks again. To update your choice during a visit, select Change cookie settings below. Changing your choice does not erase activity already recorded.",
+    "Accept All allows analytics on this and future visits. Reject All keeps essential storage active and asks your browser to remove the visit cookie. You can continue shopping either way.",
+    "Choose Customise Cookies to switch site analytics on or off, then select Save preferences. BVNS remembers your choice in local storage across tabs and visits in this browser. If you clear BVNS site data or use a different browser profile, we will ask again. To update your choice at any time, select Change cookie settings below. Changing your choice does not erase activity already recorded.",
   ],
   [
     "browser",
