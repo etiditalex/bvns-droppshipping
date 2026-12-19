@@ -1,0 +1,100 @@
+.card {
+  position: fixed;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  z-index: 20;
+  width: 128px;
+  padding: 10px 10px 0;
+  background: white;
+  border-radius: 0 14px 14px 0;
+  box-shadow:
+    0 4px 18px #1111111f,
+    0 0 0 1px #11111112;
+}
+.tile {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 6px 0;
+  background: #d52031;
+  color: white;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.tile img {
+  width: 100%;
+  height: 84px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 3px #00000033);
+}
+.tile span {
+  display: grid;
+  align-items: center;
+  width: calc(100% + 12px);
+  padding: 4px 6px;
+  min-height: 39px;
+  background: #097a4c;
+  color: white;
+}
+.card button {
+  width: 100%;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  color: #097a4c;
+  cursor: pointer;
+}
+.card button:hover {
+  color: #d52031;
+}
+.card:focus-within {
+  outline: 2px solid #097a4c;
+}
+:global(
+    body:has(#cookie-title, [aria-modal="true"], .product-hints, dialog[open])
+  )
+  .card {
+  visibility: hidden;
+}
+@media (max-width: 1500px) {
+  .card {
+    width: 96px;
+    padding: 7px 7px 0;
+  }
+  .tile img {
+    height: 63px;
+  }
+  .tile {
+    font-size: 11px;
+  }
+}
+@media (max-width: 700px) {
+  .card {
+    width: 78px;
+    padding: 5px 5px 0;
+  }
+  .tile {
+    font-size: 10px;
+    padding: 5px 3px 0;
+  }
+  .tile span {
+    width: calc(100% + 6px);
+    padding: 2px 3px;
+    min-height: 36px;
+  }
+  .tile img {
+    height: 49px;
+  }
+  .card button {
+    height: 34px;
+  }
+}
+@media (max-height: 430px) {
+  .card {
+    display: none;
+  }
+}

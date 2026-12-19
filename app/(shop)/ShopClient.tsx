@@ -14,6 +14,7 @@ import { useSearchParams } from "next/navigation";
 import {useCatalog} from "@/components/shop/CatalogFeed";
 import type {CatalogPage} from "@/lib/dropship/catalog-page";
 import { catalogMatcher } from "@/lib/dropship/search-match";
+import ProductSpotlight from "@/components/shop/ProductSpotlight";
 import DecemberBanners from "@/components/shop/DecemberBanners";
 import ProductCard from "@/components/shop/ProductCard";
 import { discountPercent, type Product } from "@/lib/dropship/catalog";
@@ -224,6 +225,7 @@ export default function ShopClient({
 
       {browsing ? (
         <div className="market-home">
+          <ProductSpotlight products={promotions} />
           <div className="market-wrap">
             <div id="trending"><DecemberBanners products={promotions} /></div>
             <section className="promo promo-compact">
