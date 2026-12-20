@@ -1,14 +1,10 @@
 import { DELIVERY_WINDOW } from "@/lib/dropship/shipping";
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
-import { getShopDepartments } from "@/lib/dropship/departments-server";
-import { shopDepartmentPath } from "@/lib/dropship/shop-search";
 import { PAYMENT_GUIDE, ORDER_STEPS, orderingGuideGraph, SHOP_FAQS } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site";
 
 export default async function ShopDropshipGuide() {
-  const departments = await getShopDepartments();
-
   return (
     <section id="faq" className="shop-guide" aria-labelledby="shop-guide-title">
       <JsonLd data={orderingGuideGraph()} />
@@ -29,21 +25,6 @@ export default async function ShopDropshipGuide() {
         <p>
           Prices are shown in KSh. {PAYMENT_GUIDE} Import charges may apply separately.
         </p>
-
-        {departments.length > 0 ? (
-          <>
-            <h3>Departments you can shop</h3>
-            <p>
-              {departments.map((department, index) => (
-                <span key={department.slug}>
-                  {index > 0 ? ", " : null}
-                  <Link href={shopDepartmentPath(department)}>{department.title.replace(" in Kenya", "")}</Link>
-                </span>
-              ))}
-              .
-            </p>
-          </>
-        ) : null}
 
         <h3>Delivery</h3>
         <p>

@@ -1,6 +1,10 @@
 import { cache } from "react";
 import { publicClient } from "@/lib/supabase/public";
-import { shopDepartmentByCategory, type ShopDepartment } from "./shop-search";
+import {
+  mapSupplierCategory,
+  shopDepartmentByCategory,
+  type ShopDepartment,
+} from "./shop-search";
 
 export const getShopDepartments = cache(async () => {
   const departments = new Map<string, ShopDepartment>();
@@ -15,9 +19,9 @@ export const getShopDepartments = cache(async () => {
       if (error) throw Error(error.message);
       if (!data?.length) break;
       for (const row of data) {
-        const department = shopDepartmentByCategory(
-          String(row.shop_department || ""),
-        );
+        const id = mapSupplierCategory(String(row.shop_department || ""));
+        if (!id) continue;
+        const department = shopDepartmentByCategory(id);
         if (department && !departments.has(department.slug))
           departments.set(department.slug, department);
       }
