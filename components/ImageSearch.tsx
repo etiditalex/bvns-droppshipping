@@ -1,10 +1,18 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useRef, useState, useEffect, useLayoutEffect } from "react";
+import { createPortal, flushSync } from "react-dom";
 import Image from "next/image";
-import { Camera, ImagePlus, ScanSearch, X } from "lucide-react";
+import { ScanSearch, X } from "lucide-react";
 import styles from "./ImageSearch.module.css";
+import {
+  closeMatches,
+  decodePrint,
+  missedSearch,
+  visualDistance,
+  visualPrint,
+  type VisualPrint,
+} from "@/lib/dropship/visual-match";
 
 type Item = {
   id: number;
@@ -15,36 +23,139 @@ type Item = {
 };
 type Match = Item & { score: number };
 
-// Combine spatial colour differences with a position-independent colour histogram.
-function features(rgb: Uint8Array) {
-  const histogram = new Array<number>(64).fill(0);
-  for (let i = 0; i < rgb.length; i += 3) {
-    histogram[(rgb[i] >> 6) * 16 + (rgb[i + 1] >> 6) * 4 + (rgb[i + 2] >> 6)]++;
-  }
-  return { rgb, histogram };
+function searchLabel(file: File) {
+  return file.name
+    .replace(/\.[^.]+$/, "")
+    .replace(/[_-]+/g, " ")
+    .trim();
 }
-function distance(
-  a: ReturnType<typeof features>,
-  b: ReturnType<typeof features>,
-) {
-  const spatial = a.rgb.reduce((sum, v, i) => sum + Math.abs(v - b.rgb[i]), 0);
-  const colors = a.histogram.reduce(
-    (sum, v, i) => sum + Math.abs(v - b.histogram[i]),
-    0,
+
+/** Crop studio white so we compare the product, not the backdrop. */
+function sampleProduct(canvas: HTMLCanvasElement): Uint8Array {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas unavailable");
+  const { width, height } = canvas;
+  const pixels = ctx.getImageData(0, 0, width, height).data;
+  let x0 = width,
+    y0 = height,
+    x1 = 0,
+    y1 = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      if (pixels[i] > 246 && pixels[i + 1] > 246 && pixels[i + 2] > 246)
+        continue;
+      if (x < x0) x0 = x;
+      if (y < y0) y0 = y;
+      if (x > x1) x1 = x;
+      if (y > y1) y1 = y;
+    }
+  }
+  if (x1 <= x0 || y1 <= y0) {
+    x0 = 0;
+    y0 = 0;
+    x1 = width - 1;
+    y1 = height - 1;
+  }
+  const small = document.createElement("canvas");
+  small.width = small.height = 12;
+  const sample = small.getContext("2d");
+  if (!sample) throw new Error("Canvas unavailable");
+  sample.fillStyle = "white";
+  sample.fillRect(0, 0, 12, 12);
+  sample.imageSmoothingQuality = "high";
+  sample.drawImage(canvas, x0, y0, x1 - x0 + 1, y1 - y0 + 1, 0, 0, 12, 12);
+  return new Uint8Array(
+    sample.getImageData(0, 0, 12, 12).data.filter((_, i) => i % 4 !== 3),
   );
-  return spatial / (432 * 255) + colors / 720;
 }
 
 export default function ImageSearch({ onOpen }: { onOpen: () => void }) {
   const dialog = useRef<HTMLDialogElement | null>(null);
   const preview = useRef<HTMLCanvasElement>(null);
   const request = useRef<AbortController | null>(null);
-  const target = useRef<ReturnType<typeof features> | null>(null);
+  const target = useRef<VisualPrint | null>(null);
+  const label = useRef("");
   const [opened, setOpened] = useState(false);
   const [matches, setMatches] = useState<Match[]>([]);
   const [message, setMessage] = useState("");
   const [next, setNext] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [dragging, setDragging] = useState(false);
+
+  useLayoutEffect(() => {
+    const panel = dialog.current,
+      button = trigger.current;
+    if (!opened || !panel || !button) return;
+    function place() {
+      if (!panel || !button) return;
+      const r = button.getBoundingClientRect();
+      if (r.bottom <= 0 || r.top >= innerHeight) {
+        panel.close();
+        return;
+      }
+      const center = r.left + r.width / 2;
+      const left = Math.max(
+        10,
+        Math.min(
+          center - panel.offsetWidth / 2,
+          document.documentElement.clientWidth - panel.offsetWidth - 10,
+        ),
+      );
+      panel.style.left = left + "px";
+      panel.style.top = r.bottom + 10 + "px";
+      panel.style.setProperty("--panel-top", panel.style.top);
+      panel.style.setProperty("--pointer", center - left + "px");
+    }
+    place();
+    panel.focus({ preventScroll: true });
+    function outside(e: Event) {
+      if (
+        !panel?.contains(e.target as Node) &&
+        !button?.contains(e.target as Node)
+      )
+        panel?.close();
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        panel?.close();
+        button?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", escape);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      request.current?.abort();
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", escape);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [opened]);
+
+  useEffect(() => {
+    function paste(e: ClipboardEvent) {
+      if (!opened && !trigger.current?.form?.contains(e.target as Node)) return;
+      const file = Array.from(e.clipboardData?.files || []).find((f) =>
+        f.type.startsWith("image/"),
+      );
+      if (!file) return;
+      e.preventDefault();
+      flushSync(() => {
+        onOpen();
+        setOpened(true);
+      });
+      void search(0, file);
+    }
+    document.addEventListener("paste", paste);
+    return () => document.removeEventListener("paste", paste);
+  });
 
   async function search(page: number, file?: File) {
     request.current?.abort();
@@ -81,18 +192,8 @@ export default function ImageSearch({ onOpen }: { onOpen: () => void }) {
         ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
         bitmap.close();
         canvas.hidden = false;
-        const small = document.createElement("canvas");
-        small.width = small.height = 12;
-        const sample = small.getContext("2d")!;
-        sample.imageSmoothingQuality = "high";
-        sample.drawImage(canvas, 0, 0, 12, 12);
-        target.current = features(
-          new Uint8Array(
-            sample
-              .getImageData(0, 0, 12, 12)
-              .data.filter((_, i) => i % 4 !== 3),
-          ),
-        );
+        label.current = searchLabel(file);
+        target.current = visualPrint(sampleProduct(canvas));
       } catch {
         setMessage("Choose a readable JPG, PNG, WebP or AVIF up to 12 MB.");
         setBusy(false);
@@ -100,7 +201,8 @@ export default function ImageSearch({ onOpen }: { onOpen: () => void }) {
       }
     }
     try {
-      for (let i = 0; i < 3; i++, page++) {
+      const probe = target.current!;
+      for (let i = 0; i < 6; i++, page++) {
         const response = await fetch("/api/catalog/visual?page=" + page, {
           signal,
         });
@@ -108,27 +210,31 @@ export default function ImageSearch({ onOpen }: { onOpen: () => void }) {
         const { items, more }: { items: Item[]; more: boolean } =
           await response.json();
         if (signal.aborted) return;
-        const scored = items.map((item) => ({
-          ...item,
-          score: distance(
-            target.current!,
-            features(Uint8Array.from(atob(item.rgb), (c) => c.charCodeAt(0))),
-          ),
-        }));
-        ranked = [...ranked, ...scored]
-          .sort((a, b) => a.score - b.score)
-          .filter(
+        const scored = items.flatMap((item) => {
+          try {
+            return [
+              {
+                ...item,
+                score: visualDistance(probe, decodePrint(item.rgb)),
+              },
+            ];
+          } catch {
+            return [];
+          }
+        });
+        ranked = closeMatches(
+          [...ranked, ...scored].filter(
             (m, index, all) => all.findIndex((x) => x.id === m.id) === index,
-          )
-          .slice(0, 12);
+          ),
+        );
         setMatches(ranked);
         setNext(more ? page + 1 : null);
-        if (!more) break;
+        if (!more || ranked.length >= 12) break;
       }
       setMessage(
         ranked.length
-          ? "Closest visual matches"
-          : "No comparable photos found. Try searching by name.",
+          ? "Similar products in the shop"
+          : missedSearch(label.current),
       );
     } catch {
       if (!signal.aborted) {
@@ -143,11 +249,17 @@ export default function ImageSearch({ onOpen }: { onOpen: () => void }) {
     <>
       <button
         type="button"
+        ref={trigger}
+        aria-expanded={opened}
         className={styles.trigger}
         title="Search by image"
         aria-label="Search by image"
         aria-haspopup="dialog"
         onClick={() => {
+          if (opened) {
+            dialog.current?.close();
+            return;
+          }
           onOpen();
           setOpened(true);
         }}
@@ -159,45 +271,69 @@ export default function ImageSearch({ onOpen }: { onOpen: () => void }) {
           <dialog
             className={styles.panel}
             aria-label="Search by image"
-            ref={(node) => {
-              dialog.current = node;
-              if (node && !node.open) node.showModal();
+            ref={dialog}
+            open
+            tabIndex={-1}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              const file = e.dataTransfer.files[0];
+              if (file) void search(0, file);
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node))
+                setDragging(false);
             }}
             onClose={() => {
               request.current?.abort();
               setOpened(false);
+              setDragging(false);
+
               setMatches([]);
               setMessage("");
               setNext(null);
               setBusy(false);
+              label.current = "";
             }}
           >
-            <header>
-              <h2>Search by image</h2>
-              <button
-                type="button"
-                aria-label="Close image search"
-                onClick={() => dialog.current?.close()}
-              >
-                <X />
-              </button>
-            </header>
-            <p>
-              Use a clear photo of one product. Your photo stays on this device.
-            </p>
-            <div className={styles.actions}>
-              {[false, true].map((camera) => (
-                <label key={String(camera)}>
-                  {camera ? <Camera size={19} /> : <ImagePlus size={19} />}
-                  {camera ? "Take photo" : "Choose image"}
+            <div className={styles.body}>
+              <header>
+                <h2>Search by image</h2>
+                <button
+                  type="button"
+                  aria-label="Close image search"
+                  onClick={() => dialog.current?.close()}
+                >
+                  <X />
+                </button>
+              </header>
+
+              <p>Find what you love on BVNS Kenya by using an image search.</p>
+              <div className={styles.drop} data-dragging={dragging}>
+                <svg
+                  width="66"
+                  height="49"
+                  viewBox="0 0 66 49"
+                  fill="none"
+                  stroke="#dedede"
+                  strokeWidth="4"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="3" width="60" height="42" rx="2" />
+                  <circle cx="44" cy="16" r="5" />
+                  <path d="M4 38L20 21L34 35L42 28L61 44" />
+                </svg>
+                Drag an image here<span>or</span>
+                <label>
+                  Upload a photo
                   <input
                     type="file"
-                    accept={
-                      camera
-                        ? "image/*"
-                        : "image/jpeg,image/png,image/webp,image/avif"
-                    }
-                    capture={camera ? "environment" : undefined}
+                    accept="image/*"
                     onChange={(event) => {
                       const file = event.target.files?.[0];
                       event.target.value = "";
@@ -205,38 +341,42 @@ export default function ImageSearch({ onOpen }: { onOpen: () => void }) {
                     }}
                   />
                 </label>
-              ))}
+              </div>
+              <p className={styles.tip}>
+                *For a quick search hit{" "}
+                {navigator.platform.includes("Mac") ? "⌘+V" : "CTRL+V"} to paste
+                an image into the search box
+              </p>
+              <canvas hidden ref={preview} aria-label="Selected image" />
+              <p role="status">{message}</p>
+              <div className={styles.grid}>
+                {matches.map((item) => (
+                  <a key={item.id} href={"/product/" + item.id}>
+                    <Image
+                      src={item.image}
+                      alt=""
+                      width={160}
+                      height={160}
+                      unoptimized
+                    />
+                    <span>{item.name}</span>
+                    <strong>KSh {item.price.toLocaleString("en-KE")}</strong>
+                  </a>
+                ))}
+              </div>
+              {!busy && next !== null && matches.length > 0 && (
+                <button
+                  type="button"
+                  className={styles.more}
+                  onClick={() => search(next)}
+                >
+                  Search more products
+                </button>
+              )}
             </div>
-            <canvas hidden ref={preview} aria-label="Selected image" />
-            <p role="status">{message}</p>
-            <div className={styles.grid}>
-              {matches.map((item) => (
-                <a key={item.id} href={"/product/" + item.id}>
-                  <Image
-                    src={item.image}
-                    alt=""
-                    width={160}
-                    height={160}
-                    unoptimized
-                  />
-                  <span>{item.name}</span>
-                  <strong>KSh {item.price.toLocaleString("en-KE")}</strong>
-                </a>
-              ))}
-            </div>
-            {!busy && next !== null && (
-              <button
-                type="button"
-                className={styles.more}
-                onClick={() => search(next)}
-              >
-                Search more products
-              </button>
-            )}
           </dialog>,
           document.body,
         )}
     </>
   );
 }
-

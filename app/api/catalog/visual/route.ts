@@ -44,18 +44,26 @@ const fingerprint = unstable_cache(
       }
       chunks.push(value);
     }
-    const rgb = await sharp(Buffer.concat(chunks), {
+    const source = sharp(Buffer.concat(chunks), {
       limitInputPixels: 16000000,
     })
       .rotate()
-      .flatten({ background: "#fff" })
-      .resize(12, 12, { fit: "fill" })
-      .toColourspace("srgb")
-      .raw()
-      .toBuffer();
-    return rgb.toString("base64");
+      .flatten({ background: "#fff" });
+    const thumb = async (image: sharp.Sharp) =>
+      image
+        .resize(12, 12, { fit: "fill" })
+        .toColourspace("srgb")
+        .raw()
+        .toBuffer();
+    try {
+      return (await thumb(source.clone().trim({ background: "#ffffff", threshold: 28 }))).toString(
+        "base64",
+      );
+    } catch {
+      return (await thumb(source)).toString("base64");
+    }
   },
-  ["catalog-rgb-v1"],
+  ["catalog-rgb-v2"],
   { revalidate: 86400 },
 );
 

@@ -7,58 +7,114 @@ form:global(.product-search) button.trigger {
 form:global(.product-search) button.trigger:hover {
   background: #f3f3f3;
 }
+
 .panel {
-  margin: auto;
-  width: min(550px, 94vw);
-  max-height: 86dvh;
-  overflow: auto;
-  border: none;
-  padding: clamp(16px, 4vw, 26px);
-  border-radius: 18px;
+  position: fixed;
+  inset: auto;
+  z-index: 10000;
+  margin: 0;
+  padding: 0;
+  width: min(480px, 100vw - 20px);
+  border: 1px solid #e5e5e5;
+  border-radius: 13px;
+  overflow: visible;
+  color: #090909;
   background: white;
-  color: #171717;
+  outline: none;
+  box-shadow: 0 4px 14px #00000006;
+  font:
+    17px/23px Arial,
+    sans-serif;
+}
+.panel::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: var(--pointer);
+  width: 17px;
+  height: 17px;
+  background: white;
+  border: 1px solid #e5e5e5;
+  border-width: 1px 0 0 1px;
+  transform: translateX(-50%) rotate(45deg);
+}
+.body {
+  padding: 24px;
+  max-height: calc(100dvh - var(--panel-top, 145px) - 10px);
+  overflow: auto;
   overscroll-behavior: contain;
 }
-.panel::backdrop {
-  background: #0007;
-}
-.panel header,
-.actions,
-.actions label {
+.panel header {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  align-items: center;
 }
 .panel h2 {
-  font-size: 21px;
-  font-weight: 650;
+  font-size: 23px;
+  line-height: 29px;
+  font-weight: 700;
+}
+.panel header button {
+  padding: 7px;
+  margin: -7px -7px 0 0;
+  color: #444;
+}
+.panel header svg {
+  width: 21px;
+  height: 21px;
 }
 .panel p {
-  font-size: 14px;
-  color: #555;
-  margin: 12px 0;
+  margin: 7px 0 13px;
 }
-.actions label,
-.more {
-  position: relative;
-  flex: 1;
+.panel p.tip {
+  margin: 12px 0 0;
+}
+.panel p:empty {
+  display: none;
+}
+.drop {
+  display: flex;
+  align-items: center;
   justify-content: center;
-  border: 1px solid #ddd;
-  border-radius: 24px;
-  padding: 12px 4px;
-  font-size: 14px;
-  font-weight: 600;
+  flex-direction: column;
+  height: 210px;
+  background: #f7f7f7;
+  border: 1px dashed #bfbfbf;
+}
+.drop[data-dragging="true"] {
+  background: #fff1f3;
+  border-color: #cc0019;
+}
+.drop svg {
+  margin-bottom: 10px;
+}
+.drop span {
+  color: #888;
+}
+.drop label,
+.more {
+  display: grid;
+  place-items: center;
+  position: relative;
+  margin-top: 6px;
+  background: #cf0019;
+  color: white;
+  font-weight: 700;
+  font-size: 18px;
+  width: 189px;
+  height: 47px;
+  border-radius: 25px;
   overflow: hidden;
 }
-.actions label:first-child {
-  background: #171717;
-  color: white;
+.drop label:hover,
+.more:hover {
+  background: #b80016;
 }
-.actions label:focus-within {
+.drop label:focus-within {
   outline: 2px solid #176ad9;
+  outline-offset: 2px;
 }
-.actions input {
+.drop input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -96,11 +152,19 @@ form:global(.product-search) button.trigger:hover {
   width: 100%;
   margin-top: 16px;
 }
-@media (max-width: 365px) {
-  .actions {
-    flex-direction: column;
+
+@media (max-width: 510px) {
+  .body {
+    padding: 16px;
   }
-  .actions label {
-    width: 100%;
+  .panel {
+    font-size: 15px;
+    line-height: 21px;
+  }
+  .panel h2 {
+    font-size: 21px;
+  }
+  .drop {
+    height: 185px;
   }
 }
