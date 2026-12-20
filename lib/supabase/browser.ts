@@ -4,6 +4,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 let client: SupabaseClient | null = null;
 
+export const ADMIN_AUTH_STORAGE_KEY = "bvns-admin-auth";
+
 /** Browser client used only for the admin sign-in session. */
 export function browserClient(): SupabaseClient | null {
   if (client) return client;
@@ -15,7 +17,7 @@ export function browserClient(): SupabaseClient | null {
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: false,
-      storageKey: "bvns-admin-auth",
+      storageKey: ADMIN_AUTH_STORAGE_KEY,
     },
   });
   return client;

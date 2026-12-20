@@ -13,7 +13,7 @@ import Pricing from "./Pricing";
 import EmailCampaigns from "./EmailCampaigns";
 import SiteActivity from "./SiteActivity";
 import { Mail, Percent, Activity, Globe, Bell, Menu, LogOut, ChevronRight, Store, Truck, Download, ExternalLink, LayoutGrid, Package, Pencil, Plus, RefreshCw, Search, ShoppingBag, Trash2, Upload, X } from "lucide-react";
-import { browserClient } from "@/lib/supabase/browser";
+import { ADMIN_AUTH_STORAGE_KEY, browserClient } from "@/lib/supabase/browser";
 import { FULFILMENT_STATUSES } from "@/lib/fulfilment";
 import { shopSellingPrice } from "@/lib/dropship/catalog";
 import { SHOP_DEPARTMENTS } from "@/lib/dropship/shop-search";
@@ -184,7 +184,15 @@ export default function AdminClient() {
     if (!supabase) return;
     let stop: (() => void) | undefined;
     let expiring = false;
-    const ready = window.setTimeout(() => setChecking(false), 1500);
+    let stored = false;
+    try {
+      stored = !!localStorage.getItem(ADMIN_AUTH_STORAGE_KEY);
+    } catch {
+      stored = false;
+    }
+    if (!stored) setChecking(false);
+    // A saved session can take a moment to restore. Don't flash the login form.
+    const ready = window.setTimeout(() => setChecking(false), stored ? 8000 : 0);
     function expire() {
       if (expiring || !supabase) return;
       expiring = true;
@@ -263,17 +271,22 @@ export default function AdminClient() {
     );
   }
 
+  if (checking && !session) {
+    return (
+      <main className="grid min-h-dvh place-items-center bg-white px-6">
+        <p className="text-sm text-[#56635e]">Loading admin…</p>
+      </main>
+    );
+  }
+
   if (!session)
     return (
       <SignInScreen
         note={
-          checking
-            ? "Checking session…"
-            : timedOut
-              ? "Signed out after 5 minutes of inactivity. Sign in again to continue."
-              : hint ?? undefined
+          timedOut
+            ? "Signed out after 5 minutes of inactivity. Sign in again to continue."
+            : hint ?? undefined
         }
-        busy={checking}
       />
     );
 
