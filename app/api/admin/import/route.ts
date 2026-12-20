@@ -1,5 +1,5 @@
 import { refreshShop } from "@/lib/shop-cache";
-import { dispatchDeals } from "@/lib/email/dispatch-deals";
+import { dispatchImportDigest } from "@/lib/email/dispatch-deals";
 import { after, NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { checkDropshipImportRateLimit } from "@/lib/rate-limit";
@@ -61,11 +61,10 @@ export async function POST(req: NextRequest) {
     else console.error("Hot Deals queue unavailable", error.code);
   }
   const dispatch = () => {
-    const id = campaignId;
-    if (id)
-      after(async () => {
-        await dispatchDeals(auth.admin, id);
-      });
+    if (!campaignId) return;
+    after(async () => {
+      await dispatchImportDigest(auth.admin);
+    });
   };
   if (body.supplier === "ebay") {
     const result = await pullEbayIntoCatalog(auth.admin, {

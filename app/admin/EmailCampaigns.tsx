@@ -102,7 +102,7 @@ export default function EmailCampaigns({ api }: { api: Api }) {
       <div>
         <h1 className="text-2xl font-semibold">Email Campaigns</h1>
         <p className="mt-1 text-slate-600">
-          Send a selection of BVNS products to a CSV audience.
+          CSV campaigns send immediately. Import newsletters to subscribers go out at most once a day.
         </p>
       </div>
       {enabled === false && (

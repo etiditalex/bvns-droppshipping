@@ -1,9 +1,9 @@
 import { adminClient } from "@/lib/supabase/admin";
-import { dispatchDeals } from "@/lib/email/dispatch-deals";
+import { dispatchDeals, dispatchImportDigest } from "@/lib/email/dispatch-deals";
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
-// Recovery only. Never build a separate daily campaign.
+// Dashboard campaigns recover immediately. Import newsletters send at most once a day.
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== "Bearer " + secret)
@@ -16,6 +16,7 @@ export async function GET(req: Request) {
   const { data, error } = await db
     .from("hot_deal_jobs")
     .select("id")
+    .not("campaign_subject", "is", null)
     .is("completed_at", null)
     .lt("lease_until", new Date().toISOString())
     .order("created_at")
@@ -30,6 +31,11 @@ export async function GET(req: Request) {
       failed++;
     }
     await new Promise((resolve) => setTimeout(resolve, 650));
+  }
+  try {
+    accepted += await dispatchImportDigest(db);
+  } catch {
+    failed++;
   }
   return Response.json({ accepted, failed }, { status: failed ? 503 : 200 });
 }

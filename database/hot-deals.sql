@@ -1,4 +1,5 @@
 -- Apply after schema.sql and pricing.sql, before enabling the admin import emails.
+-- Import newsletters to subscribers go out at most once per Kenya day. Admin CSV campaigns still send immediately.
 alter table public.newsletter_subscribers
  add column if not exists unsubscribe_token uuid not null default gen_random_uuid(),
  add column if not exists unsubscribed_at timestamptz,
