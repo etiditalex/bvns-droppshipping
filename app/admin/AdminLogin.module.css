@@ -6,10 +6,10 @@
   place-items: center;
 }
 .card {
-  width: min(941px, 100%);
-  min-height: 697px;
+  width: min(1080px, 100%);
+  min-height: min(660px, 54vw);
   display: grid;
-  grid-template-columns: 52% 48%;
+  grid-template-columns: max(350px, 38.89%) 1fr;
   background: white;
   border-radius: 5px;
   overflow: hidden;
@@ -20,12 +20,12 @@
   line-height: 1.4;
 }
 .photo {
-  background: #183146 url("/brand/login-shopper.webp") center center / cover
+  background: #183146 url("/brand/admin-shopper.webp") 64% top / cover
     no-repeat;
 }
 .form {
   min-width: 0;
-  padding: 102px 15.5% 18px 10.2%;
+  padding: clamp(46px, 7vw, 88px) 10% 32px;
   text-align: center;
 }
 .form h1 {
@@ -148,11 +148,11 @@
   font-size: 14px;
 }
 @media (max-width: 960px) {
-  .card {
-    grid-template-columns: 55% 45%;
-  }
   .form {
-    padding-inline: 8%;
+    padding: 40px 8% 28px;
+  }
+  .policy {
+    margin-top: 32px;
   }
 }
 @media (max-width: 760px) {
@@ -161,13 +161,13 @@
   }
   .card {
     grid-template-columns: 100%;
-    grid-template-rows: clamp(96px, 18svh, 146px) auto;
+    grid-template-rows: clamp(155px, 62vw, 290px) auto;
     min-height: 0;
     max-width: 460px;
   }
   .photo {
     grid-row: 1;
-    background-position: center 55%;
+    background-position: center top;
   }
   .form {
     padding: 30px clamp(16px, 6vw, 32px) 19px;
