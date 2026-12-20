@@ -2,6 +2,7 @@
 import { useEffect, useState, useRef, useId } from "react";
 import { Search } from "lucide-react";
 import Image from "next/image";
+import ImageSearch from "./ImageSearch";
 type Hint = { id: number; name: string; image: string; price: number };
 export default function ProductSearch({ query }: { query: string }) {
   const [value, setValue] = useState(query);
@@ -127,6 +128,7 @@ export default function ProductSearch({ query }: { query: string }) {
           setActive(next);
         }}
       />
+      <ImageSearch onOpen={close} />
       <button aria-label="Search" onPointerDown={() => setActive(-1)}>
         <Search size={20} />
       </button>
