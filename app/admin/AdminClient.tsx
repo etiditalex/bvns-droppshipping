@@ -6,6 +6,8 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Session } from "@supabase/supabase-js";
 import "./desk.css";
+import login from "./AdminLogin.module.css";
+import { Eye, EyeOff } from "lucide-react";
 import { DashboardStats } from "./DashboardStats";
 import { OrderFigures, OrderBreakdown } from "./OrderBreakdown";
 import {display} from "@/lib/money";
@@ -312,6 +314,9 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
   const supabase = browserClient();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [help, setHelp] = useState(false);
+  const [resent, setResent] = useState(false);
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"password" | "code">("password");
   const [working, setWorking] = useState(false);
@@ -335,6 +340,10 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
           return;
         }
         setCode("");
+        setPassword("");
+        setHelp(false);
+        setShowPassword(false);
+        setResent(false);
         setStep("code");
         return;
       }
@@ -385,6 +394,9 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
       if (!res.ok) {
         setError(json.error ?? "The sign-in email could not be sent.");
         if (res.status === 401) setStep("password");
+      } else {
+        setCode("");
+        setResent(true);
       }
     } catch {
       setError("The sign-in email could not be sent.");
@@ -393,79 +405,70 @@ function SignInScreen({ note, busy = false, disabled = false }: { note?: string;
     }
   };
 
+  const verify = step === "code";
   return (
-    <main className="grid min-h-dvh place-items-center bg-white px-6 py-10 text-[#202826] sm:px-10">
-      <div className="grid w-full max-w-[1180px] items-center gap-10 md:grid-cols-[1.35fr_1fr] lg:gap-24">
-        <Image src="/brand/admin-login.svg" unoptimized width={640} height={600} priority alt="" className="hidden w-full md:block" />
-        <section className="mx-auto w-full max-w-[360px] md:mx-0">
-        <form onSubmit={submit} className="w-full">
-          <Image src="/brand/bvns-logo.jpg" alt="BVNS Shop Without Borders" width={190} height={67} priority className="mb-8 h-auto w-44" />
-          <h1 className="text-[38px] font-semibold leading-tight tracking-tight">{step === "code" ? "Verify your email" : "Login"}</h1>
-          <p role="status" className="mt-3 text-[15px] leading-6 text-[#56635e]">
-            {disabled ? "Admin sign-in is unavailable. Please contact your administrator." : note ?? (step === "code" ? "Enter your six-digit verification code." : "Welcome back! Sign in to your BVNS admin account.")}
+    <main className={login.stage}>
+      <div className={login.card}>
+        <form onSubmit={submit} className={login.form}>
+          <h1>{verify ? "Verify your email" : "Login"}</h1>
+          <p className={login.intro} role="status">
+            {disabled ? "Admin sign-in is unavailable. Please contact your administrator."
+              : verify ? (resent ? "A new code was sent. It expires in 10 minutes." : "Enter the six-digit code sent to your email. It expires in 10 minutes.")
+              : note ?? <>Enter your email address and password<br /> to access your BVNS admin account.</>}
           </p>
-          <label className="mt-5 block text-[13px] font-medium text-ink" htmlFor="admin-email">
-            Email
-          </label>
-          <input
-            id="admin-email"
-            type="email"
-            autoComplete="username"
-            required
-            disabled={disabled || step === "code"}
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            className="mt-1.5 w-full rounded-md border border-[#cdd6d2] px-3 py-3 text-base outline-none focus:border-[#087549] focus:ring-2 focus:ring-green-100 disabled:bg-[#F3F7F4]"
-          />
-          <label className="mt-4 block text-[13px] font-medium text-ink" htmlFor="admin-password">
-            Password
-          </label>
-          <input
-            id="admin-password"
-            type="password"
-            autoComplete="current-password"
-            required
-            disabled={disabled || step === "code"}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className="mt-1.5 w-full rounded-md border border-[#cdd6d2] px-3 py-3 text-base outline-none focus:border-[#087549] focus:ring-2 focus:ring-green-100 disabled:bg-[#F3F7F4]"
-          />
-          {step === "code" ? (
-            <>
-              <label className="mt-4 block text-[13px] font-medium text-ink" htmlFor="admin-code">
-                Verification code
-              </label>
-              <input
-                id="admin-code"
-                inputMode="numeric"
-                name="verification-code"
-                autoComplete="one-time-code"
-                pattern="[0-9]{6}"
-                required
-                disabled={disabled}
-                value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                className="mt-1.5 w-full rounded-lg border border-[#E4E7EF] px-3 py-3 text-sm tracking-[0.3em] outline-none focus:border-forest"
-              />
-              <p className="mt-2 text-[13px] leading-5 text-ink-muted">Sent to {email}. It expires in 10 minutes.</p>
-            </>
-          ) : null}
-          {error ? <p role="alert" className="mt-3 text-sm text-brand">{error}</p> : null}
-          <button
-            type="submit"
-            disabled={disabled || working}
-            className="mt-7 min-h-12 w-full rounded-md bg-[#087549] px-4 py-3 font-semibold text-white hover:bg-[#065f3b] disabled:opacity-60"
-          >
-            {busy ? "Checking session…" : working ? (step === "code" ? "Checking…" : "Signing in…") : step === "code" ? "Confirm code" : "Sign in"}
+          <div className={login.field}>
+            <div className={login.row}>
+              <label htmlFor="admin-email">Email address</label>
+              {verify && <button type="button" disabled={working} onClick={() => {
+                setStep("password");
+                setError(null);
+                setCode("");
+              }}>Change email</button>}
+            </div>
+            <input id="admin-email" name="email" type="email" autoComplete="username"
+              placeholder="Enter email address" required disabled={disabled}
+              readOnly={verify || working} value={email} onChange={event => setEmail(event.target.value)} />
+          </div>
+          {verify ? (
+            <div className={login.field} key="code">
+              <div className={login.row}>
+                <label htmlFor="admin-code">Verification code</label>
+                <button type="button" onClick={() => void resend()} disabled={working}>Send a new code</button>
+              </div>
+              <input id="admin-code" inputMode="numeric" name="verification-code" autoComplete="one-time-code"
+                pattern="[0-9]{6}" placeholder="6-digit code" required autoFocus
+                disabled={disabled} readOnly={working} value={code}
+                onChange={event => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} />
+            </div>
+          ) : (
+            <div className={login.field} key="password">
+              <div className={login.row}>
+                <label htmlFor="admin-password">Password</label>
+                <button type="button" aria-expanded={help} aria-controls="admin-help"
+                  onClick={() => setHelp(!help)}>Forgot password?</button>
+              </div>
+              <div className={login.code}>
+                <input id="admin-password" name="password" type={showPassword ? "text" : "password"}
+                  placeholder="Password" autoComplete="current-password" required
+                  disabled={disabled} readOnly={working} value={password} onChange={event => setPassword(event.target.value)} />
+                <button className={login.eye} type="button" aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword(!showPassword)}>
+                  {showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
+                </button>
+              </div>
+              <p id="admin-help" hidden={!help} className="mt-3 text-sm">
+                Contact your BVNS administrator to reset your password. Never share your password or verification code.
+              </p>
+            </div>
+          )}
+          {error && <p role="alert" className={login.error}>{error}</p>}
+          <button type="submit" className={login.action} disabled={disabled || working || busy}>
+            {busy ? "Checking session..." : working ? (verify ? "Checking..." : "Signing in...") : verify ? "Confirm code" : "Login Now"}
           </button>
-          {step === "code" ? (
-            <button type="button" onClick={() => void resend()} disabled={working} className="mt-3 w-full text-sm font-medium text-forest disabled:opacity-60">
-              Send a new code
-            </button>
-          ) : null}
+          <p className={login.switch}><Link href="/">Back to store</Link></p>
+          <p className={login.policy}>BVNS Kenya &middot; Admin access only</p>
         </form>
-        <Link href="/" className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-[#087549] hover:underline">Back to store</Link>
-        </section>
+        <div className={login.photo} aria-hidden="true" />
       </div>
     </main>
   );

@@ -1,0 +1,198 @@
+.stage {
+  background: #00506c;
+  padding: clamp(24px, 5vw, 53px) 5.6%;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+}
+.card {
+  width: min(941px, 100%);
+  min-height: 697px;
+  display: grid;
+  grid-template-columns: 52% 48%;
+  background: white;
+  border-radius: 5px;
+  overflow: hidden;
+  box-shadow: 0 10px 32px #002e451a;
+  color: #002744;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.photo {
+  background: #183146 url("/brand/login-shopper.webp") center center / cover
+    no-repeat;
+}
+.form {
+  min-width: 0;
+  padding: 102px 15.5% 18px 10.2%;
+  text-align: center;
+}
+.form h1 {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 40px;
+}
+.intro {
+  color: #53616a;
+  line-height: 26px;
+  margin: 17px auto 28px;
+  min-height: 52px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  margin-bottom: 10px;
+}
+.row label::after {
+  content: "*";
+  color: #d83252;
+  margin-left: 2px;
+}
+.form input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0 23px;
+  background: #f2f2f2;
+  height: 50px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  font-size: 15px;
+  color: #002744;
+  opacity: 1;
+}
+.form input::placeholder {
+  color: #53616a;
+}
+.form :is(input, button, a):focus-visible {
+  outline: 2px solid #007693;
+  outline-offset: 2px;
+}
+.form button:disabled {
+  color: #687780;
+  cursor: default;
+}
+.code {
+  position: relative;
+}
+.code input {
+  padding-right: 50px;
+}
+.eye {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 50px;
+  width: 50px;
+  display: grid;
+  place-items: center;
+  color: #53616a;
+}
+.field + .field {
+  margin-top: 29px;
+}
+.row button,
+.switch a {
+  font-weight: 500;
+  color: #c82b4c;
+}
+.row button {
+  font-size: 14px;
+  min-height: 32px;
+  margin: -6px 0;
+}
+.action {
+  margin-top: 30px;
+  min-height: 46px;
+  min-width: 138px;
+  padding: 10px 18px;
+  border-radius: 5px;
+  background: #e03856;
+  color: white;
+  font-weight: 600;
+}
+.action:hover {
+  background: #c92747;
+}
+.action:disabled {
+  background: #f2f2f2;
+}
+.switch {
+  color: #53616a;
+  margin: 23px 0 0;
+}
+.policy {
+  margin-top: 70px;
+  font-size: 12px;
+  color: #53616a;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.form a:hover,
+.row button:hover,
+.switch a:hover {
+  text-decoration: underline;
+}
+.error {
+  margin-top: 12px;
+  color: #b42336;
+  font-size: 14px;
+}
+@media (max-width: 960px) {
+  .card {
+    grid-template-columns: 55% 45%;
+  }
+  .form {
+    padding-inline: 8%;
+  }
+}
+@media (max-width: 760px) {
+  .stage {
+    padding: 32px 16px;
+  }
+  .card {
+    grid-template-columns: 100%;
+    grid-template-rows: clamp(96px, 18svh, 146px) auto;
+    min-height: 0;
+    max-width: 460px;
+  }
+  .photo {
+    grid-row: 1;
+    background-position: center 55%;
+  }
+  .form {
+    padding: 30px clamp(16px, 6vw, 32px) 19px;
+  }
+  .form input {
+    font-size: 16px;
+    padding-left: 16px;
+  }
+  .policy {
+    margin-top: 32px;
+  }
+  .intro {
+    margin: 12px 0 24px;
+    font-size: 14px;
+  }
+
+}
+@media (max-height: 720px) {
+  .form {
+    padding-top: 32px;
+  }
+  .card {
+    min-height: 0;
+  }
+  .policy {
+    margin-top: 22px;
+  }
+}
