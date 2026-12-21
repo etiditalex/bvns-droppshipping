@@ -34,7 +34,7 @@ export async function initializePaystack(input: {
       currency: "KES",
       reference: input.reference,
       callback_url: input.callbackUrl,
-      channels: input.channel ? [input.channel] : ["card", "mobile_money"],
+      channels: input.channel ? [input.channel] : ["mobile_money", "apple_pay", "card"],
       metadata: input.metadata,
     }),
     signal: AbortSignal.timeout(15000),

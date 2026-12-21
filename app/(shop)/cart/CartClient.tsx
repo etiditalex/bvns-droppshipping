@@ -45,7 +45,7 @@ export default function CartClient() {
     sandbox: boolean;
   }>({ rate: null, sandbox: false });
   const [method, setMethod] = useState<
-    "mobile_money" | "card" | "paypal" | null
+    "paystack" | "card" | "paypal" | null
   >(null);
   const paypal = method === "paypal";
   const [editing, setEditing] = useState(false);
@@ -167,7 +167,7 @@ export default function CartClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           provider: paypal ? "paypal" : "paystack",
-          channel: paypal ? undefined : method,
+          channel: method === "card" ? "card" : undefined,
           rate: paypal ? config.rate : undefined,
           currency: paypal ? "USD" : currency,
           expectedAmount: paypal ? usd : shown.total,
@@ -491,9 +491,9 @@ export default function CartClient() {
                       id="pay-mobile"
                       type="radio"
                       name="provider"
-                      checked={method === "mobile_money"}
+                      checked={method === "paystack"}
                       onChange={() => {
-                        setMethod("mobile_money");
+                        setMethod("paystack");
                         setError(null);
                       }}
                     />
@@ -505,6 +505,7 @@ export default function CartClient() {
                       className="checkout-paystack"
                       unoptimized
                     />
+                    <small>M-PESA, cards and Apple Pay where available</small>
                   </label>
                   <label>
                     <input

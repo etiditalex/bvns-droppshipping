@@ -54,6 +54,10 @@ const nextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      {
+        source: "/.well-known/apple-developer-merchantid-domain-association",
+        headers: [{ key: "Content-Type", value: "application/text" }],
+      },
       { source: "/", has: [{type:"query",key:"q"}], headers: [{ key:"X-Robots-Tag",value:"noindex, follow" }] },
       { source: "/account/:path*", headers: [{ key:"X-Robots-Tag",value:"noindex, nofollow" }] },
       { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
