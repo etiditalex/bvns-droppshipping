@@ -137,9 +137,9 @@ export function DepartmentFeed({
         </p>
       )}
       <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {products.map((p) => (
+        {products.map((p, index) => (
           <li key={p.id}>
-            <ProductCard product={p} />
+            <ProductCard product={p} priority={index < 4} />
           </li>
         ))}
       </ul>

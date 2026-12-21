@@ -1,8 +1,7 @@
 import AddProduct from "./AddProduct";
-import Image from "next/image";
 import Link from "next/link";
 import { Star } from "lucide-react";
-import { canOptimizeRemoteImage } from "@/lib/image-hosts";
+import ShopImage from "@/components/ShopImage";
 import {
   discountPercent,
   formatKes,
@@ -10,7 +9,13 @@ import {
 } from "@/lib/dropship/catalog";
 import { productPath } from "@/lib/dropship/shop-search";
 
-export default function ProductCard({ product }: { product: Product }) {
+export default function ProductCard({
+  product,
+  priority = false,
+}: {
+  product: Product;
+  priority?: boolean;
+}) {
   const discount = discountPercent(product.price, product.originalPrice);
 
   return (
@@ -21,13 +26,13 @@ export default function ProductCard({ product }: { product: Product }) {
       >
         <div className="relative aspect-square overflow-hidden rounded-lg bg-[#f7f8f8]">
           {product.image && (
-            <Image
+            <ShopImage
               src={product.image}
               alt={product.name}
               fill
               sizes="(min-width: 1440px) 320px, (min-width: 1024px) 23vw, 48vw"
-              referrerPolicy="no-referrer"
-              unoptimized={!canOptimizeRemoteImage(product.image)}
+              edge={640}
+              priority={priority}
               className="object-scale-down"
             />
           )}

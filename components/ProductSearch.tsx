@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useRef, useId } from "react";
 import { Search } from "lucide-react";
-import Image from "next/image";
+import ShopImage from "@/components/ShopImage";
 import ImageSearch from "./ImageSearch";
 type Hint = { id: number; name: string; image: string; price: number };
 export default function ProductSearch({ query }: { query: string }) {
@@ -150,12 +150,13 @@ export default function ProductSearch({ query }: { query: string }) {
               onMouseDown={(e) => e.preventDefault()}
             >
               {item.image ? (
-                <Image
+                <ShopImage
                   alt=""
                   src={item.image}
                   width={44}
                   height={44}
-                  unoptimized
+                  sizes="44px"
+                  edge={128}
                 />
               ) : (
                 <Search size={18} />

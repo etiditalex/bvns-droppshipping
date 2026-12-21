@@ -317,8 +317,12 @@ export default function ShopClient({
                 <h3 className="mb-4 font-bold">{current}</h3>
               )}
               <div className="market-grid">
-                {feed.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                {feed.map((product, index) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    priority={index < 4}
+                  />
                 ))}
               </div>
               {page.empty && (
@@ -406,8 +410,12 @@ export default function ShopClient({
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3 pb-8 sm:grid-cols-3 lg:grid-cols-4">
-            {filteredProducts.map((item) => (
-              <ProductCard key={item.id} product={item} />
+            {filteredProducts.map((item, index) => (
+              <ProductCard
+                key={item.id}
+                product={item}
+                priority={index < 4}
+              />
             ))}
           </div>
           {page.more}

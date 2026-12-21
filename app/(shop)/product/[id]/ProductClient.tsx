@@ -5,7 +5,7 @@ import VerifiedFeedback from "@/components/shop/VerifiedFeedback";
 import AddProduct from "@/components/shop/AddProduct";
 import ProductCard from "@/components/shop/ProductCard";
 import Link from "next/link";
-import Image from "next/image";
+import ShopImage from "@/components/ShopImage";
 import { ChevronRight, ShieldCheck, Star, Truck, X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import KesPrice from "@/components/KesPrice";
@@ -88,14 +88,13 @@ export default function ProductClient({
                 aria-label="Open product image"
               >
                 {photo ? (
-                  <Image
+                  <ShopImage
                     src={photo}
                     alt={product.name}
                     fill
+                    sizes="(min-width: 768px) 355px, 90vw"
+                    edge={800}
                     priority
-
-                    referrerPolicy="no-referrer"
-                    unoptimized
                     className="object-scale-down object-center"
                   />
                 ) : null}
@@ -113,12 +112,12 @@ export default function ProductClient({
                       aria-label={"Show product photo " + (index + 1)}
                       aria-pressed={src === photo}
                     >
-                      <Image
+                      <ShopImage
                         src={src}
                         alt=""
                         fill
-                        referrerPolicy="no-referrer"
-                        unoptimized
+                        sizes="56px"
+                        edge={160}
                         className="object-scale-down object-center p-1"
                       />
                     </button>
@@ -375,15 +374,15 @@ export default function ProductClient({
               .filter((src) => src !== product.image)
               .slice(0, 3)
               .map((src) => (
-                <Image
+                <ShopImage
                   key={src}
                   src={src}
                   alt={product.name}
                   width={800}
                   height={800}
+                  sizes="(min-width: 800px) 800px, 100vw"
+                  edge={800}
                   className="mx-auto mt-5 block h-auto w-auto max-w-full object-scale-down"
-                  unoptimized
-                  referrerPolicy="no-referrer"
                 />
               ))}
           </section>
@@ -461,12 +460,12 @@ export default function ProductClient({
                 <X className="h-5 w-5" />
               </button>
               <div className="relative h-full w-full">
-                <Image
+                <ShopImage
                   src={photo}
                   alt={product.name}
                   fill
-                  referrerPolicy="no-referrer"
-                  unoptimized
+                  sizes="100vw"
+                  edge={1200}
                   className="object-scale-down object-center"
                 />
               </div>

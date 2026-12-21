@@ -1,15 +1,16 @@
 import sharp from "sharp";
 import { unstable_cache } from "next/cache";
-import { canOptimizeRemoteImage } from "@/lib/image-hosts";
+import { canOptimizeRemoteImage, displayImage } from "@/lib/image-hosts";
 import { publicClient } from "@/lib/supabase/public";
 import { storeTitle } from "@/lib/dropship/store-title";
 
 const batch = 24;
 const fingerprint = unstable_cache(
   async (src: string) => {
-    const url = new URL(src);
+    const preview = displayImage(src, 400);
+    const url = new URL(preview);
     if (
-      !canOptimizeRemoteImage(src) ||
+      !canOptimizeRemoteImage(preview) ||
       url.port ||
       url.username ||
       url.password ||
@@ -63,7 +64,7 @@ const fingerprint = unstable_cache(
       return (await thumb(source)).toString("base64");
     }
   },
-  ["catalog-rgb-v2"],
+  ["catalog-rgb-v3"],
   { revalidate: 86400 },
 );
 

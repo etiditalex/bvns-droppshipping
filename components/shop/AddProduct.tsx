@@ -4,7 +4,7 @@ import { AccountDialog } from "@/components/AccountTrigger";
 import { useCustomer } from "@/components/CustomerAccount";
 import { createPortal } from "react-dom";
 import { CheckCircle2, ShoppingCart, X } from "lucide-react";
-import Image from "next/image";
+import ShopImage from "@/components/ShopImage";
 import Link from "next/link";
 import { useCart } from "@/contexts/CartContext";
 import { formatKes, type Product } from "@/lib/dropship/catalog";
@@ -152,13 +152,13 @@ export default function AddProduct({
               </div>
               <div className="flex items-center gap-4 py-5">
                 {image && (
-                  <Image
+                  <ShopImage
                     src={image}
                     alt=""
                     width={90}
                     height={90}
-                    unoptimized
-                    referrerPolicy="no-referrer"
+                    sizes="80px"
+                    edge={256}
                     className="h-20 w-20 object-scale-down"
                   />
                 )}

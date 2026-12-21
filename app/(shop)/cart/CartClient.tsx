@@ -23,7 +23,7 @@ import { useSearchParams } from "next/navigation";
 import { formatKes as format } from "@/lib/dropship/catalog";
 import { display, quote, minimumCharge, usdCents } from "@/lib/money";
 import { useCart } from "@/contexts/CartContext";
-import { canOptimizeRemoteImage } from "@/lib/image-hosts";
+import ShopImage from "@/components/ShopImage";
 import { DELIVERY_WINDOW, SHOP_SHIPPING_KES } from "@/lib/dropship/shipping";
 import { MAX_LINE_QUANTITY } from "@/lib/dropship/limits";
 import {
@@ -585,13 +585,12 @@ export default function CartClient() {
                         className="parcel-photo"
                       >
                         {item.image ? (
-                          <Image
+                          <ShopImage
                             src={item.image}
                             alt={item.name}
                             fill
                             sizes="120px"
-                            unoptimized={!canOptimizeRemoteImage(item.image)}
-                            referrerPolicy="no-referrer"
+                            edge={256}
                             className="object-contain"
                           />
                         ) : (

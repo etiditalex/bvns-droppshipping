@@ -2,7 +2,7 @@
 
 import { useRef, useState, useEffect, useLayoutEffect } from "react";
 import { createPortal, flushSync } from "react-dom";
-import Image from "next/image";
+import ShopImage from "@/components/ShopImage";
 import { ScanSearch, X } from "lucide-react";
 import styles from "./ImageSearch.module.css";
 import {
@@ -352,12 +352,13 @@ export default function ImageSearch({ onOpen }: { onOpen: () => void }) {
               <div className={styles.grid}>
                 {matches.map((item) => (
                   <a key={item.id} href={"/product/" + item.id}>
-                    <Image
+                    <ShopImage
                       src={item.image}
                       alt=""
                       width={160}
                       height={160}
-                      unoptimized
+                      sizes="160px"
+                      edge={320}
                     />
                     <span>{item.name}</span>
                     <strong>KSh {item.price.toLocaleString("en-KE")}</strong>

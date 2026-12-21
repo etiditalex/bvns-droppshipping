@@ -85,8 +85,12 @@ export default async function HomePage() {
           <div className="shop-market" aria-busy="true">
             <div className="market-wrap">
               <div className="market-grid">
-                {items.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                {items.map((product, index) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    priority={index < 4}
+                  />
                 ))}
               </div>
             </div>
