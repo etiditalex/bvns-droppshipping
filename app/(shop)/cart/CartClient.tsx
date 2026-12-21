@@ -590,7 +590,7 @@ export default function CartClient() {
                             alt={item.name}
                             fill
                             sizes="120px"
-                            edge={256}
+                            edge={500}
                             className="object-contain"
                           />
                         ) : (

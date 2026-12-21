@@ -76,7 +76,7 @@ export async function cutout(src: string, signal: AbortSignal) {
   const photo = new Image();
   photo.crossOrigin = "anonymous";
   photo.referrerPolicy = "no-referrer";
-  const sized = displayImage(src, 384);
+  const sized = displayImage(src, 800);
   photo.src = canOptimizeRemoteImage(sized)
     ? getImageProps({ src: sized, width: 384, height: 384, alt: "" }).props.src
     : sized;

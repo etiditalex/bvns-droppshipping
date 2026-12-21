@@ -7,7 +7,7 @@ import { storeTitle } from "@/lib/dropship/store-title";
 const batch = 24;
 const fingerprint = unstable_cache(
   async (src: string) => {
-    const preview = displayImage(src, 400);
+    const preview = displayImage(src, 800);
     const url = new URL(preview);
     if (
       !canOptimizeRemoteImage(preview) ||

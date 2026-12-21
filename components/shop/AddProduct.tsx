@@ -158,7 +158,7 @@ export default function AddProduct({
                     width={90}
                     height={90}
                     sizes="80px"
-                    edge={256}
+                    edge={500}
                     className="h-20 w-20 object-scale-down"
                   />
                 )}

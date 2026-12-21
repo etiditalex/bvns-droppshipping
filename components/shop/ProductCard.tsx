@@ -31,7 +31,7 @@ export default function ProductCard({
               alt={product.name}
               fill
               sizes="(min-width: 1440px) 320px, (min-width: 1024px) 23vw, 48vw"
-              edge={640}
+              edge={800}
               priority={priority}
               className="object-scale-down"
             />

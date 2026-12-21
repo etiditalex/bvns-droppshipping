@@ -156,7 +156,7 @@ export default function ProductSearch({ query }: { query: string }) {
                   width={44}
                   height={44}
                   sizes="44px"
-                  edge={128}
+                  edge={225}
                 />
               ) : (
                 <Search size={18} />

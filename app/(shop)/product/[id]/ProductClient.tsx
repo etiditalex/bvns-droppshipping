@@ -93,7 +93,7 @@ export default function ProductClient({
                     alt={product.name}
                     fill
                     sizes="(min-width: 768px) 355px, 90vw"
-                    edge={800}
+                    edge={1600}
                     priority
                     className="object-scale-down object-center"
                   />
@@ -117,7 +117,7 @@ export default function ProductClient({
                         alt=""
                         fill
                         sizes="56px"
-                        edge={160}
+                        edge={300}
                         className="object-scale-down object-center p-1"
                       />
                     </button>
@@ -381,7 +381,7 @@ export default function ProductClient({
                   width={800}
                   height={800}
                   sizes="(min-width: 800px) 800px, 100vw"
-                  edge={800}
+                  edge={1600}
                   className="mx-auto mt-5 block h-auto w-auto max-w-full object-scale-down"
                 />
               ))}
@@ -465,7 +465,7 @@ export default function ProductClient({
                   alt={product.name}
                   fill
                   sizes="100vw"
-                  edge={1200}
+                  edge={1600}
                   className="object-scale-down object-center"
                 />
               </div>

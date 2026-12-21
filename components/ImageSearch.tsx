@@ -358,7 +358,7 @@ export default function ImageSearch({ onOpen }: { onOpen: () => void }) {
                       width={160}
                       height={160}
                       sizes="160px"
-                      edge={320}
+                      edge={500}
                     />
                     <span>{item.name}</span>
                     <strong>KSh {item.price.toLocaleString("en-KE")}</strong>

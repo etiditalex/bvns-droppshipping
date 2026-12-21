@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Image, { type ImageProps } from "next/image";
 import { canOptimizeRemoteImage, displayImage } from "@/lib/image-hosts";
 
@@ -12,16 +15,26 @@ export default function ShopImage({
   edge = 800,
   unoptimized,
   referrerPolicy = "no-referrer",
+  onError,
   ...rest
 }: Props) {
+  const [failedSrc, setFailedSrc] = useState("");
   if (!src) return null;
+  const failed = failedSrc === src;
   const sized = displayImage(src, edge);
+  const live = failed ? displayImage(src, 1600) : sized;
+  const skip = failed || unoptimized || !canOptimizeRemoteImage(live);
   return (
     <Image
       referrerPolicy={referrerPolicy}
       {...rest}
-      src={sized}
-      unoptimized={unoptimized ?? !canOptimizeRemoteImage(sized)}
+      key={failed ? "raw:" + src : "opt:" + sized}
+      src={live}
+      unoptimized={skip}
+      onError={(event) => {
+        if (!failed) setFailedSrc(src);
+        onError?.(event);
+      }}
     />
   );
 }
