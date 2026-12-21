@@ -90,6 +90,7 @@ export default function ProductClient({
                 {photo ? (
                   <ShopImage
                     src={photo}
+                    alternatives={photos}
                     alt={product.name}
                     fill
                     sizes="(min-width: 768px) 355px, 90vw"
@@ -462,6 +463,7 @@ export default function ProductClient({
               <div className="relative h-full w-full">
                 <ShopImage
                   src={photo}
+                  alternatives={photos}
                   alt={product.name}
                   fill
                   sizes="100vw"

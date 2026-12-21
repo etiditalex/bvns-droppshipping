@@ -1,5 +1,4 @@
-import { getImageProps } from "next/image";
-import { canOptimizeRemoteImage, displayImage } from "@/lib/image-hosts";
+import { displayImage } from "@/lib/image-hosts";
 
 // Only clear pixels connected to the outside. White details inside an
 // outlined product (laces, screens and lettering) retain their colour.
@@ -77,13 +76,18 @@ export async function cutout(src: string, signal: AbortSignal) {
   photo.crossOrigin = "anonymous";
   photo.referrerPolicy = "no-referrer";
   const sized = displayImage(src, 800);
-  photo.src = canOptimizeRemoteImage(sized)
-    ? getImageProps({ src: sized, width: 384, height: 384, alt: "" }).props.src
-    : sized;
+  photo.src = sized;
   const cancel = () => photo.removeAttribute("src");
   signal.addEventListener("abort", cancel, { once: true });
   try {
-    await photo.decode();
+    try {
+      await photo.decode();
+    } catch (error) {
+      signal.throwIfAborted();
+      if (sized === src) throw error;
+      photo.src = src;
+      await photo.decode();
+    }
     signal.throwIfAborted();
     const scale = Math.min(
       1,

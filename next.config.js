@@ -64,6 +64,8 @@ const nextConfig = {
     ];
   },
   images: {
+    // Serve local assets and supplier CDN images without a metered /_next/image hop.
+    unoptimized: true,
     remotePatterns: imageRemotePatterns,
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 2678400,

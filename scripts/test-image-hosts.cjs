@@ -1,4 +1,10 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+assert.equal(require("../next.config.js").images.unoptimized, true);
+for (const file of ["bvns-logo.webp", "product-unavailable.svg"]) {
+  assert.ok(fs.statSync(path.join(__dirname, "../public/brand", file)).size > 0);
+}
 const {
   canOptimizeRemoteImage,
   displayImage,
@@ -58,6 +64,12 @@ assert.equal(
   "https://ae01.alicdn.com/kf/Sabc.jpg",
 );
 assert.equal(displayImage("/brand/logo.jpg", 640), "/brand/logo.jpg");
+assert.equal(
+  displayImage("//i.ebayimg.com/images/g/abc/s-l1600.jpg", 400),
+  "https://i.ebayimg.com/images/g/abc/s-l400.jpg",
+);
+const signed = "https://i.ebayimg.com/images/g/abc/s-l1600.jpg?signature=abc";
+assert.equal(displayImage(signed, 400), signed);
 assert.equal(
   displayImage("data:image/webp;base64,xx", 640),
   "data:image/webp;base64,xx",

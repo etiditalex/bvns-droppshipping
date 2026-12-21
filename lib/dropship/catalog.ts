@@ -73,7 +73,7 @@ export function mapProductRow(row: Record<string, unknown>): Product {
   const category = String(row.category ?? "");
   const ratingRaw = Number(row.rating ?? 0);
   const gallery = asStringList(row.gallery_urls).filter((url) => url.startsWith("https://"));
-  const image = String(row.image_url ?? "");
+  const image = String(row.image_url ?? "").trim() || gallery[0] || "";
   const price = shopSellingPrice(row);
   const originalBase = row.shop_original ?? row.original_price_kes;
   return {

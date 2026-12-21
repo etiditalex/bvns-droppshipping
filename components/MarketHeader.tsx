@@ -48,9 +48,9 @@ export default function MarketHeader({
       <div className="market-wrap market-nav">
         <Link href="/" aria-label="BVNS home">
           <Image
-            src="/brand/bvns-logo.jpg"
+            src="/brand/bvns-logo.webp"
             width={140}
-            height={44}
+            height={50}
             alt="BVNS"
             priority
             style={{ width: "clamp(90px,9vw,126px)", height: "auto" }}

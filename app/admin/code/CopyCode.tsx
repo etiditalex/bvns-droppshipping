@@ -30,7 +30,7 @@ export default function CopyCode() {
   return (
     <main className="grid min-h-dvh place-items-center bg-white px-6 py-10 text-[#202826]">
       <section className="w-full max-w-[360px]">
-        <Image src="/brand/bvns-logo.jpg" alt="BVNS Shop Without Borders" width={190} height={67} priority className="mb-8 h-auto w-44" />
+        <Image src="/brand/bvns-logo.webp" alt="BVNS Shop Without Borders" width={190} height={67} priority className="mb-8 h-auto w-44" />
         <h1 className="text-[32px] font-semibold leading-tight tracking-tight">Copy sign-in code</h1>
         <p className="mt-3 text-[15px] leading-6 text-[#56635e]">
           {code ? "Copy the code, then paste it on the sign-in page." : "Open the Copy code button in your sign-in email."}

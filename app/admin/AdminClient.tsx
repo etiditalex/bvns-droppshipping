@@ -161,7 +161,7 @@ function Pill({ tone, children }: { tone: string; children: React.ReactNode }) {
 function Logo({ onDark = false, compact = false }: { onDark?: boolean; compact?: boolean }) {
   const image = (
     <Image
-      src="/brand/bvns-logo.jpg"
+      src="/brand/bvns-logo.webp"
       alt="BVNS Shop Without Borders"
       width={compact ? 128 : 176}
       height={compact ? 45 : 62}

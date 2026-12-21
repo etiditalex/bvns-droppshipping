@@ -110,7 +110,7 @@ export default function ShopFooter() {
         <div className="order-1 grid w-full grid-cols-2 gap-6 md:gap-4 lg:gap-8 md:grid-cols-[1fr_1fr_1.5fr_1fr_1fr]">
           <Column heading="Shop" links={SHOP_LINKS} />
           <Column heading="Company" links={COMPANY_LINKS} />
-          <Link href="/" className="col-span-2 mx-auto self-center text-center md:col-span-1"><Image src="/brand/bvns-logo.jpg" alt="BVNS Kenya" width={175} height={54} className="mx-auto rounded bg-white p-2"/><span className="mt-2 block text-xs">Global Shopping Made Easy.</span></Link>
+          <Link href="/" className="col-span-2 mx-auto self-center text-center md:col-span-1"><Image src="/brand/bvns-logo.webp" alt="BVNS Kenya" width={175} height={62} className="mx-auto rounded bg-white p-2"/><span className="mt-2 block text-xs">Global Shopping Made Easy.</span></Link>
           <Column heading="Support" links={SUPPORT_LINKS.slice(0,3)} />
           <Column heading="Legal" links={[{href:"/terms",label:"Terms"},SUPPORT_LINKS[3],{href:'/cookies',label:'Cookies'}]} />
         </div>

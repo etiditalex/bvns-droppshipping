@@ -25,17 +25,16 @@ export default function ProductCard({
         className="group flex h-full min-w-0 flex-col rounded-lg bg-white font-normal text-ink outline-offset-[-2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
       >
         <div className="relative aspect-square overflow-hidden rounded-lg bg-[#f7f8f8]">
-          {product.image && (
-            <ShopImage
-              src={product.image}
-              alt={product.name}
-              fill
-              sizes="(min-width: 1440px) 320px, (min-width: 1024px) 23vw, 48vw"
-              edge={800}
-              priority={priority}
-              className="object-scale-down"
-            />
-          )}
+          <ShopImage
+            src={product.image}
+            alternatives={product.gallery}
+            alt={product.name}
+            fill
+            sizes="(min-width: 1440px) 320px, (min-width: 1024px) 23vw, 48vw"
+            edge={640}
+            priority={priority}
+            className="object-scale-down"
+          />
           {!product.inStock ? (
             <span className="absolute inset-0 grid place-items-center bg-white/80 text-sm">
               Out of stock
