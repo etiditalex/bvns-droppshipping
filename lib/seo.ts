@@ -207,7 +207,7 @@ export function kenyaOffer(price: number, inStock: boolean, url: string) {
       "@type": "MerchantReturnPolicy",
       applicableCountry: "KE",
       returnPolicyCategory: "https://schema.org/MerchantReturnUnspecified",
-      merchantReturnLink: `${SITE_URL}/terms`,
+      merchantReturnLink: `${SITE_URL}/returns`,
     },
   };
 }

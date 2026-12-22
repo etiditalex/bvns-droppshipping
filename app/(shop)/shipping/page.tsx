@@ -116,7 +116,7 @@ export default function ShippingPage() {
         <p>
           Ask us for return instructions before posting goods. The address on the parcel may not accept returns.
           BVNS handles your claim even when a third party supplied the product. If photos or packaging are unavailable,
-          tell us what evidence you have. See our <Link href="/terms#returns">cancellation, return and refund terms</Link>
+          tell us what evidence you have. See our <Link href="/returns">cancellation, return and refund terms</Link>
           {" "}for costs, remedies and refund methods.
         </p>
       </section>

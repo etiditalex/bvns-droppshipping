@@ -11,7 +11,7 @@ export default async function ShopDropshipGuide() {
       <div className="shop-guide-card">
         <h2 id="shop-guide-title">How shopping with {SITE_NAME} works</h2>
         <p>BVNS Dropshipping connects shoppers in Kenya with international suppliers. We also sell items from our own stock. For supplier orders, we arrange the purchase after you pay and the supplier ships to your address.</p>
-        <p><Link className="underline" href="/account">Check order status</Link> · <Link className="underline" href="/contact">Contact support</Link> · <Link className="underline" href="/terms#returns">Returns and refunds</Link></p>
+        <p><Link className="underline" href="/account">Check order status</Link> · <Link className="underline" href="/contact">Contact support</Link> · <Link className="underline" href="/returns">Returns and refunds</Link></p>
         <h3>How to order</h3>
         <ol className="shop-steps">
           {ORDER_STEPS.map((step) => (

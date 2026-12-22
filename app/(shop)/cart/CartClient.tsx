@@ -573,7 +573,7 @@ export default function CartClient() {
                     {expanded ? "Hide" : "View"} ({getTotalItems()})
                   </button>
                 </div>
-                <p className="mb-4 text-sm leading-6 text-gray-600">International items ship from suppliers after payment and may arrive separately. Import charges may apply. <Link className="underline" href="/terms#returns">Check return terms</Link> or <Link className="underline" href="/contact">ask us before paying</Link>.</p>
+                <p className="mb-4 text-sm leading-6 text-gray-600">International items ship from suppliers after payment and may arrive separately. Import charges may apply. <Link className="underline" href="/returns">Check return terms</Link> or <Link className="underline" href="/contact">ask us before paying</Link>.</p>
                 <div className="shipment-products">
                   {cart.map((item) => (
                     <div className="parcel" key={item.key}>

@@ -259,7 +259,7 @@ export default function ShopClient({
               <Link href="/shipping"><Truck /><span>Kenya delivery<small>Estimated {DELIVERY_WINDOW}</small></span></Link>
               <Link href="/terms#payments"><CreditCard /><span>Secure payments<small>Paystack &amp; PayPal</small></span></Link>
               <Link href="/account"><PackageCheck /><span>Order status<small>View recent orders</small></span></Link>
-              <Link href="/terms#returns"><ShieldCheck /><span>Returns &amp; refunds<small>Check eligibility</small></span></Link>
+              <Link href="/returns"><ShieldCheck /><span>Returns &amp; refunds<small>Check eligibility</small></span></Link>
             </nav>
             <section id="best">
               <h2>Explore your interests</h2>

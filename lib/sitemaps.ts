@@ -84,6 +84,7 @@ export async function sitemapPart(part: string) {
       "/cookies",
       "/privacy",
       "/terms",
+      "/returns",
       "/contact",
     ])
       entries.push(entry(path));

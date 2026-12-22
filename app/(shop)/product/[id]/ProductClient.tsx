@@ -348,7 +348,7 @@ export default function ProductClient({
                     : "No delivery fee is added at checkout."}
                 </li>
                 <li>
-                  <Link href="/terms#returns" className="underline">
+                  <Link href="/returns" className="underline">
                     Returns and refund terms
                   </Link>
                 </li>

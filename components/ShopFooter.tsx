@@ -19,7 +19,7 @@ const COMPANY_LINKS = [
 
 const SUPPORT_LINKS = [
   { href: "/#faq", label: "Help center" },
-  { href: "/terms#returns", label: "Returns & refunds" },
+  { href: "/returns", label: "Returns & refunds" },
   { href: "/contact", label: "Contact" },
   { href: "/privacy", label: "Privacy" },
 ];

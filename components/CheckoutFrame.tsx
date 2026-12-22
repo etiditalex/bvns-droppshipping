@@ -10,7 +10,7 @@ const groups = [
     [
       ["Contact support", "/contact"],
       ["Shipping information", "/shipping"],
-      ["Returns and refunds", "/terms#returns"],
+      ["Returns and refunds", "/returns"],
       ["Cookie settings", "/cookies"],
     ],
   ],
@@ -52,7 +52,7 @@ export default function CheckoutFrame({
   if (segment !== "cart")
     return (
       <div className="min-h-screen bg-white pb-[calc(4rem+env(safe-area-inset-bottom))] text-ink md:pb-0">
-        {header}
+        {segment !== "terms" && segment !== "returns" && segment !== "cookies" && header}
         <main>{children}</main>
         {footer}
       </div>
