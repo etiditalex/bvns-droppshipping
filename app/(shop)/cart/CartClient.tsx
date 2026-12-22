@@ -730,9 +730,9 @@ export default function CartClient() {
                     onChange={(e) => setAgreedToTerms(e.target.checked)}
                   />
                   <span>
-                    I have read and agree to the{" "}
-                    <Link href="/terms">Terms of Use</Link> and{" "}
-                    <Link href="/privacy">Privacy Policy</Link>.
+                    I agree to the{" "}
+                    <Link href="/terms" target="_blank" rel="noopener">Terms and Conditions</Link> and have read the{" "}
+                    <Link href="/privacy" target="_blank" rel="noopener">Privacy Policy</Link>.
                   </span>
                 </label>
                 {whatsappHref && (

@@ -23,15 +23,33 @@ const sections = [
     "Your cart stays in this browser until you remove the items or clear site data. Signing out alone does not empty your cart. On shared devices, sign out and remove saved items before leaving.",
   ],
   [
+    "verification",
+    "Sign-in security",
+    "If you choose Google sign-in, the __Host-bvns_google cookie links your browser to that sign-in attempt for up to 10 minutes. For passkey registration or sign-in, __Host-bvns_passkey holds a temporary challenge reference for up to 5 minutes. These security cookies do not store your Google password or biometric data.",
+    "These cookies support features you request. Rejecting optional analytics does not disable sign-in, the shopping cart or security checks.",
+  ],
+  [
+    "storage",
+    "Saved choices on this device",
+    "BVNS stores the cart under bvns-cart in local storage. The bvns:visit-analytics entry remembers yes or no for optional analytics. Both can persist when the browser closes, until changed, cleared or removed by the browser. They are specific to the browser profile and site.",
+    "Closing the floating product promotion saves bvns:spotlight-closed in session storage for the current tab. It normally clears when the tab session ends. Private browsing and browser session recovery can change how long these choices last.",
+  ],
+  [
     "analytics",
     "Optional site analytics",
     "When you allow analytics, BVNS records the page path, time, device category and available IP address. The bvns_visit cookie groups accepted page views into a visit. It expires after 30 minutes without an accepted page view.",
     "The activity report identifies searches without recording your search terms. It excludes payment references and form contents. Access is restricted to authorised administrators. BVNS schedules hourly deletion of activity records older than 30 days.",
   ],
   [
+    "providers",
+    "Other services and essential requests",
+    "Product image hosts, hosting services and security systems may receive technical requests even when you reject analytics. A server may process an IP address to deliver pages or limit abusive traffic without setting an analytics cookie.",
+    "Google sign-in, Paystack and PayPal may use their own storage for authentication, payment or fraud prevention. When you visit an external service its privacy and cookie controls apply. The BVNS setting cannot delete another site’s cookies or change your newsletter subscription.",
+  ],
+  [
     "choices",
     "Your cookie choices",
-    "Accept All allows analytics on this and future visits. Reject All keeps essential storage active and asks your browser to remove the visit cookie. You can continue shopping either way.",
+    "Optional analytics stays off until you opt in. Accept All allows analytics on this and future visits. Reject All keeps essential storage active and asks your browser to remove the visit cookie. You can continue shopping either way.",
     "Choose Customise Cookies to switch site analytics on or off, then select Save preferences. BVNS remembers your choice in local storage across tabs and visits in this browser. If you clear BVNS site data or use a different browser profile, we will ask again. To update your choice at any time, select Change cookie settings below. Changing your choice does not erase activity already recorded.",
   ],
   [
@@ -53,7 +71,7 @@ export default function CookiesPage() {
       </div>
       <header>
         <h1>BVNS | Kenya | Cookie Policy</h1>
-        <time dateTime="2026-12-17">Last updated 17 December 2026</time>
+        <time dateTime="2026-12-22">Last updated 22 December 2026</time>
       </header>
       <Contents items={sections.map(([id, title]) => ({ id, title }))} />
       <div className={styles.copy}>
@@ -74,6 +92,7 @@ export default function CookiesPage() {
               <p className={styles.links}>
                 <a href="mailto:info@bvns.co.ke">info@bvns.co.ke</a>
                 <Link href="/privacy">Privacy Policy</Link>
+                <Link href="/terms">Terms and Conditions</Link>
               </p>
             )}
           </section>

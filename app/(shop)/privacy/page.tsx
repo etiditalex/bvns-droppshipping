@@ -13,7 +13,7 @@ const sections = [
   [
     "overview",
     "About this policy",
-    "BVNS Dropshipping operates bvns.co.ke. This policy explains how we use your information when you browse the shop, sign in, place an order or contact us in Kenya.",
+    "BVNS Kenya (BVNS Dropshipping) operates bvns.co.ke and decides how to use the customer information described here. Email info@bvns.co.ke with questions about our handling of your data. This policy explains how we use your information when you browse the shop, sign in, place an order or contact us in Kenya.",
     "You can browse products without an account. To place an order online, you need a verified email address and enough information for us to process payment and arrange delivery.",
   ],
   [
@@ -27,6 +27,19 @@ const sections = [
     "Browsing and support. We process search terms to find products and use IP addresses to limit repeated requests. If you contact us, we receive the details you choose to share, such as a description of a missing item or a photo of a damaged parcel.",
   ],
   [
+    "images",
+    "Product search, photos and reviews",
+    "Text searches may be shared with product sources such as eBay and AliExpress to find listings. Search suggestions also use the words you enter. Do not include your phone number, address or account details in searches.",
+    "When you choose, drop or paste an image into visual search, your browser compares it with product data requested from BVNS. The search runs on your device. The visual search request does not send your photo or its filename to BVNS. Close the panel to clear the preview. Your original file remains on your device.",
+    "Product photos may load from supplier image servers. Like other sites that deliver online content, these servers can receive your IP address, browser information and the requested image address. This is separate from optional BVNS visit analytics.",
+    "Reviews you submit for publication may be visible to other shoppers. Avoid sharing personal information in reviews. Evidence you send to support may be shared with a supplier, courier or payment provider to investigate a dispute. Remove unrelated faces, account details and labels where possible.",
+  ],
+  [
+    "children",
+    "Children and other recipients",
+    "Accounts and purchases are for adults. If you believe a child has shared personal details, contact us so we can investigate and take appropriate steps. If you arrange a delivery to another person, tell them why we need their details, obtain any necessary permission and share only what is needed for delivery.",
+  ],
+  [
     "purposes",
     "How we use your information",
     "We use your information to take steps you request before a purchase and to fulfil your order. This includes confirming payment, placing the order with a supplier, arranging delivery and handling returns.",
@@ -34,16 +47,23 @@ const sections = [
     "Newsletter subscriptions are optional. We use your email for promotional messages when you sign up. You can withdraw your consent without affecting your orders.",
   ],
   [
+    "marketing",
+    "Newsletters and promotions",
+    "With your permission, BVNS may email new arrivals, category offers and product campaigns. We may import addresses supplied through an authorised sign-up list. A purchase alone is not a newsletter subscription. You can ask where an address came from.",
+    "Use the unsubscribe link in a marketing message or email info@bvns.co.ke to withdraw permission. We may keep a minimal record of an opt-out to avoid sending further promotions. Withdrawal does not affect earlier lawful use or necessary order, support and security messages.",
+  ],
+  [
     "sharing",
     "Who receives your information",
-    "Supabase supports account and order storage. Resend delivers verification codes and newsletter emails. Paystack receives your checkout email, payment amount and order reference to process and confirm payment. If you choose PayPal, we share your delivery name, address, order reference and USD total with PayPal.",
-    "Suppliers and delivery partners receive the details needed to fulfil your order, such as your selected items, name, phone number and delivery address. A supplier search may also send your search terms to a marketplace such as AliExpress. Avoid entering personal details in the search bar.",
+    "Hosting providers such as Vercel process site requests and technical logs. Supabase supports account and order storage. Resend delivers verification codes and newsletter emails. Paystack receives your checkout email, payment amount and order reference to process and confirm payment. If you choose PayPal, we share your delivery name, address, order reference and USD total with PayPal.",
+    "Suppliers and delivery partners receive the details needed to fulfil your order, such as your selected items, name, phone number and delivery address. When BVNS orders through another marketplace, that platform and the seller may receive the delivery information needed for fulfilment. A supplier purchase does not create a personal eBay account for you.",
+    "We may provide relevant records to regulators, courts, professional advisers or law enforcement where required or legally justified. Payment services and marketplaces may also determine their own uses under separate privacy notices.",
     "If you choose WhatsApp or a social media link, the platform processes information under its own privacy policy. Review the message and any order details before sending.",
   ],
   [
     "transfers",
     "Transfers outside Kenya",
-    "An overseas supplier may need delivery information to ship a product to Kenya. Technology providers may also process information in other countries. Kenya\u2019s data protection requirements apply to these transfers. You can ask us which providers were involved in your order and what safeguards apply.",
+    "An overseas supplier may need delivery information to ship a product to Kenya. Technology providers may also process information in other countries. Transfers must have a lawful basis, such as necessity to perform your order or appropriate safeguards under Kenyan law. You can ask us which providers were involved in your order and what safeguards apply.",
   ],
   [
     "cookies",
@@ -58,13 +78,15 @@ const sections = [
     "Retention and security",
     "Verification codes expire after 10 minutes and stop working after five unsuccessful attempts. Session records expire after 30 days unless you sign out sooner. Expiry limits access and does not mean that every related record is immediately erased.",
     "How long an order record is needed depends on delivery, returns, payment disputes and applicable record-keeping obligations. If you request deletion, some records may still be required for those purposes.",
+    "We keep account information while needed for account services and review its continued need on closure. Support records and claim evidence may be retained while an issue is open or needed for a legal claim. We delete or anonymise information when there is no longer a lawful reason to retain it.",
+    "If you suspect unauthorised access, contact us with the time and nature of the incident. We investigate suspected breaches and notify affected people and the regulator when required by law.",
     "Keep verification codes private. If you receive a code you did not request, do not share it. Contact us if you suspect someone has used your account.",
   ],
   [
     "rights",
     "Your privacy rights",
     "Under Kenya\u2019s Data Protection Act, you can ask how your information is used, request access, object to processing and ask us to correct or delete false or misleading information. Other rights, including erasure or portability, may apply depending on the circumstances.",
-    "To stop promotional emails, contact us from the subscribed address and ask to unsubscribe. You can still receive verification codes and messages needed to complete an order.",
+    "You can withdraw optional consent at any time. Ask us to restrict use or review a decision you believe was made solely by automated means and significantly affects you. We will explain applicable limits, any identity checks and the reason if we cannot grant a request.",
   ],
   [
     "requests",
@@ -86,7 +108,7 @@ export default function PrivacyPage() {
       </div>
       <header>
         <h1>BVNS | Kenya | Privacy Policy</h1>
-        <time dateTime="2026-12-17">Last updated 17 December 2026</time>
+        <time dateTime="2026-12-22">Last updated 22 December 2026</time>
       </header>
       <Contents items={sections.map(([id, title]) => ({ id, title }))} />
       <div className={styles.copy}>
@@ -98,8 +120,9 @@ export default function PrivacyPage() {
             {paragraphs.map((text) => (
               <p key={text}>{text}</p>
             ))}
+            {id === "overview" && <p className={styles.links}><Link href="/terms">Terms and Conditions</Link><Link href="/shipping">Shipping information</Link></p>}
             {id === "cookies" && <p className={styles.links}><Link href="/cookies">Cookie Policy and settings</Link></p>}
-          {id === "requests" && (
+            {id === "requests" && (
               <p className={styles.links}>
                 <a href="mailto:info@bvns.co.ke?subject=Privacy%20request">
                   info@bvns.co.ke

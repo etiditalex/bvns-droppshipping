@@ -109,15 +109,15 @@ export default function ShippingPage() {
       <section>
         <h2>Cancellations, returns and refunds</h2>
         <p>
-          If you need to cancel, <Link href="/contact">contact us</Link> as soon
-          as possible. Once BVNS places the order with the supplier,
-          cancellation may no longer be possible.
+          Tell BVNS promptly if you need to cancel or change an order. A supplier may already have dispatched it.
+          This can affect voluntary changes but does not remove your legal rights. If you have a problem,
+          contact <a href="mailto:info@bvns.co.ke">info@bvns.co.ke</a> with your order reference.
         </p>
         <p>
-          Return options depend on the supplier’s rules for the item. Check with
-          us before sending anything back so we can confirm the next steps.
-          Approved refunds go back to the original payment method. See our{" "}
-          <Link href="/terms">Terms and Conditions</Link> for more information.
+          Ask us for return instructions before posting goods. The address on the parcel may not accept returns.
+          BVNS handles your claim even when a third party supplied the product. If photos or packaging are unavailable,
+          tell us what evidence you have. See our <Link href="/terms#returns">cancellation, return and refund terms</Link>
+          {" "}for costs, remedies and refund methods.
         </p>
       </section>
     </article>
