@@ -38,6 +38,7 @@ const sections = [
     "analytics",
     "Optional site analytics",
     "When you allow analytics, BVNS records the page path, time, device category and available IP address. The bvns_visit cookie groups accepted page views into a visit. It expires after 30 minutes without an accepted page view.",
+    "With analytics enabled we also count product clicks, cart additions and failed product images by product and visit. We use the last seven days of activity to improve recommendations and identify broken photos. Older event entries are removed when new events arrive.",
     "The activity report identifies searches without recording your search terms. It excludes payment references and form contents. Access is restricted to authorised administrators. BVNS schedules hourly deletion of activity records older than 30 days.",
   ],
   [

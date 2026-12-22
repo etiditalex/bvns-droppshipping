@@ -54,6 +54,22 @@ export async function POST(req: NextRequest) {
   });
   if (allowed.error) return empty(503);
   if (!allowed.data) return empty(429);
+  if (body.event !== undefined) {
+    if (
+      !["click", "cart", "broken"].includes(body.event) ||
+      !Number.isSafeInteger(body.productId) ||
+      body.productId < 1
+    )
+      return empty(400);
+    if (device === "Bot" || !cookie || cookie !== id) return empty();
+    const { error } = await db
+      .from("storefront_events")
+      .upsert(
+        { product_id: body.productId, event: body.event, visit: hash(id) },
+        { onConflict: "day,product_id,event,visit", ignoreDuplicates: true },
+      );
+    return empty(error ? 503 : 204);
+  }
   const { error } = await db
     .from("site_views")
     .insert({ visit: hash(id), ip: isIP(ip) ? ip : null, page, device });

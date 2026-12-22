@@ -1,9 +1,15 @@
+import { storefrontPage, collections } from "./storefront-server";
 import "server-only";
 import { publicClient } from "@/lib/supabase/public";
 import { mapProductRow, PUBLIC_COLUMNS, type Product } from "./catalog";
 import { catalogMatcher, searchTerms } from "./search-match";
 
-export type CatalogPage = { products: Product[]; next: number | null };
+export type CatalogPage = {
+  pins?: number[];
+  hasTrends?: boolean;
+  products: Product[];
+  next: number | null;
+};
 export async function catalogPage(
   params: URLSearchParams,
   per = 24,
@@ -18,6 +24,17 @@ export async function catalogPage(
   const home = params.get("home") === "1";
   let offset = Number(params.get("offset") || 0);
 
+  if (
+    home &&
+    !department &&
+    !q &&
+    !sort &&
+    !band &&
+    !params.has("sale") &&
+    (!view || collections.includes(view))
+  ) {
+    return storefrontPage(offset, per, view || "");
+  }
   const products: Product[] = [];
   const terms = searchTerms(q);
   if (q && !terms.length) return { products, next: null };

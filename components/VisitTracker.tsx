@@ -7,6 +7,48 @@ export default function VisitTracker() {
   const params = useSearchParams();
   const last = useRef("");
   useEffect(() => {
+    function send(event: string, id: unknown) {
+      if (!id) return;
+      void fetch("/api/activity", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: "/", event, productId: Number(id) }),
+        keepalive: true,
+        referrerPolicy: "no-referrer",
+      }).catch(() => {});
+    }
+    function click(e: MouseEvent) {
+      if (e.target instanceof Element)
+        send(
+          "click",
+          e.target
+            .closest("[data-shop-id] a")
+            ?.closest<HTMLElement>("[data-shop-id]")?.dataset.shopId,
+        );
+    }
+    function cart(e: Event) {
+      send("cart", (e as CustomEvent).detail);
+    }
+    function failed(e: Event) {
+      if (
+        e.target instanceof HTMLImageElement &&
+        e.target.getAttribute("src") === "/brand/product-unavailable.svg"
+      )
+        send(
+          "broken",
+          e.target.closest<HTMLElement>("[data-shop-id]")?.dataset.shopId,
+        );
+    }
+    document.addEventListener("click", click, true);
+    document.addEventListener("load", failed, true);
+    window.addEventListener("bvns-cart-add", cart);
+    return () => {
+      document.removeEventListener("click", click, true);
+      document.removeEventListener("load", failed, true);
+      window.removeEventListener("bvns-cart-add", cart);
+    };
+  }, []);
+  useEffect(() => {
     const key = path + "?" + params.toString();
     function track() {
       if (document.visibilityState !== "visible" || last.current === key)

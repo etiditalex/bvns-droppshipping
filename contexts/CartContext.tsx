@@ -81,6 +81,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [cart, loaded]);
 
   const addToCart = (item: Omit<CartItem, "quantity"> & { quantity?: number }) => {
+    window.dispatchEvent(new CustomEvent("bvns-cart-add",{detail:item.id}));
     const { quantity, ...line } = item;
     const addQty = Math.max(1, Math.min(MAX_LINE_QUANTITY, Math.trunc(Number(quantity ?? 1)) || 1));
     setCart((prev) => {

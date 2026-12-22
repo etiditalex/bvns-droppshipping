@@ -19,23 +19,11 @@ export const metadata = pageMetadata({
 });
 
 export default async function HomePage() {
-  const [initial, departments, tvs, shoes, deals] = await Promise.all([
+  const [initial,departments]=await Promise.all([
     catalogPage(new URLSearchParams("home=1")),
     getShopDepartments(),
-    ...["q=tv", "q=shoes", "sort=discount"].map((filter) =>
-      catalogPage(new URLSearchParams("home=1&" + filter), 4),
-    ),
   ]);
-  const promotions = [
-    ...new Map(
-      [
-        ...tvs.products,
-        ...shoes.products,
-        ...deals.products,
-        ...initial.products,
-      ].map((p) => [p.id, p]),
-    ).values(),
-  ];
+  const promotions=initial.products;
   const items = initial.products;
   const jsonLd = {
     "@context": "https://schema.org",

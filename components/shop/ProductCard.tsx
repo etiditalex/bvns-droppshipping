@@ -19,7 +19,7 @@ export default function ProductCard({
   const discount = discountPercent(product.price, product.originalPrice);
 
   return (
-    <article className="shop-product relative h-full min-w-0">
+    <article data-shop-id={product.id} className="shop-product relative h-full min-w-0">
       <Link
         href={productPath(product.id)}
         className="group flex h-full min-w-0 flex-col rounded-lg bg-white font-normal text-ink outline-offset-[-2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"

@@ -17,6 +17,7 @@ import type {CatalogPage} from "@/lib/dropship/catalog-page";
 import { catalogMatcher } from "@/lib/dropship/search-match";
 import ProductSpotlight from "@/components/shop/ProductSpotlight";
 import DecemberBanners from "@/components/shop/DecemberBanners";
+import StorefrontFeed from "@/components/shop/StorefrontFeed";
 import ProductCard from "@/components/shop/ProductCard";
 import { discountPercent, type Product } from "@/lib/dropship/catalog";
 import {
@@ -47,6 +48,7 @@ export default function ShopClient({
   const collection =
     (
       {
+        new:"New arrivals",trending:"Trending now",gadgets:"Gadgets",fashion:"Fashion finds",home:"Home essentials",beauty:"Beauty picks",
         best: "Best sellers",
         rated: "Top rated",
         deals: "Top deals",
@@ -276,6 +278,9 @@ export default function ShopClient({
                     Recommended
                   </Link>
                   <Link href="/?catalog=1">All</Link>
+                  {Object.entries({budget:"Under KSh 1,000",...(initial.hasTrends?{trending:"Trending now"}:{}),new:"New arrivals",gadgets:"Gadgets",fashion:"Fashion finds",home:"Home essentials",beauty:"Beauty picks"}).map(([k,label])=>(
+                    <Link key={k} aria-current={current===label?"page":undefined} href={"/?view="+k+"#best"}>{label}</Link>
+                  ))}
                   {departments.map((d) => (
                     <Link key={d.slug} href={shopDepartmentPath(d)}>
                       {d.title.replace(" in Kenya", "")}
@@ -285,7 +290,7 @@ export default function ShopClient({
                     deals: "Top deals",
                     best: "Best sellers",
                     rated: "Top rated",
-                    budget: "Under KSh 1,000",
+
                   }).map(([key, label]) => (
                     <Link
                       key={key}
@@ -316,7 +321,7 @@ export default function ShopClient({
               {current !== "All items" && (
                 <h3 className="mb-4 font-bold">{current}</h3>
               )}
-              <div className="market-grid">
+              {criteria==="home=1"?<StorefrontFeed products={feed} pins={initial.pins||[]}/>:<div className="market-grid">
                 {feed.map((product, index) => (
                   <ProductCard
                     key={product.id}
@@ -324,7 +329,7 @@ export default function ShopClient({
                     priority={index < 4}
                   />
                 ))}
-              </div>
+              </div>}
               {page.empty && (
                 <p role="status">
                   No products are available here right now.{" "}

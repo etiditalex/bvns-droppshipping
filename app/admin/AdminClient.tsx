@@ -11,6 +11,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { DashboardStats } from "./DashboardStats";
 import { OrderFigures, OrderBreakdown } from "./OrderBreakdown";
 import {display} from "@/lib/money";
+import StorefrontManager from "./StorefrontManager";
 import Pricing from "./Pricing";
 import EmailCampaigns from "./EmailCampaigns";
 import SiteActivity from "./SiteActivity";
@@ -86,7 +87,7 @@ type PulledProduct = {
   category: string;
 };
 
-type View = "campaigns" | "pricing" | "activity" | "ip" | "overview" | "orders" | "fulfilment" | "catalog" | "import";
+type View = "storefront" | "campaigns" | "pricing" | "activity" | "ip" | "overview" | "orders" | "fulfilment" | "catalog" | "import";
 type Api = (path: string, init?: RequestInit) => Promise<Record<string, unknown>>;
 
 const NAV: { id: Exclude<View, "fulfilment">; label: string; icon: typeof LayoutGrid }[] = [
@@ -96,6 +97,7 @@ const NAV: { id: Exclude<View, "fulfilment">; label: string; icon: typeof Layout
   { id: "ip", label: "IP", icon: Globe },
   { id: "orders", label: "Orders", icon: ShoppingBag },
   { id: "catalog", label: "Catalog", icon: Package },
+  { id:"storefront", label:"Storefront Manager", icon:Store },
   { id: "pricing", label: "Pricing & Profit", icon: Percent },
   { id: "import", label: "Import", icon: Download },
 ];
@@ -731,6 +733,7 @@ function Desk({
             </p>
           ) : null}
           {view === "campaigns" && !denied && <EmailCampaigns api={api} key={reloadKey} />}
+          {view === "storefront" && !denied && <StorefrontManager api={api} key={reloadKey}/>}
           {view === "pricing" && !denied && <Pricing api={api} count={supplierCount} key={reloadKey} />}
           {(view==="activity"||view==="ip")&&!denied&&<SiteActivity key={view+reloadKey} api={api} ip={view==="ip"} />}
           {view === "overview" ? (
