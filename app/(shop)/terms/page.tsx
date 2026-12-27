@@ -7,7 +7,7 @@ import { pageMetadata } from "@/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 const title = `Terms and Conditions | ${SITE_NAME}`;
-const description = `Terms for buying from ${SITE_NAME}: Kenya shilling prices, Paystack and PayPal checkout, delivery to Kenya, and returns.`;
+const description = `Terms for buying from ${SITE_NAME}: Kenya shilling prices, Paystack checkout, delivery to Kenya, and returns.`;
 
 export const metadata = pageMetadata({
   title,
@@ -112,8 +112,7 @@ const sections = [
           indicated offer and may change before checkout.
         </p>
         <p>
-          Paystack processes KES payments. Where offered, PayPal processes USD
-          at the conversion rate and total shown before payment. Your bank or
+          Paystack processes KES payments. Your bank or
           wallet may apply its own conversion or fees. Check the provider screen
           before authorising. If the amounts differ, stop and contact us. If you
           were debited but the order is pending, check with us before trying
