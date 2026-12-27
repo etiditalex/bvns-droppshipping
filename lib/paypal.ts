@@ -12,6 +12,8 @@ function configured() {
   );
 }
 export function paypalRate() {
+  // Pause new checkouts without interrupting existing returns or webhooks.
+  if (process.env.BVNS_PAYPAL_ENABLED !== "true") return null;
   const value = process.env.PAYPAL_USD_TO_KES?.trim() || "";
   return configured() &&
     /^\d{1,6}(\.\d{1,4})?$/.test(value) &&
