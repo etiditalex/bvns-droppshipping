@@ -505,7 +505,7 @@ export default function CartClient() {
                       className="checkout-paystack"
                       unoptimized
                     />
-                    <small>M-PESA, cards and Apple Pay where available</small>
+                    <small>M-PESA, cards, Google Pay and Apple Pay where available</small>
                   </label>
                   <label>
                     <input
@@ -527,12 +527,6 @@ export default function CartClient() {
                         <i aria-label="Mastercard" role="img" />
                       </span>
                     </span>
-                  </label>
-                  <label className="checkout-unavailable">
-                    <input type="radio" disabled />
-                    <span className="payment-mark" aria-hidden="true">G Pay</span>
-                    <strong>Google Pay</strong>
-                    <span>Unavailable</span>
                   </label>
                   {config.rate && (
                     <label>
