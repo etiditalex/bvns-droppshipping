@@ -29,7 +29,7 @@ export const SITE_KEYWORDS = [
   "electronics Kenya",
 ];
 
-export const PAYMENT_GUIDE = "Pay in Kenyan shillings by mobile money or card through Paystack. Where available, PayPal charges in US dollars. Check the USD total before you confirm.";
+export const PAYMENT_GUIDE = "Pay in Kenyan shillings by mobile money or card through Paystack.";
 
 export const ORDER_STEPS = [
   { name: "Choose your item", text: "Check the photos, specifications, size and colour before adding it to your cart." },
@@ -224,7 +224,7 @@ export function llmsTxt(departments: ShopDepartment[]): string {
 
 > ${SITE_DESCRIPTION}
 
-${SITE_NAME} sells online to customers in Kenya. Checkout starts on ${SITE_URL}. Paystack or PayPal processes payment. The brand line is Global Shopping Made Easy.
+${SITE_NAME} sells online to customers in Kenya. Checkout starts on ${SITE_URL}. Paystack processes payment. The brand line is Global Shopping Made Easy.
 
 ## Shop
 - [Home](${SITE_URL}/): Departments, prices in Kenya shillings, and checkout.
