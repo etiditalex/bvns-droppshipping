@@ -34,7 +34,8 @@ export async function initializePaystack(input: {
       currency: "KES",
       reference: input.reference,
       callback_url: input.callbackUrl,
-      channels: input.channel ? [input.channel] : ["mobile_money", "apple_pay", "card"],
+      // Hosted checkout uses dashboard channels, including eligible Google Pay wallets.
+      ...(input.channel ? { channels: [input.channel] } : {}),
       metadata: input.metadata,
     }),
     signal: AbortSignal.timeout(15000),
