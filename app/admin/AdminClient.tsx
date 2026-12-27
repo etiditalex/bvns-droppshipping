@@ -1703,6 +1703,7 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
 
   const pull = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (supplier === "shatach") return;
     const value = supplierQuery.trim();
     if (value.length < 2) {
       setNoteTone("bad");
@@ -1749,16 +1750,18 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
     <div>
       <PageTitle
         title="Import products"
-        lede="Search AliExpress or eBay. Pick a department, or leave Match from supplier and the search is matched to a department already used by the shop. The products are saved in that department."
+        lede="AliExpress and eBay imports use your shop departments. Shatach products stay in a private supplier catalogue."
       />
       <form onSubmit={pull} className="flex flex-col items-stretch gap-3 xl:flex-row xl:items-end">
         <label className="block text-[13px] font-medium">Supplier
           <select disabled={importing} value={supplier} onChange={event=>{setSupplier(event.target.value);setResults([]);setNote(null);setPreview(false);}}
-            className="mt-1.5 block w-full rounded-lg border border-[#E4E7EF] bg-white px-3 py-3 text-sm xl:w-36">
+            className="mt-1.5 block w-full rounded-lg border border-[#E4E7EF] bg-white px-3 py-3 text-sm xl:w-52">
             <option value="aliexpress">AliExpress</option>
             <option value="ebay">eBay US</option>
+            <option value="shatach">Shatach Investments</option>
           </select>
         </label>
+        {supplier !== "shatach" && <>
         <label className="block min-w-0 flex-1 text-[13px] font-medium">
           {supplier === "ebay" ? "Keyword, item number or eBay link" : "Keyword or AliExpress link"}
           <input
@@ -1788,7 +1791,9 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
         <button type="submit" disabled={importing} className="rounded-lg bg-forest px-4 py-3 text-sm font-semibold text-white disabled:opacity-60">
           {importing ? "Pulling…" : supplier === "ebay" ? "Pull from eBay" : "Pull from AliExpress"}
         </button>
+        </>}
       </form>
+      {supplier === "shatach" && <ShatachPanel api={api} />}
       {note ? (
         <p className={`mt-4 rounded-lg border px-4 py-3 text-[13px] ${noteTone === "ok" ? "border-forest bg-[#E7F6EE] text-forest-dark" : "border-[#E10600] bg-[#FDECEC] text-brand"}`}>
           {note}
@@ -1841,5 +1846,114 @@ function ImportPanel({ api, onImported, onOpenCatalog }: { api: Api; onImported:
         </section>
       ) : null}
     </div>
+  );
+}
+
+type ShatachItem = PulledProduct & {
+  brand: string; subcategory: string; condition: string; partNumber: string;
+  availability: string; inStock: boolean;
+};
+
+function ShatachPanel({ api }: { api: Api }) {
+  const [snapshot, setSnapshot] = useState<{ products: ShatachItem[]; test: boolean; fetchedAt: string }>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [stock, setStock] = useState("all");
+  const [page, setPage] = useState(1);
+  const [stale, setStale] = useState(false);
+
+  async function load(action: "pull" | "saved") {
+    setBusy(true);
+    setError("");
+    try {
+      const data = await api("/api/admin/import", { method: "POST", body: JSON.stringify({ supplier: "shatach", action }) });
+      if (!Array.isArray(data.products) || typeof data.fetchedAt !== "string" || typeof data.test !== "boolean")
+        throw new Error("Invalid supplier response.");
+      setSnapshot({ products: data.products, test: data.test, fetchedAt: data.fetchedAt });
+      setStale(Date.now() - Date.parse(data.fetchedAt) >= 6 * 3600000);
+      setPage(1);
+      setSearch("");
+      setStock("all");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load Shatach products.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!snapshot) return;
+    const timer = window.setInterval(() => setStale(Date.now() - Date.parse(snapshot.fetchedAt) >= 6 * 3600000), 60000);
+    return () => window.clearInterval(timer);
+  }, [snapshot]);
+
+  const query = search.trim().toLowerCase();
+  const rows = (snapshot?.products ?? []).filter(p =>
+    (stock === "all" || (stock === "available" ? p.inStock : !p.inStock)) &&
+    [p.id, p.name, p.category, p.subcategory, p.brand, p.partNumber].join(" ").toLowerCase().includes(query));
+  const pages = Math.ceil(rows.length / 20);
+  const button = "min-h-11 rounded-lg border px-4 text-sm font-semibold disabled:opacity-50";
+  const labels: Record<string, string> = {
+    to_order: "Confirm before payment", on_request: "Quote required",
+    out_of_stock: "Out of stock", expected: "Expected", in_stock: "Check stock",
+  };
+  return (
+    <section className="mt-5 rounded-xl border bg-white p-4 sm:p-6" aria-label="Shatach catalogue">
+      <h2 className="text-lg font-semibold">Shatach Investments</h2>
+      <p className="mt-1 text-sm text-ink-muted">
+        Pull the full supplier list for review. Without a live key, BVNS previews the test catalogue.
+        Live pulls replace the private copy. Nothing is published or emailed.
+      </p>
+      <div className="my-4 flex flex-wrap gap-2">
+        <button disabled={busy} onClick={() => load("pull")} className={button + " bg-forest text-white"}>
+          {busy ? "Loading…" : "Pull from Shatach"}
+        </button>
+        <button disabled={busy} onClick={() => load("saved")} className={button}>Open saved catalogue</button>
+      </div>
+      {error && <p role="alert" className="mb-3 text-sm text-red-700">{error} {snapshot && "Showing previous results."}</p>}
+      {snapshot && <>
+        <p role="status" className="rounded-lg bg-slate-50 p-3 text-sm">
+          <strong>{snapshot.test ? "Test preview · Unsaved" : "Private catalogue"}</strong>
+          {" · "}{snapshot.products.length} products · {new Date(snapshot.fetchedAt).toLocaleString("en-KE", { timeZone: "Africa/Nairobi" })} EAT
+          {stale && <strong className="block text-amber-800">Over six hours old. Pull again to check prices and stock.</strong>}
+        </p>
+        <div className="my-4 flex flex-wrap gap-2">
+          <input aria-label="Search Shatach" placeholder="Name, brand, category or ID" value={search}
+            onChange={e => { setSearch(e.target.value); setPage(1); }}
+            className="min-w-0 flex-1 rounded-lg border p-3 text-sm" />
+          <select aria-label="Stock filter" value={stock} className="rounded-lg border p-3 text-sm"
+            onChange={e => { setStock(e.target.value); setPage(1); }}>
+            <option value="all">All statuses</option>
+            <option value="available">In stock</option>
+            <option value="other">Other statuses</option>
+          </select>
+        </div>
+        <p className="text-sm">{rows.length ? rows.length + " results" : "No matching products"}</p>
+        <ul className="divide-y">
+          {rows.slice((page - 1) * 20, page * 20).map(p => (
+            <li key={p.id} className="flex flex-wrap items-center gap-3 py-4">
+              {p.image && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={p.image} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-14 rounded-lg border object-contain" />
+              )}
+              <div className="min-w-40 flex-1 text-sm [overflow-wrap:anywhere]">
+                <strong>{p.name}</strong>
+                <p className="text-xs text-ink-muted">{["#" + p.id, p.brand, p.category, p.condition, p.partNumber].filter(Boolean).join(" · ")}</p>
+              </div>
+              <div className="text-sm sm:text-right">
+                <strong>{kes(p.price)}</strong>
+                <p className="text-xs">{stale ? "Refresh required" : p.inStock ? "In stock" : labels[p.availability]}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        {pages > 1 && <nav className="flex items-center justify-end gap-3 text-sm" aria-label="Shatach pages">
+          <button className={button} disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+          {page} / {pages}
+          <button className={button} disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button>
+        </nav>}
+      </>}
+    </section>
   );
 }
