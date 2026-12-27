@@ -23,7 +23,7 @@ const sections = [
     "Google sign-in. When you choose Google, we verify your sign-in and store your Google account identifier and verified email to create or match your BVNS account. We do not receive your Google password.",
     "Passkeys. If you add a passkey, we store its identifier, public key, verification counter and dates of creation and use. Your device handles your fingerprint, face or PIN. BVNS never receives them. You can remove a passkey in My Account.",
     "Shopping and delivery details. We collect the items, sizes, colours and quantities you select, your name, phone number, town, address and any delivery notes you enter. Include only details that will help the courier reach you.",
-    "Payments. We record your order reference, amount, payment status and transaction details returned by Paystack or PayPal. The selected provider handles your payment. BVNS does not store your full card number or PIN.",
+    "Payments. We record your order reference, amount, payment status and transaction details returned by our payment providers. The payment provider handles your payment. BVNS does not store your full card number or PIN.",
     "Browsing and support. We process search terms to find products and use IP addresses to limit repeated requests. If you contact us, we receive the details you choose to share, such as a description of a missing item or a photo of a damaged parcel.",
   ],
   [
@@ -55,7 +55,7 @@ const sections = [
   [
     "sharing",
     "Who receives your information",
-    "Hosting providers such as Vercel process site requests and technical logs. Supabase supports account and order storage. Resend delivers verification codes and newsletter emails. Paystack receives your checkout email, payment amount and order reference to process and confirm payment. If you choose PayPal, we share your delivery name, address, order reference and USD total with PayPal.",
+    "Hosting providers such as Vercel process site requests and technical logs. Supabase supports account and order storage. Resend delivers verification codes and newsletter emails. Paystack receives your checkout email, payment amount and order reference to process and confirm payment.",
     "Suppliers and delivery partners receive the details needed to fulfil your order, such as your selected items, name, phone number and delivery address. When BVNS orders through another marketplace, that platform and the seller may receive the delivery information needed for fulfilment. A supplier purchase does not create a personal eBay account for you.",
     "We may provide relevant records to regulators, courts, professional advisers or law enforcement where required or legally justified. Payment services and marketplaces may also determine their own uses under separate privacy notices.",
     "If you choose WhatsApp or a social media link, the platform processes information under its own privacy policy. Review the message and any order details before sending.",
