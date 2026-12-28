@@ -2,16 +2,18 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const paypalReference = /^bvns-pp-[a-f0-9]{32}$/;
-const live = () => process.env.PAYPAL_ENV === "live";
+const live = () => process.env.PAYPAL_ENV?.trim() === "live";
 function configured() {
   return (
-    ["sandbox", "live"].includes(process.env.PAYPAL_ENV || "") &&
-    process.env.PAYPAL_CLIENT_ID &&
-    process.env.PAYPAL_CLIENT_SECRET &&
-    process.env.PAYPAL_WEBHOOK_ID
+    ["sandbox", "live"].includes(process.env.PAYPAL_ENV?.trim() || "") &&
+    process.env.PAYPAL_CLIENT_ID?.trim() &&
+    process.env.PAYPAL_CLIENT_SECRET?.trim() &&
+    process.env.PAYPAL_WEBHOOK_ID?.trim()
   );
 }
 export function paypalRate() {
+  // Pause new checkouts without interrupting existing returns or webhooks.
+  if (process.env.BVNS_PAYPAL_ENABLED !== "true") return null;
   const value = process.env.PAYPAL_USD_TO_KES?.trim() || "";
   return configured() &&
     /^\d{1,6}(\.\d{1,4})?$/.test(value) &&
@@ -25,7 +27,7 @@ async function api() {
     ? "https://api-m.paypal.com"
     : "https://api-m.sandbox.paypal.com";
   const credentials = Buffer.from(
-    process.env.PAYPAL_CLIENT_ID + ":" + process.env.PAYPAL_CLIENT_SECRET,
+    process.env.PAYPAL_CLIENT_ID?.trim() + ":" + process.env.PAYPAL_CLIENT_SECRET?.trim(),
   ).toString("base64");
   const auth = await fetch(base + "/v1/oauth2/token", {
     method: "POST",
@@ -52,7 +54,13 @@ async function api() {
       cache: "no-store",
       signal: AbortSignal.timeout(12000),
     });
-    if (!response.ok) throw Error("PayPal API status " + response.status);
+    if (!response.ok) {
+      const failure = await response.json().catch(() => null);
+      const issue = failure?.details?.[0]?.issue ?? failure?.name;
+      const code = typeof issue === "string" && /^[A-Z0-9_]{1,100}$/.test(issue)
+        ? issue : "UNKNOWN";
+      throw Error("PayPal API status " + response.status + " " + code);
+    }
     return response.json();
   };
 }
@@ -137,7 +145,7 @@ export async function settlePaypal(
   if (
     !row ||
     !paypalReference.test(row.reference) ||
-    row.paypal_environment !== process.env.PAYPAL_ENV ||
+    row.paypal_environment !== process.env.PAYPAL_ENV?.trim() ||
     row.currency !== "USD" ||
     (reference !== undefined &&
       (reference !== row.reference || row.customer_id !== customerId))
@@ -220,7 +228,7 @@ export async function verifyPaypalEvent(headers: Headers, event: unknown) {
   const call = await api();
   const check = await call("/v1/notifications/verify-webhook-signature", {
     ...params,
-    webhook_id: process.env.PAYPAL_WEBHOOK_ID,
+    webhook_id: process.env.PAYPAL_WEBHOOK_ID?.trim(),
     webhook_event: event,
   });
   return check.verification_status === "SUCCESS";

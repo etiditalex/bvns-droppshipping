@@ -1,3 +1,4 @@
+import { shatachCatalogue } from "./shatach";
 import { refreshShop } from "@/lib/shop-cache";
 import { dispatchImportDigest } from "@/lib/email/dispatch-deals";
 import { after, NextRequest, NextResponse } from "next/server";
@@ -32,6 +33,7 @@ export async function POST(req: NextRequest) {
 
   let body: {
     supplier?: string;
+    action?: string;
     query?: string;
     category?: string;
     pageSize?: number;
@@ -42,6 +44,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
+  if (body?.supplier === "shatach") return shatachCatalogue(auth.admin, body.action);
   const query = String(body.query ?? "").trim();
   if (query.length < 2) {
     return NextResponse.json(

@@ -40,6 +40,8 @@ const REFERENCE_PATTERN = /^bvns-(?:pp-)?[a-f0-9]{32}$/;
 export default function CartClient() {
   const searchParams = useSearchParams();
   const token = searchParams?.get("token");
+  const [paypalAttempt, retryPaypal] = useState(0);
+  const [paypalLoadFailed, setPaypalLoadFailed] = useState(false);
   const [config, setConfig] = useState<{
     rate: number | null;
     sandbox: boolean;
@@ -62,11 +64,26 @@ export default function CartClient() {
     );
   }
   useEffect(() => {
-    fetch("/api/paypal", { cache: "no-store" })
-      .then((r) => r.json())
-      .then(setConfig)
-      .catch(() => {});
-  }, []);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 10000);
+    let active = true;
+    fetch("/api/paypal", { cache: "no-store", signal: controller.signal })
+      .then(async (r) => {
+        if (!r.ok) throw new Error();
+        const data = await r.json();
+        if (typeof data?.sandbox !== "boolean" ||
+            (data.rate !== null && !(Number.isFinite(data.rate) && data.rate > 0)))
+          throw new Error();
+        if (active) setConfig(data);
+      })
+      .catch(() => { if (active) setPaypalLoadFailed(true); })
+      .finally(() => window.clearTimeout(timeout));
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [paypalAttempt]);
   const rawRef = searchParams?.get("ref") ?? null;
   const ref = rawRef && REFERENCE_PATTERN.test(rawRef) ? rawRef : null;
 
@@ -505,7 +522,7 @@ export default function CartClient() {
                       className="checkout-paystack"
                       unoptimized
                     />
-                    <small>M-PESA, cards and Apple Pay where available</small>
+                    <small>M-PESA, cards, Google Pay and Apple Pay where available</small>
                   </label>
                   <label>
                     <input
@@ -528,12 +545,14 @@ export default function CartClient() {
                       </span>
                     </span>
                   </label>
-                  <label className="checkout-unavailable">
-                    <input type="radio" disabled />
-                    <span className="payment-mark" aria-hidden="true">G Pay</span>
-                    <strong>Google Pay</strong>
-                    <span>Unavailable</span>
-                  </label>
+                  {paypalLoadFailed && (
+                    <button type="button" onClick={() => {
+                      setPaypalLoadFailed(false);
+                      retryPaypal((n) => n + 1);
+                    }}>
+                      Could not load PayPal. Try again
+                    </button>
+                  )}
                   {config.rate && (
                     <label>
                       <input

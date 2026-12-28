@@ -5,7 +5,7 @@ import { checkOrderStatusRateLimit, getClientIp } from "@/lib/rate-limit";
 export const dynamic = "force-dynamic";
 export async function GET() {
   return Response.json(
-    { rate: paypalRate(), sandbox: process.env.PAYPAL_ENV === "sandbox" },
+    { rate: paypalRate(), sandbox: process.env.PAYPAL_ENV?.trim() === "sandbox" },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

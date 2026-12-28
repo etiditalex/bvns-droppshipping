@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pause, Play } from "lucide-react";
+import { Pause, Play, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import styles from "./DecemberBanners.module.css";
@@ -10,30 +10,34 @@ import { productPath } from "@/lib/dropship/shop-search";
 import { cutout } from "./banner-cutout";
 
 const campaigns = [
-  [
-    "Duvets & Bed Sheets",
-    "Cosy nights in",
-    "Layer up with soft bedding for the holidays.",
-    "duvet",
-  ],
-  [
-    "Headphones & Audio",
-    "Turn up the music",
-    "From solo listening to festive get-togethers.",
-    "headphones",
-  ],
-  [
-    "Everyday Sneakers",
-    "Step into December",
-    "Fresh pairs for your holiday plans.",
-    "sneakers",
-  ],
-  [
-    "Kitchen Appliances",
-    "Festive cooking",
-    "Make room for air fryers, kettles and more.",
-    "air fryer",
-  ],
+  {
+    theme: "audio",
+    tag: "Sound & tech",
+    title: "Headphones & audio",
+    desc: "Earbuds, speakers and over-ear headphones",
+    q: "headphones",
+  },
+  {
+    theme: "sneakers",
+    tag: "Street style",
+    title: "Everyday sneakers",
+    desc: "Find a fresh pair for your daily rotation",
+    q: "sneakers",
+  },
+  {
+    theme: "kitchen",
+    tag: "Kitchen essentials",
+    title: "Small appliances",
+    desc: "Air fryers, kettles and toasters",
+    q: "air fryer",
+  },
+  {
+    theme: "bedding",
+    tag: "Bedroom essentials",
+    title: "Duvets & sheets",
+    desc: "Soft layers for a cosy night in",
+    q: "duvet",
+  },
 ];
 
 const featured = [
@@ -123,12 +127,13 @@ export default function DecemberBanners({ products }: { products: Product[] }) {
       (_, i) => others[(round * 2 + i) % others.length],
     ),
   ];
-  const slides = campaigns.flatMap(([title, tag, desc, q], i) => {
+  const slides = campaigns.flatMap(({ title, tag, desc, q, theme }, i) => {
     const base = {
       title,
       tag,
       desc,
-      src: "/december/" + i + ".webp",
+      theme,
+      src: "/hero/" + theme + ".webp",
       href: "/?q=" + encodeURIComponent(q),
       live: false,
     };
@@ -138,6 +143,7 @@ export default function DecemberBanners({ products }: { products: Product[] }) {
     return [
       base,
       {
+        theme,
         title: p.name,
         tag: formatKes(p.price),
         desc: p.category,
@@ -171,7 +177,11 @@ export default function DecemberBanners({ products }: { products: Product[] }) {
   return (
     <section
       className={styles.wrap}
-      aria-label="December collections"
+      onFocusCapture={(e) => setFocused(e.target.matches(":focus-visible"))}
+      onBlurCapture={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+      }}
+      aria-label="Featured collections and products"
       aria-roledescription="carousel"
     >
       <div
@@ -210,20 +220,17 @@ export default function DecemberBanners({ products }: { products: Product[] }) {
           swiped.current = false;
         }}
       >
-        {slides.map(({ title, tag, desc, src, href, live }, i) => (
+        {slides.map(({ title, tag, desc, src, href, live, theme }, i) => (
           <Link
             prefetch={false}
             className={styles.slide}
             data-live={live}
+            data-theme={theme}
             data-active={i === index}
             aria-hidden={i !== index}
             tabIndex={i === index ? 0 : -1}
             key={href}
             href={href}
-            onFocus={(e) =>
-              setFocused(e.currentTarget.matches(":focus-visible"))
-            }
-            onBlur={() => setFocused(false)}
           >
             <div className={styles.art}>
               <Image
@@ -237,32 +244,33 @@ export default function DecemberBanners({ products }: { products: Product[] }) {
                 priority={i === 0}
               />
             </div>
-            <div className={styles.flags} aria-hidden>
-              {Array.from({ length: 10 }, (_, j) => (
-                <i key={j} />
-              ))}
-            </div>
-            <div className={styles.tree} aria-hidden>
-              <i />
-              <i />
-              <i />
-              <i />
-              <b>&#9733;</b>
-            </div>
-            <span className={styles.stars} aria-hidden>
-              &#10022;
-            </span>
             <div className={styles.copy}>
-              <strong>Hello December</strong>
-              <small>BVNS &nbsp; / &nbsp; KENYA</small>
+              <small>{live ? desc : tag}</small>
               <h2>{title}</h2>
-              <b>{tag}</b>
-              <p>{desc}</p>
-              <span>Shop now &nbsp; &rarr;</span>
+              {live ? <b>{tag}</b> : <p>{desc}</p>}
+              <span>
+                Shop now <ChevronRight size={18} aria-hidden />
+              </span>
             </div>
           </Link>
         ))}
       </div>
+      <button
+        type="button"
+        className={styles.prev}
+        aria-label="Previous banner"
+        onClick={() => move(-1)}
+      >
+        <ChevronLeft />
+      </button>
+      <button
+        type="button"
+        className={styles.next}
+        aria-label="Next banner"
+        onClick={() => move(1)}
+      >
+        <ChevronRight />
+      </button>
       <div className={styles.controls}>
         {slides.map(({ title: name, href }, i) => (
           <button

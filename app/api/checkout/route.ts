@@ -192,7 +192,7 @@ export async function POST(req: Request) {
     currency,
     ...(paypal
       ? {
-          paypal_environment: process.env.PAYPAL_ENV,
+          paypal_environment: process.env.PAYPAL_ENV?.trim(),
           charge_subunit: amount,
           paypal_usd_to_kes: rate,
         }
