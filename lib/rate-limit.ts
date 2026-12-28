@@ -43,7 +43,7 @@ export function checkDropshipImportRateLimit(userId: string): Limit {
   return checkWindowedLimit(userId, "dropship-import", 30, 10 * 60 * 1000);
 }
 
-/** Checkout attempts that create an order and a Paystack transaction. */
+/** Checkout attempts that create an order and a IntaSend transaction. */
 export function checkCheckoutRateLimit(ip: string): Limit {
   return checkWindowedLimit(ip, "checkout", 10, 10 * 60 * 1000);
 }
@@ -63,7 +63,7 @@ export function checkAdminCodeRateLimit(ip: string): Limit {
   return checkWindowedLimit(ip, "admin-code", 12, 10 * 60 * 1000);
 }
 
-/** Order status polling from the cart page after Paystack redirects back. */
+/** Order status polling from the cart page after IntaSend redirects back. */
 export function checkOrderStatusRateLimit(ip: string): Limit {
   return checkWindowedLimit(ip, "order-status", 120, 10 * 60 * 1000);
 }

@@ -47,7 +47,7 @@ export default function CartClient() {
     sandbox: boolean;
   }>({ rate: null, sandbox: false });
   const [method, setMethod] = useState<
-    "paystack" | "card" | "paypal" | null
+    "intasend" | "paypal" | null
   >(null);
   const paypal = method === "paypal";
   const [editing, setEditing] = useState(false);
@@ -183,8 +183,7 @@ export default function CartClient() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          provider: paypal ? "paypal" : "paystack",
-          channel: method === "card" ? "card" : undefined,
+          provider: paypal ? "paypal" : "intasend",
           rate: paypal ? config.rate : undefined,
           currency: paypal ? "USD" : currency,
           expectedAmount: paypal ? usd : shown.total,
@@ -508,42 +507,15 @@ export default function CartClient() {
                       id="pay-mobile"
                       type="radio"
                       name="provider"
-                      checked={method === "paystack"}
+                      checked={method === "intasend"}
                       onChange={() => {
-                        setMethod("paystack");
+                        setMethod("intasend");
                         setError(null);
                       }}
                     />
-                    <Image
-                      src="/paystack.svg"
-                      alt="Paystack"
-                      width={116}
-                      height={21}
-                      className="checkout-paystack"
-                      unoptimized
-                    />
-                    <small>M-PESA, cards, Google Pay and Apple Pay where available</small>
-                  </label>
-                  <label>
-                    <input
-                      type="radio"
-                      name="provider"
-                      checked={method === "card"}
-                      onChange={() => {
-                        setMethod("card");
-                        setError(null);
-                      }}
-                    />
-                    <span className="payment-mark">
-                      <CreditCard size={20} />
-                    </span>
-                    <span>
-                      <strong>Add a new card</strong>
-                      <span className="card-brands">
-                        <b>VISA</b>
-                        <i aria-label="Mastercard" role="img" />
-                      </span>
-                    </span>
+                    <span className="payment-mark"><CreditCard size={20} /></span>
+                    <strong>IntaSend</strong>
+                    <small>Choose your payment method at checkout</small>
                   </label>
                   {paypalLoadFailed && (
                     <button type="button" onClick={() => {
@@ -772,7 +744,7 @@ export default function CartClient() {
                 </h2>
                 <p>
                   Payments are processed securely by{" "}
-                  {paypal ? "PayPal" : "Paystack"}. BVNS never stores your card
+                  {paypal ? "PayPal" : "IntaSend"}. BVNS never stores your card
                   number or PIN.
                 </p>
                 <Link href="/contact">

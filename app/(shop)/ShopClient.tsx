@@ -258,7 +258,7 @@ export default function ShopClient({
             </section>
             <nav className="bvns-assurances" aria-label="Shopping with BVNS Kenya">
               <Link href="/shipping"><Truck /><span>Kenya delivery<small>Estimated {DELIVERY_WINDOW}</small></span></Link>
-              <Link href="/terms#payments"><CreditCard /><span>Secure payments<small>Paystack</small></span></Link>
+              <Link href="/terms#payments"><CreditCard /><span>Secure payments<small>IntaSend</small></span></Link>
               <Link href="/account"><PackageCheck /><span>Order status<small>View recent orders</small></span></Link>
               <Link href="/returns"><ShieldCheck /><span>Returns &amp; refunds<small>Check eligibility</small></span></Link>
             </nav>

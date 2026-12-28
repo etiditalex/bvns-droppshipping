@@ -45,7 +45,7 @@ const sections = [
     "providers",
     "Other services and essential requests",
     "Product image hosts, hosting services and security systems may receive technical requests even when you reject analytics. A server may process an IP address to deliver pages or limit abusive traffic without setting an analytics cookie.",
-    "Google sign-in and Paystack may use their own storage for authentication, payment or fraud prevention. When you visit an external service its privacy and cookie controls apply. The BVNS setting cannot delete another site’s cookies or change your newsletter subscription.",
+    "Google sign-in and IntaSend may use their own storage for authentication, payment or fraud prevention. When you visit an external service its privacy and cookie controls apply. The BVNS setting cannot delete another site’s cookies or change your newsletter subscription.",
   ],
   [
     "choices",

@@ -12,7 +12,7 @@ const imageRemotePatterns = allOptimizableImageHosts().map((hostname) => ({
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
-  "form-action 'self' https://checkout.paystack.com",
+  "form-action 'self' https://payment.intasend.com https://sandbox.intasend.com",
   "frame-ancestors 'none'",
   "object-src 'none'",
   `script-src 'self' https://accounts.google.com/gsi/client 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,

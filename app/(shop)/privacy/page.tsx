@@ -55,7 +55,7 @@ const sections = [
   [
     "sharing",
     "Who receives your information",
-    "Hosting providers such as Vercel process site requests and technical logs. Supabase supports account and order storage. Resend delivers verification codes and newsletter emails. Paystack receives your checkout email, payment amount and order reference to process and confirm payment.",
+    "Hosting providers such as Vercel process site requests and technical logs. Supabase supports account and order storage. Resend delivers verification codes and newsletter emails. IntaSend receives your checkout email, payment amount and order reference to process and confirm payment.",
     "Suppliers and delivery partners receive the details needed to fulfil your order, such as your selected items, name, phone number and delivery address. When BVNS orders through another marketplace, that platform and the seller may receive the delivery information needed for fulfilment. A supplier purchase does not create a personal eBay account for you.",
     "We may provide relevant records to regulators, courts, professional advisers or law enforcement where required or legally justified. Payment services and marketplaces may also determine their own uses under separate privacy notices.",
     "If you choose WhatsApp or a social media link, the platform processes information under its own privacy policy. Review the message and any order details before sending.",

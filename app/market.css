@@ -785,7 +785,7 @@ html:has(.purchase-dialog[open]) {
 .payment-choices strong{font-size:16px;font-weight:650}
 .payment-choices small{display:block;margin-top:4px;color:#555}
 .payment-mark,.card-brands>*{width:32px;height:23px;border:1px solid #eee;border-radius:3px;display:grid;place-items:center;background:white}
-.payment-choices .checkout-paystack{width:116px;height:auto;margin-left:2px}
+.payment-choices .checkout-intasend{width:116px;height:auto;margin-left:2px}
 .payment-choices .checkout-unavailable{color:#737373;font-size:12px;gap:clamp(6px,2vw,12px);flex-wrap:wrap}
 .checkout-unavailable .payment-mark{font-size:10px}
 .payment-choices .checkout-unavailable input{cursor:not-allowed}

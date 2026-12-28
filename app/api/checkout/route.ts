@@ -3,12 +3,11 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { adminClient } from "@/lib/supabase/admin";
 import { parseCheckoutLines, priceCart } from "@/lib/orders";
-import { initializePaystack, paystackConfigured } from "@/lib/paystack";
+import { initializeIntaSend, intasendConfigured } from "@/lib/intasend";
 import { checkCheckoutRateLimit, getClientIp } from "@/lib/rate-limit";
 import { paypalRate, startPaypal } from "@/lib/paypal";
 import { minimumCharge, display, usdCents } from "@/lib/money";
 import { SHOP_SHIPPING_KES } from "@/lib/dropship/shipping";
-import { SITE_NAME } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -107,7 +106,7 @@ export async function POST(req: Request) {
     paypal
       ? currency !== "USD" || !rate || rate !== body.rate
       : currency !== "KES" ||
-        (body.provider !== undefined && body.provider !== "paystack")
+        (body.provider !== undefined && body.provider !== "intasend")
   )
     return NextResponse.json(
       { error: "Payment options or exchange rate changed. Refresh your cart." },
@@ -121,7 +120,7 @@ export async function POST(req: Request) {
     );
 
   const admin = adminClient();
-  if (!admin || (!paypal && !paystackConfigured())) {
+  if (!admin || (!paypal && !intasendConfigured())) {
     return NextResponse.json(
       { error: "Checkout is not available right now." },
       { status: 503 },
@@ -167,7 +166,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error:
-          "Paystack requires at least " +
+          "IntaSend requires at least " +
           display(minimumCharge.KES, "KES") +
           ". Add items to continue.",
       },
@@ -209,7 +208,6 @@ export async function POST(req: Request) {
   const origin = (
     process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin
   ).replace(/\/$/, "");
-  const itemCount = priced.items.reduce((sum, item) => sum + item.quantity, 0);
   const payment = await (
     paypal
       ? startPaypal(admin, reference, amount, {
@@ -217,40 +215,11 @@ export async function POST(req: Request) {
           address,
           town,
         })
-      : initializePaystack({
-          email,
-          amountSubunit: amount,
-          channel:
-            body.channel === "card" || body.channel === "mobile_money"
-              ? body.channel
-              : undefined,
-          reference,
-          callbackUrl: `${origin}/cart?ref=${encodeURIComponent(reference)}`,
-          metadata: {
-            order_reference: reference,
-            custom_fields: [
-              {
-                display_name: "Store",
-                variable_name: "store",
-                value: SITE_NAME,
-              },
-              {
-                display_name: "Order",
-                variable_name: "order",
-                value: reference.slice(-10).toUpperCase(),
-              },
-              {
-                display_name: "Items",
-                variable_name: "items",
-                value: String(itemCount),
-              },
-            ],
-          },
-        })
+      : initializeIntaSend(admin, { email, amountSubunit: amount, reference, callbackUrl: origin + "/cart?ref=" + reference })
   ).catch((err) => {
     console.error(
       "Payment initialization failed",
-      paypal ? "paypal" : "paystack",
+      paypal ? "paypal" : "intasend",
       paypal && err instanceof Error ? err.message : "",
     );
     return null;
@@ -268,8 +237,12 @@ export async function POST(req: Request) {
     );
   }
 
-  return NextResponse.json({
+  const response = NextResponse.json({
     reference,
     authorization_url: payment.authorizationUrl,
   });
+  if ("signature" in payment && typeof payment.signature === "string") {
+    response.cookies.set("is_" + reference, payment.signature, { httpOnly: true, secure: true, sameSite: "lax", path: "/api/checkout/status", maxAge: 3600 });
+  }
+  return response;
 }
