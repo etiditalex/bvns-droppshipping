@@ -21,17 +21,54 @@ const msg=document.getElementById("msg");
 const request={apiVersion:2,apiVersionMinor:0,merchantInfo:{merchantName:"BVNS Kenya · Beverion Systems",merchantId:"BCR2DN6D7W563G24"},
 transactionInfo:{countryCode:"KE",currencyCode:"KES",totalPriceStatus:"FINAL",totalPrice:"1050.00"},
 allowedPaymentMethods:[{type:"CARD",parameters:{allowedAuthMethods:["CRYPTOGRAM_3DS","PAN_ONLY"],allowedCardNetworks:["VISA","MASTERCARD"],billingAddressRequired:true,billingAddressParameters:{format:"FULL",phoneNumberRequired:false},assuranceDetailsRequired:true},tokenizationSpecification:{type:"PAYMENT_GATEWAY",parameters:{gateway:"paystack",gatewayMerchantId:"2163936"}}}]};
+const wallet=document.getElementById("wallet");
+function authenticate(result){
+  const receipt=location.pathname+"?reference="+encodeURIComponent(result.reference);
+  history.replaceState(null,"",receipt);
+  wallet.hidden=true;
+  const button=document.createElement("button");
+  button.textContent="Continue to bank verification";
+  msg.before(button);
+  msg.textContent="BVNS will show your receipt automatically after verification.";
+  let bank;
+  button.onclick=()=>{
+    if(bank && !bank.closed){bank.focus();return;}
+    bank=window.open("about:blank","_blank","popup,width=520,height=700");
+    if(!bank){msg.textContent="Allow pop-ups for this checkout, then continue.";return;}
+    bank.opener=null;
+    bank.location.replace(result.redirectUrl);
+    msg.textContent="Waiting for Paystack confirmation…";
+  };
+  const deadline=Date.now()+300000;
+  async function check(){
+    try{
+      const response=await fetch(receipt+"&poll=1",{cache:"no-store",signal:AbortSignal.timeout(10000)});
+      const state=await response.json();
+      if(response.ok && (state.verified || state.failed)){
+        if(bank && !bank.closed) bank.close();
+        location.replace(receipt);
+        return;
+      }
+    }catch{}
+    if(Date.now()<deadline) setTimeout(check,3000);
+    else {button.hidden=true;msg.textContent="Confirmation pending. Refresh to check this payment before trying again.";}
+  }
+  setTimeout(check,3000);
+}
 async function start(){
+if(wallet.hidden) return;
+wallet.hidden=true;
 try{
 const paymentObject=await client.loadPaymentData(request);
 msg.textContent="Verifying test payment…";
 const res=await fetch(location.pathname,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({paymentObject})});
 const result=await res.json();
-if(result.redirectUrl) location.assign(result.redirectUrl);
+if(result.redirectUrl) authenticate(result);
 else if(result.reference) location.assign(location.pathname+"?reference="+encodeURIComponent(result.reference));
 else if(result.failed) msg.textContent="Paystack returned failed. No order created.";
 else msg.textContent="Paystack did not confirm the Google Pay test. No order created.";
-}catch(e){msg.textContent=e.statusMessage||e.statusCode||"Google Pay test did not finish."}
+if(!result.reference) wallet.hidden=false;
+}catch(e){wallet.hidden=false;msg.textContent=e.statusMessage||e.statusCode||"Google Pay test did not finish."}
 }
 document.getElementById("wallet").appendChild(client.createButton({buttonType:"pay",onClick:start}));
 </script>` : ''}
@@ -45,7 +82,10 @@ export async function GET(req: Request) {
   if (!/^bvnstest-[a-f0-9-]{36}$/.test(ref)) return new Response("Invalid test reference",{status:400});
   const res = await fetch("https://api.paystack.co/transaction/verify/"+ref,{headers:{Authorization:"Bearer "+secret},cache:"no-store"});
   const tx = (await res.json()).data;
-  if (!res.ok || tx?.domain!=="test" || tx.reference!==ref || tx.status!=="success" || tx.amount!==amount || tx.currency!=="KES")
+  const valid=res.ok && tx?.domain==="test" && tx.reference===ref && tx.amount===amount && tx.currency==="KES";
+  if(new URL(req.url).searchParams.has("poll"))
+    return Response.json({verified:valid && tx.status==="success",failed:valid && tx.status==="failed"},{headers:{"Cache-Control":"no-store"}});
+  if (!valid || tx.status!=="success")
     return screen("Test payment not verified","Paystack has not confirmed a successful test payment.");
   return screen("Test payment successful","Verified by Paystack · "+(tx.channel==="google_pay"?"Google Pay":tx.channel==="card"?"Card":"Test transaction")+" · "+ref.slice(-8));
 }
@@ -67,7 +107,7 @@ export async function POST(req: Request) {
     const url=new URL(result.data?.redirectUrl || "/", "https://invalid.invalid");
     if(url.origin!=="https://standard.paystack.co" || !url.pathname.startsWith("/charge/auth/") || url.username || url.password)
       return Response.json({error:true},{status:502});
-    return Response.json({redirectUrl:url.href},{headers:{"Cache-Control":"no-store"}});
+    return Response.json({reference,redirectUrl:url.href},{headers:{"Cache-Control":"no-store"}});
   }
   if(result.status!=="success") return Response.json({error:true},{status:502});
   return Response.json({reference});
