@@ -27,7 +27,9 @@ const paymentObject=await client.loadPaymentData(request);
 msg.textContent="Verifying test payment…";
 const res=await fetch(location.pathname,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({paymentObject})});
 const result=await res.json();
-if(result.reference) location.assign(location.pathname+"?reference="+encodeURIComponent(result.reference));
+if(result.redirectUrl) location.assign(result.redirectUrl);
+else if(result.reference) location.assign(location.pathname+"?reference="+encodeURIComponent(result.reference));
+else if(result.failed) msg.textContent="Paystack returned failed. No order created.";
 else msg.textContent="Paystack did not confirm the Google Pay test. No order created.";
 }catch(e){msg.textContent=e.statusMessage||e.statusCode||"Google Pay test did not finish."}
 }
@@ -55,9 +57,18 @@ export async function POST(req: Request) {
   const reference="bvnstest-"+randomUUID();
   const headers={Authorization:"Bearer "+secret,"Content-Type":"application/json"};
   const call=async(path:string,body:object)=>fetch("https://api.paystack.co/"+path,{method:"POST",headers,body:JSON.stringify(body),cache:"no-store",signal:AbortSignal.timeout(15000)});
-  const init=await call("transaction/initialize",{amount,email:"bvns-test@example.com",currency:"KES",channels:["card","google_pay"],reference});
+  const init=await call("transaction/initialize",{amount,email:"bvns-test@example.com",currency:"KES",channels:["card","google_pay"],callback_url:new URL("/api/checkout",req.url).href,reference});
   if(!init.ok || !(await init.json()).status) return Response.json({error:true},{status:502});
   const charge=await call("google-pay/charge",{reference,paymentObject});
-  if(!charge.ok || !(await charge.json()).status) return Response.json({error:true},{status:502});
+  const result=await charge.json();
+  if(result.status==="failed") return Response.json({failed:true},{status:422});
+  if(!charge.ok) return Response.json({error:true},{status:502});
+  if(result.status==="auth"){
+    const url=new URL(result.data?.redirectUrl || "/", "https://invalid.invalid");
+    if(url.origin!=="https://standard.paystack.co" || !url.pathname.startsWith("/charge/auth/") || url.username || url.password)
+      return Response.json({error:true},{status:502});
+    return Response.json({redirectUrl:url.href},{headers:{"Cache-Control":"no-store"}});
+  }
+  if(result.status!=="success") return Response.json({error:true},{status:502});
   return Response.json({reference});
 }
