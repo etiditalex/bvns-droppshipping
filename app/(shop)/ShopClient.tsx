@@ -224,7 +224,6 @@ export default function ShopClient({
 
       {browsing ? (
         <div className="market-home">
-          <ProductSpotlight products={promotions} />
           <div className="market-wrap">
             <div className="bvns-intro">
               <h1>Shop across borders. Delivered to your doorstep.</h1>
@@ -263,6 +262,7 @@ export default function ShopClient({
               <Link href="/account"><PackageCheck /><span>Order status<small>View recent orders</small></span></Link>
               <Link href="/returns"><ShieldCheck /><span>Returns &amp; refunds<small>Check eligibility</small></span></Link>
             </nav>
+            <ProductSpotlight products={promotions} />
             <section id="best">
               <h2>Explore your interests</h2>
               <div className="pill-row">
