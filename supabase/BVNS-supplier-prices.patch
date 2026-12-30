@@ -1,0 +1,451 @@
+diff --git a/lib/dropship/aliexpress.ts b/lib/dropship/aliexpress.ts
+index 7253eb0..d678fe1 100644
+--- a/lib/dropship/aliexpress.ts
++++ b/lib/dropship/aliexpress.ts
+@@ -24,9 +24,10 @@ export type SupplierPullResult = {
+ };
+ 
+ function envNumber(name: string, fallback: number, min: number, max: number): number {
+-  const n = Number(process.env[name] ?? "");
+-  if (!Number.isFinite(n)) return fallback;
+-  return Math.min(max, Math.max(min, n));
++  const raw = process.env[name]?.trim();
++  if (!raw) return fallback;
++  const n = Number(raw);
++  return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
+ }
+ 
+ export function aliexpressConfigured(): boolean {
+@@ -178,37 +179,34 @@ function feedbackToStars(raw: unknown): number {
+   return Math.round(stars * 10) / 10;
+ }
+ 
+-function moneyToKes(amountRaw: unknown, currencyRaw: unknown): number | null {
+-  const match = String(amountRaw ?? "").replace(/,/g, "").match(/-?\d+(?:\.\d+)?/);
+-  const amount = match ? Number(match[0]) : Number.NaN;
+-  if (!Number.isFinite(amount) || amount < 0) return null;
+-  const currency = String(currencyRaw ?? "USD").trim().toUpperCase();
+-  const usdToKes = envNumber("DROPSHIP_USD_TO_KES", 130, 50, 400);
+-  const usdPerUnit: Record<string, number> = {
+-    USD: 1,
+-    US: 1,
+-    KES: 1 / usdToKes,
+-    CNY: 1 / 7.2,
+-    RMB: 1 / 7.2,
+-    EUR: 1.08,
+-    GBP: 1.27,
+-  };
+-  const usd = amount * (usdPerUnit[currency] ?? 1);
+-  const kes = usd * usdToKes;
+-  return Math.max(50, Math.round(kes / 10) * 10);
++import { aliCost, costInKes } from "./supplier-policy";
++
++function moneyToKes(amount: unknown, currency: unknown) {
++  return costInKes(amount, currency, envNumber("DROPSHIP_USD_TO_KES", 130, 50, 400));
+ }
+ 
+ const SALE_PRICE_FIELDS: [string, string][] = [
+   ["target_sale_price", "target_sale_price_currency"],
+   ["targetSalePrice", "targetSalePriceCurrency"],
+-  ["target_app_sale_price", "target_app_sale_price_currency"],
+-  ["targetAppSalePrice", "targetAppSalePriceCurrency"],
+   ["sale_price", "sale_price_currency"],
+   ["salePrice", "salePriceCurrency"],
+-  ["app_sale_price", "app_sale_price_currency"],
+-  ["appSalePrice", "appSalePriceCurrency"],
+ ];
+ 
++export async function aliQuotes(ids: string[]) {
++  const prices = new Map<string, number>();
++  if (!aliexpressConfigured() || !ids.length || ids.length > 20 || ids.some(id => !/^\d{6,20}$/.test(id))) return prices;
++  const data = await callAliExpress("aliexpress.affiliate.productdetail.get", {
++    product_ids: ids.join(","), tracking_id: envValue("ALIEXPRESS_TRACKING_ID"),
++    target_currency: "USD", target_language: "EN", country: "KE",
++  });
++  for (const product of asProductList(data)) {
++    const id = String(productField(product, ["product_id","productId","item_id","itemId"]));
++    const cost = aliCost(id, firstMoney(product, SALE_PRICE_FIELDS));
++    if (ids.includes(id) && cost !== null) prices.set(id, Math.max(cost, prices.get(id) ?? 0));
++  }
++  return prices;
++}
++
+ const ORIGINAL_PRICE_FIELDS: [string, string][] = [
+   ["target_original_price", "target_original_price_currency"],
+   ["targetOriginalPrice", "targetOriginalPriceCurrency"],
+@@ -220,7 +218,8 @@ const ORIGINAL_PRICE_FIELDS: [string, string][] = [
+ function firstMoney(product: RawProduct, pairs: [string, string][]): number | null {
+   for (const [amountKey, currencyKey] of pairs) {
+     if (product[amountKey] == null || product[amountKey] === "") continue;
+-    const kes = moneyToKes(product[amountKey], product[currencyKey]);
++    // Only target fields inherit the USD currency explicitly requested above.
++    const kes = moneyToKes(product[amountKey], product[currencyKey] ?? (amountKey.startsWith("target") ? "USD" : undefined));
+     if (kes != null) return kes;
+   }
+   return null;
+@@ -362,7 +361,7 @@ function toDrafts(products: RawProduct[], categoryLabel: string, intent: DeviceI
+     );
+     const title = productTitle(product).replace(/\s+/g, " ").trim().slice(0, 180);
+     if (!sourceId || !image || !title) continue;
+-    const sale = firstMoney(product, SALE_PRICE_FIELDS);
++    const sale = aliCost(sourceId, firstMoney(product, SALE_PRICE_FIELDS));
+     if (sale == null) continue;
+     if (!matchesDepartment(title, categoryLabel, sale, intent)) continue;
+     const original = firstMoney(product, ORIGINAL_PRICE_FIELDS);
+@@ -407,6 +406,7 @@ async function fetchRawProducts(
+     tracking_id: trackingId,
+     target_currency: "USD",
+     target_language: "EN",
++    country: "KE",
+     page_no: String(page),
+     page_size: String(pageSize),
+   };
+diff --git a/lib/dropship/ebay.ts b/lib/dropship/ebay.ts
+index 4f5ebeb..b445233 100644
+--- a/lib/dropship/ebay.ts
++++ b/lib/dropship/ebay.ts
+@@ -252,6 +252,14 @@ export async function pullEbayIntoCatalog(admin: SupabaseClient, input: Input):
+   }
+ }
+ 
++export async function ebayRefreshPrice(key: string, quantity = 1) {
++  if (sandbox || !/^v1\|\d+\|\d+$/.test(key)) return null;
++  const item = await browse("item/" + encodeURIComponent(key));
++  return item.itemId === key && item.estimatedAvailabilities?.[0]?.estimatedAvailabilityStatus === "IN_STOCK" &&
++    (item.estimatedAvailabilities[0].estimatedAvailableQuantity ?? 1) >= quantity
++    ? quote(item) : null;
++}
++
+ export async function ebayOrderAvailable(key: string, quantity: number, basePrice: number) {
+   if (sandbox || !/^v1\|\d+\|\d+$/.test(key)) return false;
+   try {
+diff --git a/lib/orders.ts b/lib/orders.ts
+index 117fea4..8046f9b 100644
+--- a/lib/orders.ts
++++ b/lib/orders.ts
+@@ -1,5 +1,5 @@
+ import "server-only";
+-import { ebayOrderAvailable } from "./dropship/ebay";
++import { checkPrices } from "./dropship/refresh-prices";
+ import type { SupabaseClient } from "@supabase/supabase-js";
+ import { mapProductRow } from "@/lib/dropship/catalog";
+ import { MAX_LINE_QUANTITY } from "@/lib/dropship/limits";
+@@ -27,7 +27,7 @@ export const MAX_CART_LINES = 30;
+ export const ORDER_REFERENCE_PATTERN = /^bvns-[a-f0-9]{32}$/;
+ 
+ const ORDER_PRODUCT_COLUMNS =
+-  "id,name,price_kes,shop_price,shop_original,image_url,category,in_stock,is_active,available_sizes,available_colors,source,source_product_id,source_url";
++  "id,name,price_kes,original_price_kes,shop_price,shop_original,image_url,category,in_stock,is_active,available_sizes,available_colors,source,source_product_id,source_url";
+ 
+ function cleanOption(raw: unknown): string | null {
+   const text = typeof raw === "string" ? raw.trim().slice(0, 60) : "";
+@@ -60,16 +60,18 @@ export async function priceCart(admin: SupabaseClient, lines: CheckoutLine[]): P
+   if (error) return { ok: false, error: "Products could not be checked. Please try again." };
+ 
+   const rows = new Map(((data ?? []) as Record<string, unknown>[]).map((row) => [Number(row.id), row]));
+-  const ebayRows = [...rows.values()].filter(row => row.source === "ebay");
+-  for (let start = 0; start < ebayRows.length; start += 5) {
+-    const confirmed = await Promise.all(ebayRows.slice(start, start + 5).map(async row => {
+-      const quantity = lines.reduce((n, line) => line.id === Number(row.id) ? n + line.quantity : n, 0);
+-      const ok = await ebayOrderAvailable(String(row.source_product_id), quantity, Number(row.price_kes));
+-      return ok ? null : row;
+-    }));
+-    const row = confirmed.find(Boolean);
+-    if (row) {
+-      return {ok:false,error:"A supplier could not confirm the price or stock of " + row.name + ". Please remove it or try again later."};
++  const ali = [...rows.values()].filter(row => row.source === "aliexpress");
++  if (ali.some(row => lines.some(line => line.id === Number(row.id) && (line.color || line.size)))) {
++    return {ok:false,error:"This option needs a supplier variant quote before checkout."};
++  }
++  const quantities = new Map<number, number>();
++  for (const line of lines) quantities.set(line.id, (quantities.get(line.id) ?? 0) + line.quantity);
++  const ebay = [...rows.values()].filter(row => row.source === "ebay");
++  for (const group of [ali, ebay]) {
++    const size = group === ali ? 20 : 5;
++    for (let start = 0; start < group.length; start += size) {
++      const result = await checkPrices(admin, group.slice(start, start + size), false, quantities);
++      if (result.blocked) return {ok:false,error:"Supplier prices changed or stock could not be confirmed. Refresh your cart before paying."};
+     }
+   }
+   const items: OrderItem[] = [];
+diff --git a/scripts/test-supplier-search.cjs b/scripts/test-supplier-search.cjs
+index e98304d..ad388da 100644
+--- a/scripts/test-supplier-search.cjs
++++ b/scripts/test-supplier-search.cjs
+@@ -24,7 +24,7 @@ function load(filename) {
+   new Function("exports", "require", "fetch", "process", js)(module.exports, resolve, fakeFetch, { env });
+   return module.exports;
+ }
+-const { pullAliExpressIntoCatalog } = load(path.join(root, "lib/dropship/aliexpress"));
++const { pullAliExpressIntoCatalog, aliQuotes } = load(path.join(root, "lib/dropship/aliexpress"));
+ const { catalogMatcher } = load(path.join(root, "lib/dropship/search-match"));
+ const admin = {
+   order() { return this; }, range() { return { data: [] }; },
+@@ -45,6 +45,19 @@ async function test(query, category, titles, expected, automatic = false) {
+   if (!automatic && sent.has("keywords")) for (const title of expected) assert.ok(catalogMatcher(query)(title,65000),title);
+ }
+ (async () => {
++  const tool = "1005009806803482";
++  records = [
++    {product_id:tool,target_sale_price:"4.57",target_app_sale_price:"1.50"},
++    {product_id:"100000002",target_app_sale_price:"0.99"},
++    {product_id:"100000003",target_sale_price:"630",target_sale_price_currency:"KES"},
++    {product_id:"100000004",sale_price:"1.00"},
++    {product_id:"100000005",target_sale_price:"3-10"},
++  ];
++  const quotes = await aliQuotes(records.map(r=>r.product_id));
++  assert.equal(sent.get("country"),"KE");
++  assert.deepEqual([...quotes],[[tool,653],["100000003",630]]);
++  records = [{product_id:tool,target_sale_price:"6.00"}];
++  assert.equal((await aliQuotes([tool])).get(tool),780);
+   await test("Samsung Galaxy S24","",["Samsung Galaxy S24 case","Samsung Galaxy S24"],["Samsung Galaxy S24"]);
+   const hp = "HP EliteBook laptop 16 GB RAM";
+   const phone = "Samsung Galaxy S24 smartphone 256GB";
+diff --git a/vercel.json b/vercel.json
+index dc2b257..7579628 100644
+--- a/vercel.json
++++ b/vercel.json
+@@ -1 +1,12 @@
+-{ "crons": [{ "path": "/api/cron/hot-deals", "schedule": "0 6 * * *" }] }
++{
++  "crons": [
++    {
++      "path": "/api/cron/hot-deals",
++      "schedule": "0 6 * * *"
++    },
++    {
++      "path": "/api/cron/prices",
++      "schedule": "15 */6 * * *"
++    }
++  ]
++}
+diff --git a/scripts/test-price-refresh.cjs b/scripts/test-price-refresh.cjs
+new file mode 100644
+--- /dev/null
++++ b/scripts/test-price-refresh.cjs
+@@ -0,0 +1,47 @@
++const assert = require("node:assert/strict");
++const ts = require("typescript");
++const fs = require("node:fs");
++let price, writes, fail, refreshed, quantity;
++const db = {
++  from() { return this; }, eq() { return this; }, select() { return this; },
++  update(patch) { writes.push(patch); return this; },
++  maybeSingle() { return { data: fail ? null : { id: 5 } }; }
++};
++function load(name, dependencies) {
++  const code = ts.transpile(fs.readFileSync("lib/dropship/"+name+".ts","utf8"), {
++    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS
++  });
++  const out = {};
++  new Function("exports","require","process",code)(out, id => dependencies[id], {env:{}});
++  return out;
++}
++const {checkPrices} = load("refresh-prices", {
++  "./supplier-policy":load("supplier-policy",{}),
++  "@/lib/shop-cache":{refreshShop(){ refreshed++; }},
++  "./aliexpress":{async aliQuotes(){ return new Map([["123456",price]]); }},
++  "./ebay":{async ebayRefreshPrice(id,n){ quantity=n; return price; }}
++});
++async function run(value,scheduled=false,source="aliexpress") {
++  price=value; writes=[]; refreshed=0;
++  return checkPrices(db,[{id:5,source,source_product_id:"123456",price_kes:230,shop_price:430,original_price_kes:480}],scheduled,new Map([[5,3]]));
++}
++(async()=>{
++  assert.equal((await run(653)).blocked,1);
++  assert.deepEqual(writes,[{price_kes:653,original_price_kes:null}]);
++  assert.equal(refreshed,1);
++  assert.equal((await run(230)).blocked,0);
++  assert.equal(writes.length,0);
++  assert.equal((await run(null)).blocked,1);
++  assert.equal(writes.length,0);
++  assert.equal((await run(215,true)).changed,1);
++  assert.ok(writes[0].supplier_checked_at);
++  assert.equal(writes[0].price_kes,215);
++  assert.equal((await run(null,true)).blocked,1);
++  assert.deepEqual(Object.keys(writes[0]),["supplier_attempt_at"]);
++  assert.equal((await run(700,false,"ebay")).blocked,1);
++  assert.equal(quantity,3);
++  fail=true;
++  assert.equal((await run(653)).errors,1);
++  assert.equal(refreshed,0);
++  console.log("Price refresh and checkout checks passed");
++})();
+diff --git a/lib/dropship/supplier-policy.ts b/lib/dropship/supplier-policy.ts
+new file mode 100644
+--- /dev/null
++++ b/lib/dropship/supplier-policy.ts
+@@ -0,0 +1,40 @@
++export function costInKes(raw: unknown, currency: unknown, rate: number) {
++  const amount = String(raw ?? "").trim();
++  if (!/^\d+(?:\.\d+)?$/.test(amount)) return null;
++  const code = String(currency ?? "")
++    .trim()
++    .toUpperCase();
++  const multiplier =
++    code === "KES" ? 1 : code === "USD" && rate >= 50 && rate <= 400 ? rate : 0;
++  const cost = Math.ceil(Number(amount) * multiplier);
++  return cost > 0 && cost <= 2147483647 ? cost : null;
++}
++
++export function canCharge(
++  saved: number,
++  selling: number,
++  quote: number | null,
++) {
++  return (
++    quote !== null &&
++    quote > 0 &&
++    saved === quote &&
++    Number.isSafeInteger(selling) &&
++    selling >= quote
++  );
++}
++
++// The affiliate feed can quote less than the Kenyan retail page. A verified
++// floor protects both imports and rechecks. Override with ID=KES pairs.
++export function aliCost(id: string, quote: number | null) {
++  if (quote === null) return null;
++  const floors = process.env.ALIEXPRESS_COST_FLOORS ?? "1005009806803482=653";
++  for (const pair of floors.split(",")) {
++    const [key, value] = pair.trim().split("=");
++    if (key === id) {
++      const floor = costInKes(value, "KES", 1);
++      return floor === null ? null : Math.max(quote, floor);
++    }
++  }
++  return quote;
++}
+diff --git a/lib/dropship/refresh-prices.ts b/lib/dropship/refresh-prices.ts
+new file mode 100644
+--- /dev/null
++++ b/lib/dropship/refresh-prices.ts
+@@ -0,0 +1,71 @@
++import "server-only";
++import type { SupabaseClient } from "@supabase/supabase-js";
++import { refreshShop } from "@/lib/shop-cache";
++import { aliQuotes } from "./aliexpress";
++import { ebayRefreshPrice } from "./ebay";
++import { canCharge } from "./supplier-policy";
++
++export async function checkPrices(
++  db: SupabaseClient,
++  rows: Record<string, unknown>[],
++  scheduled: boolean,
++  quantities = new Map<number, number>(),
++) {
++  const stamp = new Date().toISOString();
++  const key = (r: Record<string, unknown>) => String(r.source_product_id ?? "");
++  const ids = rows.filter((r) => r.source === "aliexpress").map(key);
++  const prices = await aliQuotes(ids).catch(() => new Map<string, number>());
++  const held = new Set(
++    (process.env.ALIEXPRESS_PRICE_HOLDS ?? "").split(",").map((x) => x.trim()),
++  );
++  let changed = 0,
++    blocked = 0,
++    errors = 0;
++  await Promise.all(
++    rows.map(async (r) => {
++      try {
++        const id = key(r);
++        const ali = r.source === "aliexpress";
++        const quote = ali
++          ? (prices.get(id) ?? null)
++          : await ebayRefreshPrice(id, quantities.get(Number(r.id)) ?? 1).catch(() => null);
++        const saved = Number(r.price_kes);
++        const patch: Record<string, unknown> = {};
++        if (scheduled) patch.supplier_attempt_at = stamp;
++        if (ali && held.has(id)) {
++          blocked++;
++        } else if (quote === null) {
++          blocked++;
++        } else {
++          if (!canCharge(saved, Number(r.shop_price ?? saved), quote))
++            blocked++;
++          if (scheduled) patch.supplier_checked_at = stamp;
++          if (quote !== saved) {
++            patch.price_kes = quote;
++            if (Number(r.original_price_kes) <= quote)
++              patch.original_price_kes = null;
++          }
++        }
++        if (!Object.keys(patch).length) return;
++        const { data, error } = await db
++          .from("products")
++          .update(patch)
++          .eq("id", Number(r.id))
++          .eq("source", String(r.source))
++          .eq("source_product_id", id)
++          .eq("price_kes", saved)
++          .select("id")
++          .maybeSingle();
++        if (error || !data) {
++          errors++;
++          return;
++        }
++        if (patch.price_kes !== undefined) changed++;
++      } catch {
++        errors++;
++      }
++    }),
++  );
++  if (changed) refreshShop();
++  return { changed, blocked: blocked + errors, errors };
++}
+diff --git a/database/supplier-prices.sql b/database/supplier-prices.sql
+new file mode 100644
+--- /dev/null
++++ b/database/supplier-prices.sql
+@@ -0,0 +1,3 @@
++alter table public.products add column if not exists supplier_attempt_at timestamptz;
++alter table public.products add column if not exists supplier_checked_at timestamptz;
++create index if not exists products_supplier_rotation on public.products (source, supplier_attempt_at nulls first, id);
+diff --git a/app/api/cron/prices/route.ts b/app/api/cron/prices/route.ts
+new file mode 100644
+--- /dev/null
++++ b/app/api/cron/prices/route.ts
+@@ -0,0 +1,44 @@
++import { adminClient } from "@/lib/supabase/admin";
++import { checkPrices } from "@/lib/dropship/refresh-prices";
++
++export const dynamic = "force-dynamic";
++export const maxDuration = 60;
++export async function GET(req: Request) {
++  const secret = process.env.CRON_SECRET;
++  if (!secret || req.headers.get("authorization") !== "Bearer " + secret)
++    return new Response(null, { status: 401 });
++  const db = adminClient();
++  if (!db) return new Response(null, { status: 503 });
++  const start = Date.now();
++  const results = [];
++  const cutoff = new Date(start - 6 * 3600000).toISOString();
++  for (let pass = 0; pass < 30 && Date.now() - start < 30000; pass++) {
++    let count = 0;
++    for (const source of ["aliexpress", "ebay"]) {
++      if (Date.now() - start >= 30000) break;
++      const { data, error } = await db
++        .from("products")
++        .select(
++          "id,source,source_product_id,price_kes,original_price_kes,shop_price",
++        )
++        .eq("source", source)
++        .eq("is_active", true)
++        .or("supplier_attempt_at.is.null,supplier_attempt_at.lt." + cutoff)
++        .order("supplier_attempt_at", { ascending: true, nullsFirst: true })
++        .order("id")
++        .limit(source === "aliexpress" ? 20 : 4);
++      if (error)
++        return Response.json(
++          { error: "Price queue unavailable" },
++          { status: 503 },
++        );
++      if (!data?.length) continue;
++      count += data.length;
++      const batch = await checkPrices(db, data, true);
++      results.push({ source, count: data.length, ...batch });
++      if (batch.errors) return Response.json({ results }, { status: 503 });
++    }
++    if (!count) break;
++  }
++  return Response.json({ results });
++}

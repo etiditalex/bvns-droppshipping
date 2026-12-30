@@ -75,20 +75,56 @@
     height: 94px;
   }
 }
-@media (max-width: 700px) {
+@media (max-width: 1024px) {
   .card {
-    width: 78px;
-    padding: 5px 5px 0;
+    position: static;
+    transform: none;
+    display: flex;
+    align-items: center;
+    margin: 14px 0;
+    padding: 0;
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    background: linear-gradient(110deg, #1476cc, #073e85);
+    box-shadow: none;
   }
   .tile {
-    font-size: 12px;
-    height: 78px;
+    flex: 1;
+    min-width: 0;
+    grid-template-columns: 78px minmax(0, 1fr);
+    gap: 12px;
+    height: 76px;
+    background: none;
+    text-align: left;
+    font-size: 14px;
+  }
+  .tile::after {
+    content: attr(title);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+    color: white;
   }
   .tile img {
     height: 66px;
   }
-  .card button {
-    height: 34px;
+  .tile span {
+    font-size: 12px;
+    text-align: center;
+  }
+  .card button,
+  .card button:hover {
+    flex: 0 0 44px;
+    height: 44px;
+    color: white;
+  }
+  .card :focus-visible {
+    outline: 2px solid white;
+    outline-offset: -3px;
   }
 }
 @media (max-height: 430px) {

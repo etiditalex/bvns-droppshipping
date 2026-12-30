@@ -61,7 +61,7 @@ export default function ShippingPage() {
             ? `A delivery fee of KSh ${SHOP_SHIPPING_KES.toLocaleString("en-KE")} is added at checkout.`
             : "BVNS does not add a delivery fee at checkout."}{" "}
           Review the total in your <Link href="/cart">shopping cart</Link>{" "}
-          before paying. Prices are shown in Kenyan shillings (KSh). Paystack charges in KES.
+          before paying. Prices are shown in Kenyan shillings (KSh). IntaSend charges in KES.
         </p>
         <p>
           Some shipments may also attract import duties or other charges. If you

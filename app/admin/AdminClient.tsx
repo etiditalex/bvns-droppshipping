@@ -1048,7 +1048,7 @@ function Fulfilment({ order, api, onSaved }: { order: OrderRow; api: Api; onSave
             <Pill tone={order.fulfilment_status}>{order.fulfilment_status}</Pill>
           </div>
           <p className="mt-4 text-[28px] font-bold leading-8">{kes(order.total_kes)}</p>
-          {order.currency==="USD"&&order.charge_subunit&&<p>{order.reference.startsWith("bvns-pp-")?"PayPal":"Paystack"} checkout {display(order.charge_subunit,"USD")}</p>}
+          {order.currency==="USD"&&order.charge_subunit&&<p>{order.reference.startsWith("bvns-pp-")?"PayPal":"Legacy"} checkout {display(order.charge_subunit,"USD")}</p>}
           <p className="mt-3 text-base font-semibold">{order.customer_name}</p>
           <p className="mt-1 text-[13px] text-ink-muted">
             <a className="underline" href={`tel:+${order.phone}`}>+{order.phone}</a>
@@ -1062,11 +1062,11 @@ function Fulfilment({ order, api, onSaved }: { order: OrderRow; api: Api; onSave
           </p>
           {order.status === "review" ? (
             <p className="mt-3 rounded-lg bg-[#FEF3C7] px-3 py-2 text-xs text-[#92400E]">
-              {order.reference.startsWith("bvns-pp-")?"PayPal payment requires verification. Sandbox payments must not be fulfilled.":"Check the Paystack amount."} Check the transaction before fulfilling.
+              {order.reference.startsWith("bvns-pp-")?"PayPal payment requires verification. Sandbox payments must not be fulfilled.":"Check the payment provider amount."} Check the transaction before fulfilling.
             </p>
           ) : (
             <p className="mt-3 text-[13px] text-forest">
-              {order.status === "paid" ? "Paid on Paystack. Amount matches the order." : `Payment is ${order.status}.`}
+              {order.status === "paid" ? "Paid. Amount matches the order." : `Payment is ${order.status}.`}
             </p>
           )}
           {order.customer_notes ? <p className="mt-2 text-sm text-ink-muted">Note: {order.customer_notes}</p> : null}

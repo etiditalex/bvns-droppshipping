@@ -24,7 +24,7 @@ function load(filename) {
   new Function("exports", "require", "fetch", "process", js)(module.exports, resolve, fakeFetch, { env });
   return module.exports;
 }
-const { pullAliExpressIntoCatalog } = load(path.join(root, "lib/dropship/aliexpress"));
+const { pullAliExpressIntoCatalog, aliQuotes } = load(path.join(root, "lib/dropship/aliexpress"));
 const { catalogMatcher } = load(path.join(root, "lib/dropship/search-match"));
 const admin = {
   order() { return this; }, range() { return { data: [] }; },
@@ -45,6 +45,19 @@ async function test(query, category, titles, expected, automatic = false) {
   if (!automatic && sent.has("keywords")) for (const title of expected) assert.ok(catalogMatcher(query)(title,65000),title);
 }
 (async () => {
+  const tool = "1005009806803482";
+  records = [
+    {product_id:tool,target_sale_price:"4.57",target_app_sale_price:"1.50"},
+    {product_id:"100000002",target_app_sale_price:"0.99"},
+    {product_id:"100000003",target_sale_price:"630",target_sale_price_currency:"KES"},
+    {product_id:"100000004",sale_price:"1.00"},
+    {product_id:"100000005",target_sale_price:"3-10"},
+  ];
+  const quotes = await aliQuotes(records.map(r=>r.product_id));
+  assert.equal(sent.get("country"),"KE");
+  assert.deepEqual([...quotes],[[tool,653],["100000003",630]]);
+  records = [{product_id:tool,target_sale_price:"6.00"}];
+  assert.equal((await aliQuotes([tool])).get(tool),780);
   await test("Samsung Galaxy S24","",["Samsung Galaxy S24 case","Samsung Galaxy S24"],["Samsung Galaxy S24"]);
   const hp = "HP EliteBook laptop 16 GB RAM";
   const phone = "Samsung Galaxy S24 smartphone 256GB";

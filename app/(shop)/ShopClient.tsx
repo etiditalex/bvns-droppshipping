@@ -224,7 +224,6 @@ export default function ShopClient({
 
       {browsing ? (
         <div className="market-home">
-          <ProductSpotlight products={promotions} />
           <div className="market-wrap">
             <div className="bvns-intro">
               <h1>Shop across borders. Delivered to your doorstep.</h1>
@@ -259,10 +258,11 @@ export default function ShopClient({
             </section>
             <nav className="bvns-assurances" aria-label="Shopping with BVNS Kenya">
               <Link href="/shipping"><Truck /><span>Kenya delivery<small>Estimated {DELIVERY_WINDOW}</small></span></Link>
-              <Link href="/terms#payments"><CreditCard /><span>Secure payments<small>Paystack</small></span></Link>
+              <Link href="/terms#payments"><CreditCard /><span>Secure payments<small>IntaSend</small></span></Link>
               <Link href="/account"><PackageCheck /><span>Order status<small>View recent orders</small></span></Link>
               <Link href="/returns"><ShieldCheck /><span>Returns &amp; refunds<small>Check eligibility</small></span></Link>
             </nav>
+            <ProductSpotlight products={promotions} />
             <section id="best">
               <h2>Explore your interests</h2>
               <div className="pill-row">

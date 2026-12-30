@@ -317,7 +317,7 @@ export default function ProductClient({
                 <p className="mb-2 text-xs font-semibold uppercase">Payment</p>
                 <p className="flex gap-2 text-gray-600">
                   <ShieldCheck className="h-5 w-5 shrink-0 text-forest" />
-                  Pay in Kenyan shillings through Paystack.
+                  Pay in Kenyan shillings through IntaSend.
                 </p>
               </div>
             </div>

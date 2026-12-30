@@ -146,7 +146,7 @@ export default function DecemberBanners({ products }: { products: Product[] }) {
         theme,
         title: p.name,
         tag: formatKes(p.price),
-        desc: p.category,
+        desc: "Featured product",
         src: photos.get(p.id)!,
         href: productPath(p.id),
         live: true,

@@ -1,5 +1,5 @@
 import "server-only";
-import { ebayOrderAvailable } from "./dropship/ebay";
+import { checkPrices } from "./dropship/refresh-prices";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mapProductRow } from "@/lib/dropship/catalog";
 import { MAX_LINE_QUANTITY } from "@/lib/dropship/limits";
@@ -27,7 +27,7 @@ export const MAX_CART_LINES = 30;
 export const ORDER_REFERENCE_PATTERN = /^bvns-[a-f0-9]{32}$/;
 
 const ORDER_PRODUCT_COLUMNS =
-  "id,name,price_kes,shop_price,shop_original,image_url,category,in_stock,is_active,available_sizes,available_colors,source,source_product_id,source_url";
+  "id,name,price_kes,original_price_kes,shop_price,shop_original,image_url,category,in_stock,is_active,available_sizes,available_colors,source,source_product_id,source_url";
 
 function cleanOption(raw: unknown): string | null {
   const text = typeof raw === "string" ? raw.trim().slice(0, 60) : "";
@@ -60,16 +60,18 @@ export async function priceCart(admin: SupabaseClient, lines: CheckoutLine[]): P
   if (error) return { ok: false, error: "Products could not be checked. Please try again." };
 
   const rows = new Map(((data ?? []) as Record<string, unknown>[]).map((row) => [Number(row.id), row]));
-  const ebayRows = [...rows.values()].filter(row => row.source === "ebay");
-  for (let start = 0; start < ebayRows.length; start += 5) {
-    const confirmed = await Promise.all(ebayRows.slice(start, start + 5).map(async row => {
-      const quantity = lines.reduce((n, line) => line.id === Number(row.id) ? n + line.quantity : n, 0);
-      const ok = await ebayOrderAvailable(String(row.source_product_id), quantity, Number(row.price_kes));
-      return ok ? null : row;
-    }));
-    const row = confirmed.find(Boolean);
-    if (row) {
-      return {ok:false,error:"A supplier could not confirm the price or stock of " + row.name + ". Please remove it or try again later."};
+  const ali = [...rows.values()].filter(row => row.source === "aliexpress");
+  if (ali.some(row => lines.some(line => line.id === Number(row.id) && (line.color || line.size)))) {
+    return {ok:false,error:"This option needs a supplier variant quote before checkout."};
+  }
+  const quantities = new Map<number, number>();
+  for (const line of lines) quantities.set(line.id, (quantities.get(line.id) ?? 0) + line.quantity);
+  const ebay = [...rows.values()].filter(row => row.source === "ebay");
+  for (const group of [ali, ebay]) {
+    const size = group === ali ? 20 : 5;
+    for (let start = 0; start < group.length; start += size) {
+      const result = await checkPrices(admin, group.slice(start, start + size), false, quantities);
+      if (result.blocked) return {ok:false,error:"Supplier prices changed or stock could not be confirmed. Refresh your cart before paying."};
     }
   }
   const items: OrderItem[] = [];
