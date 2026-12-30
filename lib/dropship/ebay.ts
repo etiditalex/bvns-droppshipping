@@ -252,6 +252,14 @@ export async function pullEbayIntoCatalog(admin: SupabaseClient, input: Input): 
   }
 }
 
+export async function ebayRefreshPrice(key: string, quantity = 1) {
+  if (sandbox || !/^v1\|\d+\|\d+$/.test(key)) return null;
+  const item = await browse("item/" + encodeURIComponent(key));
+  return item.itemId === key && item.estimatedAvailabilities?.[0]?.estimatedAvailabilityStatus === "IN_STOCK" &&
+    (item.estimatedAvailabilities[0].estimatedAvailableQuantity ?? 1) >= quantity
+    ? quote(item) : null;
+}
+
 export async function ebayOrderAvailable(key: string, quantity: number, basePrice: number) {
   if (sandbox || !/^v1\|\d+\|\d+$/.test(key)) return false;
   try {

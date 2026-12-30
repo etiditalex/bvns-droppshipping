@@ -24,9 +24,10 @@ export type SupplierPullResult = {
 };
 
 function envNumber(name: string, fallback: number, min: number, max: number): number {
-  const n = Number(process.env[name] ?? "");
-  if (!Number.isFinite(n)) return fallback;
-  return Math.min(max, Math.max(min, n));
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
 }
 
 export function aliexpressConfigured(): boolean {
@@ -178,36 +179,33 @@ function feedbackToStars(raw: unknown): number {
   return Math.round(stars * 10) / 10;
 }
 
-function moneyToKes(amountRaw: unknown, currencyRaw: unknown): number | null {
-  const match = String(amountRaw ?? "").replace(/,/g, "").match(/-?\d+(?:\.\d+)?/);
-  const amount = match ? Number(match[0]) : Number.NaN;
-  if (!Number.isFinite(amount) || amount < 0) return null;
-  const currency = String(currencyRaw ?? "USD").trim().toUpperCase();
-  const usdToKes = envNumber("DROPSHIP_USD_TO_KES", 130, 50, 400);
-  const usdPerUnit: Record<string, number> = {
-    USD: 1,
-    US: 1,
-    KES: 1 / usdToKes,
-    CNY: 1 / 7.2,
-    RMB: 1 / 7.2,
-    EUR: 1.08,
-    GBP: 1.27,
-  };
-  const usd = amount * (usdPerUnit[currency] ?? 1);
-  const kes = usd * usdToKes;
-  return Math.max(50, Math.round(kes / 10) * 10);
+import { aliCost, costInKes } from "./supplier-policy";
+
+function moneyToKes(amount: unknown, currency: unknown) {
+  return costInKes(amount, currency, envNumber("DROPSHIP_USD_TO_KES", 130, 50, 400));
 }
 
 const SALE_PRICE_FIELDS: [string, string][] = [
   ["target_sale_price", "target_sale_price_currency"],
   ["targetSalePrice", "targetSalePriceCurrency"],
-  ["target_app_sale_price", "target_app_sale_price_currency"],
-  ["targetAppSalePrice", "targetAppSalePriceCurrency"],
   ["sale_price", "sale_price_currency"],
   ["salePrice", "salePriceCurrency"],
-  ["app_sale_price", "app_sale_price_currency"],
-  ["appSalePrice", "appSalePriceCurrency"],
 ];
+
+export async function aliQuotes(ids: string[]) {
+  const prices = new Map<string, number>();
+  if (!aliexpressConfigured() || !ids.length || ids.length > 20 || ids.some(id => !/^\d{6,20}$/.test(id))) return prices;
+  const data = await callAliExpress("aliexpress.affiliate.productdetail.get", {
+    product_ids: ids.join(","), tracking_id: envValue("ALIEXPRESS_TRACKING_ID"),
+    target_currency: "USD", target_language: "EN", country: "KE",
+  });
+  for (const product of asProductList(data)) {
+    const id = String(productField(product, ["product_id","productId","item_id","itemId"]));
+    const cost = aliCost(id, firstMoney(product, SALE_PRICE_FIELDS));
+    if (ids.includes(id) && cost !== null) prices.set(id, Math.max(cost, prices.get(id) ?? 0));
+  }
+  return prices;
+}
 
 const ORIGINAL_PRICE_FIELDS: [string, string][] = [
   ["target_original_price", "target_original_price_currency"],
@@ -220,7 +218,8 @@ const ORIGINAL_PRICE_FIELDS: [string, string][] = [
 function firstMoney(product: RawProduct, pairs: [string, string][]): number | null {
   for (const [amountKey, currencyKey] of pairs) {
     if (product[amountKey] == null || product[amountKey] === "") continue;
-    const kes = moneyToKes(product[amountKey], product[currencyKey]);
+    // Only target fields inherit the USD currency explicitly requested above.
+    const kes = moneyToKes(product[amountKey], product[currencyKey] ?? (amountKey.startsWith("target") ? "USD" : undefined));
     if (kes != null) return kes;
   }
   return null;
@@ -362,7 +361,7 @@ function toDrafts(products: RawProduct[], categoryLabel: string, intent: DeviceI
     );
     const title = productTitle(product).replace(/\s+/g, " ").trim().slice(0, 180);
     if (!sourceId || !image || !title) continue;
-    const sale = firstMoney(product, SALE_PRICE_FIELDS);
+    const sale = aliCost(sourceId, firstMoney(product, SALE_PRICE_FIELDS));
     if (sale == null) continue;
     if (!matchesDepartment(title, categoryLabel, sale, intent)) continue;
     const original = firstMoney(product, ORIGINAL_PRICE_FIELDS);
@@ -407,6 +406,7 @@ async function fetchRawProducts(
     tracking_id: trackingId,
     target_currency: "USD",
     target_language: "EN",
+    country: "KE",
     page_no: String(page),
     page_size: String(pageSize),
   };
