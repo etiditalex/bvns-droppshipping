@@ -87,6 +87,13 @@ export default function CartClient() {
   const rawRef = searchParams?.get("ref") ?? null;
   const ref = rawRef && REFERENCE_PATTERN.test(rawRef) ? rawRef : null;
 
+  useEffect(() => {
+    if (!ref) return;
+    const params = new URLSearchParams({ ref });
+    if (token) params.set("token", token);
+    window.location.replace("/order/confirmation?" + params.toString());
+  }, [ref, token]);
+
   const {
     cart,
     removeFromCart,

@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 
-const privatePaths = ["/admin", "/api/", "/cart"];
+const privatePaths = ["/admin", "/api/", "/cart", "/order"];
 
 /** Answer and generative engines that should be able to read and cite the shop. */
 const answerEngines = [

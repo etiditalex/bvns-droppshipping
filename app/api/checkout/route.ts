@@ -229,7 +229,7 @@ export async function POST(req: Request) {
           address,
           town,
         })
-      : initializeIntaSend(admin, { email, amountSubunit: amount, reference, callbackUrl: origin + "/cart?ref=" + reference })
+      : initializeIntaSend(admin, { email, amountSubunit: amount, reference, callbackUrl: origin + "/order/confirmation?ref=" + reference })
   ).catch((err) => {
     console.error(
       "Payment initialization failed",

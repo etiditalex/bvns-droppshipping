@@ -99,7 +99,7 @@ export async function startPaypal(
             brand_name: "BVNS",
             shipping_preference: "SET_PROVIDED_ADDRESS",
             user_action: "PAY_NOW",
-            return_url: origin + "/cart?ref=" + reference,
+            return_url: origin + "/order/confirmation?ref=" + reference,
             cancel_url: origin + "/cart?paypal=cancelled",
           },
         },

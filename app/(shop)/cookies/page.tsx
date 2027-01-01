@@ -46,6 +46,7 @@ const sections = [
     "Other services and essential requests",
     "Product image hosts, hosting services and security systems may receive technical requests even when you reject analytics. A server may process an IP address to deliver pages or limit abusive traffic without setting an analytics cookie.",
     "Google sign-in and IntaSend may use their own storage for authentication, payment or fraud prevention. When you visit an external service its privacy and cookie controls apply. The BVNS setting cannot delete another site’s cookies or change your newsletter subscription.",
+    "On the order confirmation page, Google Customer Reviews may load Google scripts and show a survey opt-in. That module can use Google storage under Google’s controls. Declining the survey does not change your BVNS order.",
   ],
   [
     "choices",
@@ -72,7 +73,7 @@ export default function CookiesPage() {
       </div>
       <header>
         <h1>BVNS | Kenya | Cookie Policy</h1>
-        <time dateTime="2026-12-22">Last updated 22 December 2026</time>
+        <time dateTime="2027-01-01">Last updated 1 January 2027</time>
       </header>
       <Contents items={sections.map(([id, title]) => ({ id, title }))} />
       <div className={styles.copy}>

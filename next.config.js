@@ -15,12 +15,12 @@ const contentSecurityPolicy = [
   "form-action 'self' https://payment.intasend.com https://sandbox.intasend.com",
   "frame-ancestors 'none'",
   "object-src 'none'",
-  `script-src 'self' https://accounts.google.com/gsi/client 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
-  "style-src 'self' https://accounts.google.com/gsi/style 'unsafe-inline'",
+  `script-src 'self' https://accounts.google.com/gsi/client https://apis.google.com https://www.gstatic.com 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
+  "style-src 'self' https://accounts.google.com/gsi/style https://www.gstatic.com https://fonts.googleapis.com 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
-  "font-src 'self' data:",
-  "connect-src 'self' https://accounts.google.com/gsi/ https://*.supabase.co https://*.supabase.in",
-  "frame-src https://accounts.google.com/gsi/",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "connect-src 'self' https://accounts.google.com/gsi/ https://apis.google.com https://www.google.com https://*.supabase.co https://*.supabase.in",
+  "frame-src https://accounts.google.com/gsi/ https://www.google.com https://apis.google.com",
   ...(isProd ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
@@ -60,6 +60,7 @@ const nextConfig = {
       },
       { source: "/", has: [{type:"query",key:"q"}], headers: [{ key:"X-Robots-Tag",value:"noindex, follow" }] },
       { source: "/account/:path*", headers: [{ key:"X-Robots-Tag",value:"noindex, nofollow" }] },
+      { source: "/order/:path*", headers: [{ key:"X-Robots-Tag",value:"noindex, nofollow" }] },
       { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];
   },
