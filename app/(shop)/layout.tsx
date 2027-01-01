@@ -1,5 +1,6 @@
 import CheckoutFrame from "@/components/CheckoutFrame";
 import CookieBanner from "@/components/CookieBanner";
+import GoogleReviewBadge from "@/components/GoogleReviewBadge";
 import "../market.css";
 import { Suspense } from "react";
 import MarketHeader from "@/components/MarketHeader";
@@ -18,6 +19,7 @@ export default async function ShopLayout({
       <Suspense fallback={null}>
         <CookieBanner />
       </Suspense>
+      <GoogleReviewBadge />
       <CheckoutFrame
         header={
           <Suspense

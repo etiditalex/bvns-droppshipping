@@ -19,8 +19,8 @@ const contentSecurityPolicy = [
   "style-src 'self' https://accounts.google.com/gsi/style https://www.gstatic.com https://fonts.googleapis.com 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https://fonts.gstatic.com",
-  "connect-src 'self' https://accounts.google.com/gsi/ https://apis.google.com https://www.google.com https://*.supabase.co https://*.supabase.in",
-  "frame-src https://accounts.google.com/gsi/ https://www.google.com https://apis.google.com",
+  "connect-src 'self' https://accounts.google.com/gsi/ https://apis.google.com https://www.google.com https://www.gstatic.com https://shopping.google.com https://*.supabase.co https://*.supabase.in",
+  "frame-src https://accounts.google.com/gsi/ https://www.google.com https://apis.google.com https://www.gstatic.com https://shopping.google.com",
   ...(isProd ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
