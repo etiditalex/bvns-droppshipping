@@ -110,6 +110,34 @@ export default function CartClient() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [orderStatus, setOrderStatus] = useState<OrderStatus | null>(null);
+  const cartIds = Array.from(new Set(cart.map((item) => item.id))).sort((a, b) => a - b).join(",");
+
+  useEffect(() => {
+    if (!cartIds) return;
+    let active = true;
+    fetch("/api/catalog?ids=" + cartIds, { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return (await response.json()) as { products?: { id?: number; price?: number }[] };
+      })
+      .then((data) => {
+        if (!active || !Array.isArray(data?.products)) return;
+        const prices: Record<string, number> = {};
+        for (const product of data.products) {
+          const id = Number(product.id);
+          const price = Number(product.price);
+          if (Number.isSafeInteger(id) && id > 0 && Number.isFinite(price) && price > 0)
+            prices[id] = price;
+        }
+        if (Object.keys(prices).length) refreshPrices(prices);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+    // refreshPrices is recreated by CartProvider on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartIds]);
 
   useEffect(() => {
     if (!ref) return;
@@ -210,8 +238,12 @@ export default function CartClient() {
         return;
       }
       if (!res.ok) {
-        throw res.status === 400 || res.status === 409 || res.status === 429
-          ? new PaymentClientError(json.error || GENERIC_PAYMENT_FAILURE)
+        const safeError =
+          typeof json.error === "string" && json.error.length > 0 && json.error.length < 180
+            ? json.error
+            : "";
+        throw [400, 409, 429, 502, 503].includes(res.status)
+          ? new PaymentClientError(safeError || GENERIC_PAYMENT_FAILURE)
           : new Error();
       }
       if (json.authorization_url?.startsWith("https://")) {

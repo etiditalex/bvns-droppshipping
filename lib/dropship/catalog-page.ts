@@ -16,6 +16,28 @@ export async function catalogPage(
 ): Promise<CatalogPage> {
   const db = publicClient();
   if (!db) return { products: [], next: null };
+  const idsParam = params.get("ids");
+  if (idsParam !== null) {
+    const ids = Array.from(
+      new Set(
+        idsParam
+          .split(",")
+          .map((value) => Number(value.trim()))
+          .filter((id) => Number.isSafeInteger(id) && id > 0),
+      ),
+    ).slice(0, 30);
+    if (!ids.length) return { products: [], next: null };
+    const { data, error } = await db
+      .from("products")
+      .select(PUBLIC_COLUMNS)
+      .eq("is_active", true)
+      .in("id", ids);
+    if (error) throw Error(error.message);
+    const products = ((data ?? []) as Record<string, unknown>[]).map((row) =>
+      mapProductRow(row),
+    );
+    return { products, next: null };
+  }
   const q = params.get("q")?.trim() || "";
   const view = params.get("view"),
     department = params.get("department"),

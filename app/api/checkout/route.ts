@@ -121,13 +121,27 @@ export async function POST(req: Request) {
 
   const admin = adminClient();
   if (!admin || (!paypal && !intasendConfigured())) {
+    console.error("checkout: payments unavailable", {
+      admin: Boolean(admin),
+      paypal,
+      intasend: paypal ? undefined : intasendConfigured(),
+    });
     return NextResponse.json(
       { error: "Checkout is not available right now." },
       { status: 503 },
     );
   }
 
-  const priced = await priceCart(admin, lines);
+  let priced;
+  try {
+    priced = await priceCart(admin, lines);
+  } catch (error) {
+    console.error("checkout: price check failed", error instanceof Error ? error.message : "unknown");
+    return NextResponse.json(
+      { error: "Checkout is not available right now." },
+      { status: 503 },
+    );
+  }
   if (!priced.ok)
     return NextResponse.json({ error: priced.error }, { status: 409 });
 
@@ -220,7 +234,7 @@ export async function POST(req: Request) {
     console.error(
       "Payment initialization failed",
       paypal ? "paypal" : "intasend",
-      paypal && err instanceof Error ? err.message : "",
+      err instanceof Error ? err.message : "",
     );
     return null;
   });

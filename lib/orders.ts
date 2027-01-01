@@ -53,13 +53,18 @@ export type PricedCart =
   | { ok: true; items: OrderItem[]; subtotal: number }
   | { ok: false; error: string };
 
+async function loadOrderRows(admin: SupabaseClient, ids: number[]) {
+  const { data, error } = await admin.from("products").select(ORDER_PRODUCT_COLUMNS).in("id", ids);
+  if (error) return null;
+  return new Map(((data ?? []) as Record<string, unknown>[]).map((row) => [Number(row.id), row]));
+}
+
 /** Prices every line from the database. Browser-supplied prices are never trusted. */
 export async function priceCart(admin: SupabaseClient, lines: CheckoutLine[]): Promise<PricedCart> {
   const ids = Array.from(new Set(lines.map((line) => line.id)));
-  const { data, error } = await admin.from("products").select(ORDER_PRODUCT_COLUMNS).in("id", ids);
-  if (error) return { ok: false, error: "Products could not be checked. Please try again." };
+  let rows = await loadOrderRows(admin, ids);
+  if (!rows) return { ok: false, error: "Products could not be checked. Please try again." };
 
-  const rows = new Map(((data ?? []) as Record<string, unknown>[]).map((row) => [Number(row.id), row]));
   const ali = [...rows.values()].filter(row => row.source === "aliexpress");
   if (ali.some(row => lines.some(line => line.id === Number(row.id) && (line.color || line.size)))) {
     return {ok:false,error:"This option needs a supplier variant quote before checkout."};
@@ -67,11 +72,36 @@ export async function priceCart(admin: SupabaseClient, lines: CheckoutLine[]): P
   const quantities = new Map<number, number>();
   for (const line of lines) quantities.set(line.id, (quantities.get(line.id) ?? 0) + line.quantity);
   const ebay = [...rows.values()].filter(row => row.source === "ebay");
+  let repriced = false;
   for (const group of [ali, ebay]) {
     const size = group === ali ? 20 : 5;
     for (let start = 0; start < group.length; start += size) {
       const result = await checkPrices(admin, group.slice(start, start + size), false, quantities);
-      if (result.blocked) return {ok:false,error:"Supplier prices changed or stock could not be confirmed. Refresh your cart before paying."};
+      // A confirmed cost change updates the listing. Reload selling prices and
+      // let checkout ask the customer to review the new total.
+      if (result.errors || result.blocked > result.changed) {
+        console.error("checkout: supplier confirmation blocked", {
+          ids: group.slice(start, start + size).map((row) => Number(row.id)),
+          changed: result.changed,
+          blocked: result.blocked,
+          errors: result.errors,
+        });
+        return {ok:false,error:"Supplier stock or price could not be confirmed. Please try again shortly."};
+      }
+      if (result.changed) repriced = true;
+    }
+  }
+  if (repriced || ali.length || ebay.length) {
+    const refreshed = await loadOrderRows(admin, ids);
+    if (!refreshed) return { ok: false, error: "Products could not be checked. Please try again." };
+    rows = refreshed;
+  }
+  for (const row of rows.values()) {
+    if (row.source !== "aliexpress" && row.source !== "ebay") continue;
+    const cost = Number(row.price_kes);
+    const selling = Number(row.shop_price ?? row.price_kes);
+    if (!(cost > 0) || !(selling >= cost)) {
+      return {ok:false,error:"Supplier stock or price could not be confirmed. Please try again shortly."};
     }
   }
   const items: OrderItem[] = [];

@@ -66,6 +66,12 @@ export async function checkPrices(
       }
     }),
   );
-  if (changed) refreshShop();
+  if (changed) {
+    try {
+      refreshShop();
+    } catch (error) {
+      console.error("Shop cache refresh failed", error instanceof Error ? error.message : "unknown");
+    }
+  }
   return { changed, blocked: blocked + errors, errors };
 }
